@@ -26,7 +26,17 @@ for (const dir of folders) {
     }
   }
 }
-console.log(failed ? 'syntax / TOC: FAILED' : 'syntax / TOC: ok');
+// calls WoW: Forever forbids to add-ons (they trigger the "blocked from an action" popup)
+const FORBIDDEN = [/COMBAT_LOG_EVENT/, /CombatLogGetCurrentEventInfo/];
+for (const dir of folders) {
+  for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.lua'))) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(l => !/^\s*--/.test(l)).join('\n');
+    for (const re of FORBIDDEN) {
+      if (re.test(src)) { console.log(`FAIL ${dir}/${f} uses ${re.source}, which add-ons may not use`); failed = true; }
+    }
+  }
+}
+console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / forbidden calls: ok');
 
 // 2. suites
 function runSuite(file) {

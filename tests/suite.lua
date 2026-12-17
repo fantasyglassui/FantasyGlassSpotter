@@ -46,7 +46,7 @@ local function newObj()
   o.GetVerticalScroll = function() return 0 end
   o.CreateTexture = function() return newObj() end
   o.CreateFontString = function() return newObj() end
-  o.RegisterEvent = function() end
+  o.RegisterEvent = function(_, ev) REGISTERED = REGISTERED or {}; REGISTERED[ev] = true end
   o._st = st
   return o
 end
@@ -428,4 +428,7 @@ for _, f in ipairs(frames) do if f._st.text == ns.ISSUES_URL then hasLink = true
 check(hasLink, "report window shows the bug form link")
 local okD, eD = pcall(ns.RunDiagnostics, ns)
 check(okD, "diagnostics still print "..tostring(eD or ""))
+
+-- 18. nothing the client forbids add-ons
+check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

@@ -26,7 +26,6 @@ function ns:DiagnosticLines()
 	add("Line drawing (routes)", yes(UIParent.CreateLine ~= nil))
 	add("Secret-value checks", yes(_G.issecretvalue ~= nil))
 	add("Rare markers (vignettes)", yes(C_VignetteInfo and C_VignetteInfo.GetVignettes))
-	add("Combat log access", yes(CombatLogGetCurrentEventInfo ~= nil))
 	add("Addon messages (sharing)", yes((C_ChatInfo and C_ChatInfo.SendAddonMessage) or _G.SendAddonMessage))
 	add("Waypoints", (TomTom and "TomTom") or ((C_Map.SetUserWaypoint and "built-in") or "NONE"))
 	local OM = _G.OpenMapAPI

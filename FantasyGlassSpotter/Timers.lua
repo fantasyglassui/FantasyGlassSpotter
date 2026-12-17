@@ -300,10 +300,10 @@ f:SetScript("OnEvent", function(self, event, unit)
 	if event == "PLAYER_LOGIN" then
 		self:RegisterEvent("UNIT_HEALTH")
 		self:RegisterEvent("PLAYER_TARGET_CHANGED")
-		-- these may not exist (or be allowed) on every client
+		-- these may not exist on every client. (The combat log is off-limits to add-ons on
+		-- this client: registering for it triggers WoW's "blocked action" warning.)
 		pcall(self.RegisterEvent, self, "VIGNETTES_UPDATED")
 		pcall(self.RegisterEvent, self, "VIGNETTE_MINIMAP_UPDATED")
-		pcall(self.RegisterEvent, self, "COMBAT_LOG_EVENT_UNFILTERED")
 		return
 	end
 	if event == "UNIT_HEALTH" then
@@ -317,16 +317,5 @@ f:SetScript("OnEvent", function(self, event, unit)
 	elseif event == "VIGNETTES_UPDATED" or event == "VIGNETTE_MINIMAP_UPDATED" then
 		local ok, err = pcall(scanVignettes)
 		if not ok then ns:LogError("rare markers", err) end
-	elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
-		if not CombatLogGetCurrentEventInfo then return end
-		local ok, _, sub, _, _, _, _, _, destGUID = pcall(CombatLogGetCurrentEventInfo)
-		if ok and sub == "UNIT_DIED" then
-			destGUID = clean(destGUID)
-			local npcID = ns.NpcIDFromGUID(destGUID)
-			if npcID and not killedGUID[destGUID] then
-				local mapID, x, y = ns.PlayerMapPos()
-				if mapID then ns:RecordKill(npcID, mapID, x, y, nil, destGUID) end
-			end
-		end
 	end
 end)

@@ -3,6 +3,7 @@
 - New: **Report a problem** (Settings, or `/fgs report`). It builds a report with your client, the add-on's state and any errors the add-on caught, ready to copy, plus a link to the bug form.
 - New: a **welcome panel** on your first login with four things to try. `/fgs welcome` shows it again.
 - `/fgs diag` now also says how many errors were caught this session.
+- Fixed: WoW's "blocked from an action only available to the Blizzard UI" warning at login. The add-on no longer listens to the combat log, which WoW Forever doesn't allow add-ons to use; kills are still noticed from your target and nameplates.
 
 ## 1.0.0
 
