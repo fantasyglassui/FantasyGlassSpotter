@@ -36,19 +36,16 @@ local function makeRow(i)
 	row:SetHeight(ROW_H)
 	row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
 	row:SetPoint("RIGHT", area.content, "RIGHT")
-	local hl = row:CreateTexture(nil, "BACKGROUND")
-	hl:SetAllPoints()
-	T.Gradient(hl, "HORIZONTAL", 0.4, 0.6, 1, 0.25, 0.4, 0.6, 1, 0)
-	row:SetHighlightTexture(hl)
-	local sep = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+	T.RowStyle(row)
+	local sep = row:CreateTexture(nil, "BACKGROUND", nil, 2)
 	sep:SetPoint("BOTTOMLEFT", 6, 0); sep:SetPoint("BOTTOMRIGHT", -6, 0); sep:SetHeight(1)
-	sep:SetColorTexture(T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 0.25)
+	T.Fill(sep, "border", 0.25)
 	row.icon = row:CreateTexture(nil, "ARTWORK")
 	row.icon:SetSize(20, 20)
 	row.icon:SetPoint("LEFT", 6, 0)
 	row.live = T.Text(row, 10)
 	row.live:SetPoint("TOPRIGHT", -8, -5)
-	row.live:SetText("|cff8cc8ffLIVE|r")
+	row.live:SetText(ns.Hex("accent") .. "LIVE|r")
 	row.when = T.Text(row, 11, "muted")
 	row.when:SetPoint("RIGHT", -8, -6)
 	row.watch = row:CreateTexture(nil, "ARTWORK")
@@ -105,7 +102,7 @@ local function update()
 		local info = ns:MobInfo(e.id)
 		local name = (info and info.name) or e.name
 		local lvl = info and ns.LevelText(info) or ""
-		row.name:SetText("|cffd0d4dc" .. name .. "|r|cff909090" .. lvl .. "|r")
+		row.name:SetText(ns.Hex("text") .. name .. "|r" .. ns.Hex("faint") .. lvl .. "|r")
 		row.sub:SetText(string.format("%s  %.1f, %.1f  -  %s", ns.GetMapName(e.m), e.x * 100, e.y * 100, srcText(e.src)))
 		row.when:SetText(ns.FormatDuration(now - e.t) .. " ago")
 		row.watch:SetShown(ns.db.watchlist[e.id] and true or false)
@@ -127,14 +124,14 @@ local function build()
 	local FILTERS = { { "all", "All" }, { "zone", "This zone" }, { "watched", "Watched" } }
 	local prev
 	for _, f in ipairs(FILTERS) do
-		local b = T.Button(win, f[2], 90, 22)
+		local b = T.Chip(win, f[2], 90, 22)
 		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 14, -46) end
 		b.key = f[1]
 		b:SetScript("OnClick", function() filter = f[1]; update() end)
 		filterChips[#filterChips + 1] = b
 		prev = b
 	end
-	local clear = T.Button(win, "Clear log", 90, 22)
+	local clear = T.Button(win, "Clear log", 90, 22, "ghost")
 	clear:SetPoint("TOPRIGHT", -14, -46)
 	clear:SetScript("OnClick", function() StaticPopup_Show("FANTASYGLASSSPOTTER_CLEAR_RARELOG") end)
 
@@ -154,7 +151,7 @@ local function build()
 	win.count:SetPoint("BOTTOMLEFT", 16, 12)
 	local hint = T.Text(win, 11, "muted")
 	hint:SetPoint("BOTTOMRIGHT", -16, 12)
-	hint:SetText("|cff8cc8ffLIVE|r = its marker is up now")
+	hint:SetText(ns.Hex("accent") .. "LIVE|r = its marker is up now")
 
 	win:SetScript("OnShow", update)
 	win:Hide()

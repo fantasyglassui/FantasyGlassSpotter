@@ -29,6 +29,8 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 - **Search** on the world map, **filters** (rares, elites, your level), **sharing** with friends by
   code and live with your party, raid or guild.
 - **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.
+- **[Fantasy Glass UI](https://www.curseforge.com/wow/addons/fantasy-glass-ui) support**: it takes your theme's colors and
+  lettering, is dressed in Starcut, shows alerts as its notices, and adds itself to the Tools tab and info bar.
 - Mob and item names in 10 languages.
 
 ## Install
@@ -69,4 +71,5 @@ The data is used under the GNU GPL v3, as QuestieDB's maintainers allow, so Fant
 licensed under the **GNU General Public License v3**: see [LICENSE](LICENSE).
 Copyright (c) 2026 DustyMouse.
 
-OpenMap support uses OpenMap's public API; none of its code is included.
+OpenMap and Fantasy Glass UI support use their public APIs; none of their code is included. The Exo 2 font
+(`FantasyGlassSpotter/Media/Fonts`) is under the SIL Open Font License (see `Exo2-OFL.txt`).

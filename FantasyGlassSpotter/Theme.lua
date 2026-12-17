@@ -1,21 +1,112 @@
--- Fantasy Glass Spotter: "fantasy glass" theme
--- Smoky indigo glass panels with a gold frame, a faint arcane inner edge,
--- a reflective sheen and gem corners. Built only from plain textures, so it
--- needs no art files and no Blizzard templates.
+-- Fantasy Glass Spotter: the look, in the style of Fantasy Glass UI's Glass themes.
+-- Flat translucent panels with a 1-pixel rim, a light top edge and a soft shadow; an accent
+-- color for what's active. With Fantasy Glass UI installed the colors and fonts come from the
+-- player's theme (FantasyGlassUI_API) and follow every theme change; otherwise "Glass: Smoke".
 
 local ADDON, ns = ...
 local T = {}
 ns.Theme = T
 
-T.FONT_TITLE = "Fonts\\MORPHEUS.TTF"
-T.FONT = "Fonts\\FRIZQT__.TTF"
-T.GOLD = { 0.95, 0.78, 0.42 }
-T.GOLD_DIM = { 0.62, 0.50, 0.28 }
-T.ARCANE = { 0.55, 0.78, 1.00 }
-T.TEXT = { 0.92, 0.90, 0.84 }
-T.MUTED = { 0.60, 0.62, 0.70 }
-
 local WHITE = "Interface\\Buttons\\WHITE8x8"
+local MEDIA = "Interface\\AddOns\\FantasyGlassSpotter\\Media\\"
+T.WHITE = WHITE
+
+---------------------------------------------------------------------------
+-- Palette
+---------------------------------------------------------------------------
+-- Glass: Smoke with the Azure accent (Fantasy Glass UI's default theme)
+local SMOKE = {
+	bg = { 0.070, 0.080, 0.100 }, border = { 0.34, 0.38, 0.44 }, light = { 1, 1, 1 },
+	plate = { 0.20, 0.23, 0.28 }, accent = { 0.36, 0.72, 1.00 },
+	text = { 0.94, 0.928, 0.872 }, dim = { 0.743, 0.682, 0.774 }, faint = { 0.58, 0.56, 0.62 },
+}
+-- fixed meanings, the same on every theme
+local FIXED = { good = { 0.49, 1.00, 0.63 }, bad = { 1.00, 0.48, 0.48 }, warn = { 1.00, 0.78, 0.35 }, live = { 0.55, 0.85, 1.00 } }
+
+T.P = {}                        -- the current palette: role -> { r, g, b }
+local function scaled(c, k) return { math.min(1, c[1] * k), math.min(1, c[2] * k), math.min(1, c[3] * k) } end
+local function mix(a, b, t) return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t } end
+
+local CJK = { koKR = true, zhCN = true, zhTW = true }
+local function defaultFonts()
+	local loc = GetLocale and GetLocale()
+	if CJK[loc] then
+		local f = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+		return f, f
+	end
+	return MEDIA .. "Fonts\\Exo2-Medium.ttf", MEDIA .. "Fonts\\Exo2-SemiBold.ttf"
+end
+
+local function FG()
+	local api = _G.FantasyGlassUI_API
+	if api and (api.version or 0) >= 1 then return api end
+end
+T.FGUI = FG
+
+-- fill T.P (and the older constants) from Fantasy Glass UI's theme, or Glass: Smoke
+function T.Refresh()
+	local src = {}
+	for k, v in pairs(SMOKE) do src[k] = v end
+	local api = FG()
+	if api and api.GetColor then
+		for _, role in ipairs({ "accent", "border", "bg", "text", "dim", "faint" }) do
+			local ok, r, g, b = pcall(api.GetColor, role)
+			if ok and type(r) == "number" then src[role] = { r, g, b } end
+		end
+		src.plate = mix(src.bg, src.border, 0.35)
+	end
+	local P = T.P
+	for k, v in pairs(src) do P[k] = { v[1], v[2], v[3] } end
+	for k, v in pairs(FIXED) do P[k] = v end
+	-- derived surfaces, as Fantasy Glass UI derives them from the panel color
+	P.inset = scaled(src.bg, 0.55)
+	P.card = mix(src.bg, src.border, 0.10)
+	P.field = scaled(src.bg, 1.45)
+	P.light = src.light or { 1, 1, 1 }
+	-- is the panel pale (a light theme)? then lettering is dark and washes are lighter
+	T.light = (src.bg[1] + src.bg[2] + src.bg[3]) / 3 > 0.5
+
+	T.FONT, T.FONT_TITLE = defaultFonts()
+	if api and api.GetFonts then
+		local ok, body, head = pcall(api.GetFonts)
+		if ok and type(body) == "string" then T.FONT = body; T.FONT_TITLE = (type(head) == "string" and head) or body end
+	end
+
+	-- older names, kept as live tables (accent replaces the old gold)
+	T.GOLD = T.GOLD or {}; T.GOLD_DIM = T.GOLD_DIM or {}; T.ARCANE = T.ARCANE or {}; T.TEXT = T.TEXT or {}; T.MUTED = T.MUTED or {}
+	for i = 1, 3 do
+		T.GOLD[i], T.ARCANE[i] = P.accent[i], P.accent[i]
+		T.GOLD_DIM[i] = P.border[i]
+		T.TEXT[i], T.MUTED[i] = P.text[i], P.dim[i]
+	end
+end
+T.Refresh()
+
+function T.C(role, a)
+	local c = T.P[role] or T.P.text
+	return c[1], c[2], c[3], a
+end
+
+-- "|cffRRGGBB" for a role, for colored text inside strings
+function T.Hex(role)
+	local c = T.P[role] or T.P.text
+	return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
+end
+ns.Hex = T.Hex
+
+---------------------------------------------------------------------------
+-- Live painting: everything painted through T.Paint is painted again after a theme change
+---------------------------------------------------------------------------
+local painted = setmetatable({}, { __mode = "k" })
+function T.Paint(obj, fn)
+	painted[obj] = fn
+	fn(obj, T.P)
+	return obj
+end
+
+function T.Repaint()
+	for obj, fn in pairs(painted) do pcall(fn, obj, T.P) end
+end
 
 local function color(r, g, b, a)
 	if CreateColor then return CreateColor(r, g, b, a) end
@@ -26,10 +117,14 @@ end
 function T.Gradient(tex, orient, r1, g1, b1, a1, r2, g2, b2, a2)
 	tex:SetTexture(WHITE)
 	local ok = tex.SetGradient and pcall(tex.SetGradient, tex, orient, color(r1, g1, b1, a1), color(r2, g2, b2, a2))
-	if not ok then
-		tex:SetColorTexture((r1 + r2) / 2, (g1 + g2) / 2, (b1 + b2) / 2, (a1 + a2) / 2)
-	end
+	if not ok then tex:SetColorTexture((r1 + r2) / 2, (g1 + g2) / 2, (b1 + b2) / 2, (a1 + a2) / 2) end
 	return tex
+end
+
+-- a flat texture in a role's color, kept in the theme
+function T.Fill(tex, role, a)
+	tex:SetTexture(WHITE)
+	return T.Paint(tex, function(t, P) local c = P[role] or P.text; t:SetVertexColor(c[1], c[2], c[3], a or 1) end)
 end
 
 -- four 1px lines, inset from the frame's edge
@@ -38,234 +133,321 @@ function T.Edge(frame, layer, sub, r, g, b, a, inset, size)
 	local lines = {}
 	for i = 1, 4 do
 		local t = frame:CreateTexture(nil, layer, nil, sub or 0)
-		t:SetColorTexture(r, g, b, a)
+		t:SetTexture(WHITE)
+		t:SetVertexColor(r, g, b, a)
 		lines[i] = t
 	end
 	lines[1]:SetPoint("TOPLEFT", inset, -inset); lines[1]:SetPoint("TOPRIGHT", -inset, -inset); lines[1]:SetHeight(size)
 	lines[2]:SetPoint("BOTTOMLEFT", inset, inset); lines[2]:SetPoint("BOTTOMRIGHT", -inset, inset); lines[2]:SetHeight(size)
 	lines[3]:SetPoint("TOPLEFT", inset, -inset); lines[3]:SetPoint("BOTTOMLEFT", inset, inset); lines[3]:SetWidth(size)
 	lines[4]:SetPoint("TOPRIGHT", -inset, -inset); lines[4]:SetPoint("BOTTOMRIGHT", -inset, inset); lines[4]:SetWidth(size)
-	function lines:SetColor(r2, g2, b2, a2) for _, l in ipairs(self) do l:SetColorTexture(r2, g2, b2, a2) end end
+	function lines:SetColor(r2, g2, b2, a2) for _, l in ipairs(self) do l:SetVertexColor(r2, g2, b2, a2) end end
+	function lines:SetRole(role, a2)
+		local owner = self
+		T.Paint(self, function(_, P) local c = P[role] or P.border; owner:SetColor(c[1], c[2], c[3], a2 or 1) end)
+	end
 	return lines
 end
 
-local function gem(frame, point, x, y, size)
-	local g = frame:CreateTexture(nil, "OVERLAY", nil, 6)
-	g:SetTexture(WHITE)
-	g:SetVertexColor(T.GOLD[1], T.GOLD[2], T.GOLD[3], 1)
-	g:SetSize(size, size)
-	g:SetPoint("CENTER", frame, point, x, y)
-	if g.SetRotation then pcall(g.SetRotation, g, math.rad(45)) end
-	local core = frame:CreateTexture(nil, "OVERLAY", nil, 7)
-	core:SetTexture(WHITE)
-	core:SetVertexColor(T.ARCANE[1], T.ARCANE[2], T.ARCANE[3], 1)
-	core:SetSize(size * 0.45, size * 0.45)
-	core:SetPoint("CENTER", g, "CENTER")
-	if core.SetRotation then pcall(core.SetRotation, core, math.rad(45)) end
-end
-
--- kind: "window" (full frame, gems, glow), "panel" (sub-panel), "inset" (wells, inputs)
+---------------------------------------------------------------------------
+-- Surfaces
+---------------------------------------------------------------------------
+-- kind: "window" (a top-level window: panel, rim, light top edge, soft shadow),
+--       "panel" (a card inside a window), "inset" (a well: lists, fields, maps)
 function T.Glass(frame, kind)
 	kind = kind or "panel"
 	local deco = {}
 	if kind == "window" then
-		-- soft arcane glow behind the window
-		for i, a in ipairs({ 0.10, 0.06, 0.03 }) do
-			local g = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-			g:SetColorTexture(0.35, 0.5, 1, a)
-			g:SetPoint("TOPLEFT", -i * 3, i * 3)
-			g:SetPoint("BOTTOMRIGHT", i * 3, -i * 3)
+		-- soft shadow under the window
+		for i, a in ipairs({ 0.22, 0.12, 0.06 }) do
+			local s = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+			s:SetTexture(WHITE)
+			s:SetVertexColor(0, 0, 0, a)
+			s:SetPoint("TOPLEFT", -i * 2, i * 2 - 2)
+			s:SetPoint("BOTTOMRIGHT", i * 2, -i * 2 - 2)
 		end
 	end
 	local bg = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
 	bg:SetAllPoints()
-	if kind == "inset" then
-		T.Gradient(bg, "VERTICAL", 0.02, 0.03, 0.07, 0.80, 0.04, 0.05, 0.11, 0.80)
-	elseif kind == "window" then
-		T.Gradient(bg, "VERTICAL", 0.03, 0.035, 0.09, 0.90, 0.09, 0.10, 0.22, 0.86)
-	else
-		T.Gradient(bg, "VERTICAL", 0.05, 0.06, 0.13, 0.55, 0.10, 0.12, 0.25, 0.50)
-	end
+	if kind == "window" then T.Fill(bg, "bg", 0.94)
+	elseif kind == "inset" then T.Fill(bg, "inset", 0.55)
+	else T.Fill(bg, "card", 0.55) end
 	deco.bg = bg
 
-	-- glass sheen on the upper part
-	local sheen = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
-	sheen:SetPoint("TOPLEFT", 1, -1)
-	sheen:SetPoint("TOPRIGHT", -1, -1)
-	sheen:SetPoint("BOTTOM", frame, "CENTER", 0, kind == "inset" and 0 or 10)
-	T.Gradient(sheen, "VERTICAL", 1, 1, 1, 0, 1, 1, 1, kind == "inset" and 0.03 or 0.07)
-
-	if kind == "inset" then
-		deco.border = T.Edge(frame, "BORDER", 0, 0.45, 0.55, 0.85, 0.35)
-	else
-		deco.border = T.Edge(frame, "BORDER", 0, T.GOLD[1], T.GOLD[2], T.GOLD[3], kind == "window" and 0.95 or 0.55)
-		deco.inner = T.Edge(frame, "BORDER", 1, T.ARCANE[1], T.ARCANE[2], T.ARCANE[3], 0.22, 3)
+	-- the bright top edge of a glass pane
+	if kind ~= "inset" then
+		local top = frame:CreateTexture(nil, "BORDER", nil, 2)
+		top:SetPoint("TOPLEFT", 1, -1); top:SetPoint("TOPRIGHT", -1, -1); top:SetHeight(1)
+		T.Fill(top, "light", kind == "window" and 0.16 or 0.07)
+		local sheen = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
+		sheen:SetPoint("TOPLEFT", 1, -1); sheen:SetPoint("TOPRIGHT", -1, -1); sheen:SetHeight(kind == "window" and 60 or 28)
+		T.Paint(sheen, function(t, P) local l = P.light; T.Gradient(t, "VERTICAL", l[1], l[2], l[3], 0, l[1], l[2], l[3], kind == "window" and 0.045 or 0.03) end)
 	end
+
+	deco.border = T.Edge(frame, "BORDER", 0, 1, 1, 1, 1)
+	deco.border:SetRole(kind == "window" and "border" or "border", kind == "window" and 0.9 or (kind == "inset" and 0.35 or 0.45))
 	if kind == "window" then
-		gem(frame, "TOPLEFT", 0, 0, 9)
-		gem(frame, "TOPRIGHT", 0, 0, 9)
-		gem(frame, "BOTTOMLEFT", 0, 0, 9)
-		gem(frame, "BOTTOMRIGHT", 0, 0, 9)
+		-- a dark line outside the rim, so the window sits on any background
+		local outer = T.Edge(frame, "BACKGROUND", -5, 0, 0, 0, 0.6, -1)
+		deco.outer = outer
 	end
 	return deco
 end
 
--- a gold line that fades out at both ends
+-- a hairline divider
 function T.Divider(parent, width)
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(width, 1)
 	local l = f:CreateTexture(nil, "ARTWORK")
-	l:SetPoint("LEFT"); l:SetPoint("RIGHT", f, "CENTER"); l:SetHeight(1)
-	T.Gradient(l, "HORIZONTAL", T.GOLD[1], T.GOLD[2], T.GOLD[3], 0, T.GOLD[1], T.GOLD[2], T.GOLD[3], 0.9)
-	local r = f:CreateTexture(nil, "ARTWORK")
-	r:SetPoint("LEFT", f, "CENTER"); r:SetPoint("RIGHT"); r:SetHeight(1)
-	T.Gradient(r, "HORIZONTAL", T.GOLD[1], T.GOLD[2], T.GOLD[3], 0.9, T.GOLD[1], T.GOLD[2], T.GOLD[3], 0)
+	l:SetAllPoints()
+	T.Fill(l, "border", 0.45)
 	return f
 end
 
+-- kind: nil (body), "title" (heading font), "gold"/"accent" (accent color), "muted"/"dim", "faint"
 function T.Text(parent, size, kind, layer)
 	local fs = parent:CreateFontString(nil, layer or "ARTWORK")
-	if kind == "title" then
-		fs:SetFont(T.FONT_TITLE, size or 18, "")
-		fs:SetTextColor(T.GOLD[1], T.GOLD[2], T.GOLD[3])
-		fs:SetShadowColor(0, 0, 0, 1)
-		fs:SetShadowOffset(1, -1)
-	else
-		fs:SetFont(T.FONT, size or 12, "")
-		local c = kind == "muted" and T.MUTED or (kind == "gold" and T.GOLD or T.TEXT)
-		fs:SetTextColor(c[1], c[2], c[3])
-		fs:SetShadowColor(0, 0, 0, 0.9)
-		fs:SetShadowOffset(1, -1)
-	end
+	local role = (kind == "gold" or kind == "accent") and "accent" or ((kind == "muted" or kind == "dim") and "dim") or (kind == "faint" and "faint") or "text"
+	local isTitle = kind == "title"
+	T.Paint(fs, function(f, P)
+		f:SetFont(isTitle and T.FONT_TITLE or T.FONT, size or 12, "")
+		local c = P[role]
+		f:SetTextColor(c[1], c[2], c[3])
+	end)
+	fs:SetShadowColor(0, 0, 0, T.light and 0 or 0.8)
+	fs:SetShadowOffset(1, -1)
 	return fs
 end
 
 ---------------------------------------------------------------------------
--- Button
+-- Buttons
 ---------------------------------------------------------------------------
-function T.Button(parent, text, w, h)
+-- variant: nil (glass plate), "primary" (accent), "ghost" (no plate until hovered), "nav" (sidebar item)
+function T.Button(parent, text, w, h, variant)
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(w or 100, h or 24)
-	local bg = b:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	T.Gradient(bg, "VERTICAL", 0.05, 0.06, 0.14, 0.85, 0.14, 0.16, 0.32, 0.85)
-	local glow = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-	glow:SetAllPoints()
-	T.Gradient(glow, "VERTICAL", 0.25, 0.45, 1, 0.35, 0.4, 0.6, 1, 0.05)
-	glow:Hide()
-	local sheen = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-	sheen:SetPoint("TOPLEFT", 1, -1); sheen:SetPoint("TOPRIGHT", -1, -1); sheen:SetHeight((h or 24) / 2)
-	T.Gradient(sheen, "VERTICAL", 1, 1, 1, 0, 1, 1, 1, 0.09)
-	local border = T.Edge(b, "BORDER", 0, T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 0.9)
-	local accent = b:CreateTexture(nil, "ARTWORK")
-	accent:SetPoint("TOPLEFT", 1, -1); accent:SetPoint("BOTTOMLEFT", 1, 1); accent:SetWidth(3)
-	accent:SetColorTexture(T.ARCANE[1], T.ARCANE[2], T.ARCANE[3], 1)
-	accent:Hide()
+	local plate = b:CreateTexture(nil, "BACKGROUND")
+	plate:SetAllPoints()
+	local shine = b:CreateTexture(nil, "BACKGROUND", nil, 1)
+	shine:SetAllPoints()
+	local wash = b:CreateTexture(nil, "BACKGROUND", nil, 2)
+	wash:SetAllPoints()
+	wash:SetTexture(WHITE)
+	wash:Hide()
+	local border = T.Edge(b, "BORDER", 0, 1, 1, 1, 1)
+	local bar = b:CreateTexture(nil, "ARTWORK")
+	bar:SetPoint("TOPLEFT", 0, 0); bar:SetPoint("BOTTOMLEFT", 0, 0); bar:SetWidth(3)
+	bar:SetTexture(WHITE)
+	bar:Hide()
+	local icon
+	if variant == "nav" then
+		icon = b:CreateTexture(nil, "ARTWORK")
+		icon:SetSize(16, 16)
+		icon:SetPoint("LEFT", 12, 0)
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		b.icon = icon
+	end
 
-	local fs = T.Text(b, 12, "gold")
-	fs:SetPoint("CENTER", 0, 0)
+	local fs = b:CreateFontString(nil, "OVERLAY")
+	fs:SetShadowColor(0, 0, 0, 0.8)
+	fs:SetShadowOffset(1, -1)
+	if variant == "nav" then
+		fs:SetPoint("LEFT", 36, 0)
+		fs:SetJustifyH("LEFT")
+	else
+		fs:SetPoint("CENTER", 0, 0)
+	end
 	b:SetFontString(fs)
 	b:SetText(text or "")
+	b.label = fs
+	b.fontSize = (variant == "nav") and 13 or 12
 
-	local hover, selected = false, false
+	local hover, selected, pressed = false, false, false
 	local function paint()
-		local lit = hover or selected
-		glow:SetShown(lit)
-		accent:SetShown(selected)
-		if selected then
-			border:SetColor(T.ARCANE[1], T.ARCANE[2], T.ARCANE[3], 0.95)
+		local P = T.P
+		local a, bd, tx, l = P.accent, P.border, P.text, P.light
+		fs:SetFont(T.FONT, b.fontSize, "")
+		if variant == "primary" then
+			plate:SetTexture(WHITE); plate:SetVertexColor(a[1], a[2], a[3], hover and 0.55 or 0.40)
+			shine:Show(); T.Gradient(shine, "VERTICAL", l[1], l[2], l[3], 0, l[1], l[2], l[3], 0.14)
+			border:SetColor(a[1], a[2], a[3], 0.95)
 			fs:SetTextColor(1, 1, 1)
-		elseif hover then
-			border:SetColor(T.GOLD[1], T.GOLD[2], T.GOLD[3], 1)
-			fs:SetTextColor(1, 0.92, 0.7)
+			wash:Hide()
+		elseif variant == "ghost" or variant == "nav" then
+			plate:SetTexture(WHITE); plate:SetVertexColor(0, 0, 0, 0)
+			shine:Hide()
+			local on = selected or hover
+			wash:SetShown(on)
+			wash:SetVertexColor(a[1], a[2], a[3], selected and 0.20 or 0.10)
+			border:SetColor(a[1], a[2], a[3], (variant == "ghost" and hover) and 0.5 or 0)
+			bar:SetShown(selected and variant == "nav")
+			bar:SetVertexColor(a[1], a[2], a[3], 1)
+			local c = selected and tx or (hover and tx or P.dim)
+			fs:SetTextColor(c[1], c[2], c[3])
+			if icon then icon:SetDesaturated(not (selected or hover)); icon:SetAlpha((selected or hover) and 1 or 0.7) end
 		else
-			border:SetColor(T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 0.9)
-			fs:SetTextColor(T.GOLD[1], T.GOLD[2], T.GOLD[3])
+			plate:SetTexture(WHITE); plate:SetVertexColor(P.plate[1], P.plate[2], P.plate[3], 0.55)
+			shine:Show(); T.Gradient(shine, "VERTICAL", l[1], l[2], l[3], 0, l[1], l[2], l[3], 0.12)
+			wash:SetShown(hover or selected)
+			wash:SetVertexColor(a[1], a[2], a[3], selected and 0.32 or 0.22)
+			if selected then border:SetColor(a[1], a[2], a[3], 1) else border:SetColor(bd[1], bd[2], bd[3], hover and 1 or 0.85) end
+			fs:SetTextColor(tx[1], tx[2], tx[3])
 		end
+		fs:SetPoint(variant == "nav" and "LEFT" or "CENTER", variant == "nav" and 36 or 0, pressed and -1 or 0)
 	end
 	b:HookScript("OnEnter", function() hover = true; paint() end)
-	b:HookScript("OnLeave", function() hover = false; paint() end)
-	b:SetScript("OnMouseDown", function() if b:IsEnabled() then fs:SetPoint("CENTER", 1, -1) end end)
-	b:SetScript("OnMouseUp", function() fs:SetPoint("CENTER", 0, 0) end)
+	b:HookScript("OnLeave", function() hover = false; pressed = false; paint() end)
+	b:SetScript("OnMouseDown", function() if b:IsEnabled() then pressed = true; paint() end end)
+	b:SetScript("OnMouseUp", function() pressed = false; paint() end)
 	b:SetScript("OnDisable", function() b:SetAlpha(0.4) end)
 	b:SetScript("OnEnable", function() b:SetAlpha(1) end)
 	function b:SetSelected(on) selected = on and true or false; paint() end
-	b.label = fs
-	paint()
+	function b:SetIcon(tex) if icon then icon:SetTexture(tex) end end
+	T.Paint(b, paint)
+	return b
+end
+
+-- a small pill used as a filter or a toggle among a few choices
+function T.Chip(parent, text, w, h)
+	local b = T.Button(parent, text, w, h or 20)
+	b.fontSize = 11
 	return b
 end
 
 ---------------------------------------------------------------------------
--- Checkbox
+-- Toggle switch (a CheckButton underneath: GetChecked / SetChecked / OnClick work as usual)
 ---------------------------------------------------------------------------
 function T.Check(parent, label, size)
-	size = size or 16
+	local h = math.max(14, (size or 16) - 2)
+	local w = h * 2
 	local cb = CreateFrame("CheckButton", nil, parent)
-	cb:SetSize(size, size)
-	local bg = cb:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	T.Gradient(bg, "VERTICAL", 0.02, 0.03, 0.07, 0.9, 0.08, 0.09, 0.18, 0.9)
-	local border = T.Edge(cb, "BORDER", 0, T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 1)
-	local mark = cb:CreateTexture(nil, "ARTWORK")
-	mark:SetPoint("TOPLEFT", 3, -3)
-	mark:SetPoint("BOTTOMRIGHT", -3, 3)
-	T.Gradient(mark, "VERTICAL", 0.3, 0.55, 1, 1, 0.7, 0.9, 1, 1)
-	cb:SetCheckedTexture(mark)
+	cb:SetSize(w, h)
+	local track = cb:CreateTexture(nil, "BACKGROUND")
+	track:SetAllPoints()
+	track:SetTexture(WHITE)
+	local edge = T.Edge(cb, "BORDER", 0, 1, 1, 1, 1)
+	local knob = cb:CreateTexture(nil, "ARTWORK")
+	knob:SetSize(h - 6, h - 6)
+	knob:SetTexture(WHITE)
 	local fs = T.Text(cb, 12)
-	fs:SetPoint("LEFT", cb, "RIGHT", 6, 0)
+	fs:SetPoint("LEFT", cb, "RIGHT", 8, 0)
 	fs:SetText(label or "")
 	cb.label = fs
-	cb:SetHitRectInsets(0, -(fs:GetStringWidth() + 10), 0, 0)
-	cb:HookScript("OnEnter", function() border:SetColor(T.GOLD[1], T.GOLD[2], T.GOLD[3], 1) end)
-	cb:HookScript("OnLeave", function() border:SetColor(T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 1) end)
+	cb:SetHitRectInsets(0, -(fs:GetStringWidth() + 12), -2, -2)
+
+	local hover = false
+	local function paint()
+		local P = T.P
+		local on = cb:GetChecked()
+		if on then
+			track:SetVertexColor(P.accent[1], P.accent[2], P.accent[3], 0.85)
+			edge:SetColor(P.accent[1], P.accent[2], P.accent[3], 1)
+			knob:SetVertexColor(1, 1, 1, 1)
+		else
+			track:SetVertexColor(P.field[1], P.field[2], P.field[3], 0.9)
+			edge:SetColor(P.border[1], P.border[2], P.border[3], hover and 1 or 0.8)
+			knob:SetVertexColor(P.dim[1], P.dim[2], P.dim[3], 1)
+		end
+		knob:ClearAllPoints()
+		knob:SetPoint(on and "RIGHT" or "LEFT", on and -3 or 3, 0)
+	end
+	local orig = cb.SetChecked
+	cb.SetChecked = function(self, v) orig(self, v); paint() end
+	cb:SetScript("PostClick", paint)
+	cb:HookScript("OnEnter", function() hover = true; paint() end)
+	cb:HookScript("OnLeave", function() hover = false; paint() end)
+	T.Paint(cb, paint)
 	return cb
 end
 
 ---------------------------------------------------------------------------
--- Search box
+-- Text field with a search icon
 ---------------------------------------------------------------------------
 function T.SearchBox(parent, w, h, placeholder)
 	local eb = CreateFrame("EditBox", nil, parent)
 	eb:SetSize(w, h or 22)
 	eb:SetAutoFocus(false)
 	eb:EnableMouse(true)
-	eb:SetFont(T.FONT, 12, "")
-	eb:SetTextColor(T.TEXT[1], T.TEXT[2], T.TEXT[3])
-	eb:SetTextInsets(22, 20, 0, 0)
-	T.Glass(eb, "inset")
-	local border = T.Edge(eb, "BORDER", 2, T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 0.8)
+	eb:SetTextInsets(24, 20, 0, 0)
+	local bg = eb:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	T.Fill(bg, "field", 0.9)
+	local border = T.Edge(eb, "BORDER", 0, 1, 1, 1, 1)
 	local icon = eb:CreateTexture(nil, "ARTWORK")
-	icon:SetSize(13, 13)
-	icon:SetPoint("LEFT", 6, 0)
+	icon:SetSize(12, 12)
+	icon:SetPoint("LEFT", 7, 0)
 	icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
-	icon:SetVertexColor(T.GOLD[1], T.GOLD[2], T.GOLD[3])
-	local ph = T.Text(eb, 12, "muted")
-	ph:SetPoint("LEFT", 22, 0)
+	local ph = T.Text(eb, 12, "faint")
+	ph:SetPoint("LEFT", 24, 0)
 	ph:SetText(placeholder or "Search...")
 	local clear = CreateFrame("Button", nil, eb)
-	clear:SetSize(16, 16)
-	clear:SetPoint("RIGHT", -3, 0)
-	local cx = T.Text(clear, 13, "muted")
-	cx:SetPoint("CENTER")
-	cx:SetText("x")
+	clear:SetSize(18, 18)
+	clear:SetPoint("RIGHT", -2, 0)
+	local cx = T.Text(clear, 14, "dim")
+	cx:SetPoint("CENTER", 0, 1)
+	cx:SetText("\195\151") -- ×
 	clear:SetScript("OnClick", function() eb:SetText(""); eb:ClearFocus() end)
-	clear:SetScript("OnEnter", function() cx:SetTextColor(1, 1, 1) end)
-	clear:SetScript("OnLeave", function() cx:SetTextColor(T.MUTED[1], T.MUTED[2], T.MUTED[3]) end)
-	local function update()
+	clear:SetScript("OnEnter", function() cx:SetTextColor(T.C("text")) end)
+	clear:SetScript("OnLeave", function() cx:SetTextColor(T.C("dim")) end)
+	local function paint()
+		local P = T.P
+		eb:SetFont(T.FONT, 12, "")
+		eb:SetTextColor(P.text[1], P.text[2], P.text[3])
+		local c = eb:HasFocus() and P.accent or P.border
+		border:SetColor(c[1], c[2], c[3], eb:HasFocus() and 1 or 0.7)
+		icon:SetVertexColor(P.dim[1], P.dim[2], P.dim[3])
 		local empty = eb:GetText() == ""
 		ph:SetShown(empty and not eb:HasFocus())
 		clear:SetShown(not empty)
 	end
-	eb:HookScript("OnTextChanged", update)
-	eb:HookScript("OnEditFocusGained", function() border:SetColor(T.ARCANE[1], T.ARCANE[2], T.ARCANE[3], 1); update() end)
-	eb:HookScript("OnEditFocusLost", function() border:SetColor(T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 0.8); update() end)
+	eb:HookScript("OnTextChanged", paint)
+	eb:HookScript("OnEditFocusGained", paint)
+	eb:HookScript("OnEditFocusLost", paint)
 	eb:SetScript("OnEscapePressed", eb.ClearFocus)
-	update()
+	T.Paint(eb, paint)
+	return eb
+end
+
+-- a plain single-line field (no icon)
+function T.Field(parent, w, h)
+	local eb = CreateFrame("EditBox", nil, parent)
+	eb:SetSize(w, h or 22)
+	eb:SetAutoFocus(false)
+	eb:SetTextInsets(8, 8, 0, 0)
+	local bg = eb:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	T.Fill(bg, "field", 0.9)
+	local border = T.Edge(eb, "BORDER", 0, 1, 1, 1, 1)
+	T.Paint(eb, function(e, P)
+		e:SetFont(T.FONT, 11, "")
+		e:SetTextColor(P.accent[1], P.accent[2], P.accent[3])
+		border:SetColor(P.border[1], P.border[2], P.border[3], 0.7)
+	end)
+	eb:SetScript("OnEscapePressed", eb.ClearFocus)
 	return eb
 end
 
 ---------------------------------------------------------------------------
--- Scroll area with a slim gold scrollbar and mouse wheel
+-- List row highlight / selection (call on a Button row)
+---------------------------------------------------------------------------
+function T.RowStyle(row)
+	local hl = row:CreateTexture(nil, "BACKGROUND")
+	hl:SetAllPoints()
+	T.Fill(hl, "accent", 0.10)
+	row:SetHighlightTexture(hl)
+	local sel = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+	sel:SetAllPoints()
+	T.Fill(sel, "accent", 0.18)
+	local bar = row:CreateTexture(nil, "ARTWORK")
+	bar:SetPoint("TOPLEFT"); bar:SetPoint("BOTTOMLEFT"); bar:SetWidth(2)
+	T.Fill(bar, "accent", 1)
+	sel:Hide(); bar:Hide()
+	row.sel, row.bar = sel, bar
+	return sel, bar
+end
+
+---------------------------------------------------------------------------
+-- Scroll area with a slim scrollbar and mouse wheel
 ---------------------------------------------------------------------------
 function T.Scroll(parent, contentWidth, step)
 	step = step or 40
@@ -276,15 +458,15 @@ function T.Scroll(parent, contentWidth, step)
 
 	local bar = CreateFrame("Slider", nil, parent)
 	bar:SetOrientation("VERTICAL")
-	bar:SetWidth(6)
-	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, 0)
-	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 0)
+	bar:SetWidth(4)
+	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 5, 0)
+	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 5, 0)
 	local track = bar:CreateTexture(nil, "BACKGROUND")
-	track:SetPoint("TOP"); track:SetPoint("BOTTOM"); track:SetWidth(2)
-	track:SetColorTexture(T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 0.35)
+	track:SetAllPoints()
+	T.Fill(track, "border", 0.18)
 	local thumb = bar:CreateTexture(nil, "ARTWORK")
-	thumb:SetSize(6, 34)
-	T.Gradient(thumb, "VERTICAL", T.GOLD_DIM[1], T.GOLD_DIM[2], T.GOLD_DIM[3], 1, T.GOLD[1], T.GOLD[2], T.GOLD[3], 1)
+	thumb:SetSize(4, 36)
+	T.Fill(thumb, "accent", 0.7)
 	bar:SetThumbTexture(thumb)
 	bar:SetMinMaxValues(0, 0)
 	bar:SetValueStep(1)
@@ -310,10 +492,10 @@ function T.Scroll(parent, contentWidth, step)
 end
 
 ---------------------------------------------------------------------------
--- Window shell: glass frame, ornate title, divider, close button, drag
+-- Window shell: glass panel, header with the emblem and title, close button, drag
 ---------------------------------------------------------------------------
 function T.Window(name, w, h, title)
-	local f = CreateFrame("Frame", name, UIParent)
+	local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 	f:SetSize(w, h)
 	f:SetPoint("CENTER")
 	f:SetFrameStrata("HIGH")
@@ -323,29 +505,29 @@ function T.Window(name, w, h, title)
 	f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", f.StartMoving)
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
-	T.Glass(f, "window")
+
+	-- With Fantasy Glass UI, the window is dressed by it (its rim, corners and Starcut), and follows its
+	-- theme; otherwise by our own glass panel.
+	local dressed = ns.FGUIStyle and ns.FGUIStyle(f)
+	if not dressed then T.Glass(f, "window") end
 
 	local icon = f:CreateTexture(nil, "ARTWORK")
-	icon:SetSize(24, 24)
-	icon:SetPoint("TOPLEFT", 10, -7)
+	icon:SetSize(22, 22)
+	icon:SetPoint("TOPLEFT", 12, -10)
 	icon:SetTexture(ns.LOGO)
-	local t = T.Text(f, 20, "title")
-	t:SetPoint("LEFT", icon, "RIGHT", 6, -1)
+	local t = T.Text(f, 16, "title")
+	t:SetPoint("LEFT", icon, "RIGHT", 8, 0)
 	t:SetText(title or "")
 	f.title = t
-	local div = T.Divider(f, w - 24)
-	div:SetPoint("TOPLEFT", 12, -36)
-	div:SetPoint("TOPRIGHT", -12, -36)
+	local div = T.Divider(f, w - 2)
+	div:SetPoint("TOPLEFT", 1, -41)
+	div:SetPoint("TOPRIGHT", -1, -41)
 
-	local close = CreateFrame("Button", nil, f)
-	close:SetSize(22, 22)
+	local close = T.Button(f, "\195\151", 26, 26, "ghost") -- ×
+	close.fontSize = 16
 	close:SetPoint("TOPRIGHT", -8, -8)
-	local cx = T.Text(close, 16, "gold")
-	cx:SetPoint("CENTER", 0, 1)
-	cx:SetText("x")
-	close:SetScript("OnEnter", function() cx:SetTextColor(T.ARCANE[1], T.ARCANE[2], T.ARCANE[3]) end)
-	close:SetScript("OnLeave", function() cx:SetTextColor(T.GOLD[1], T.GOLD[2], T.GOLD[3]) end)
 	close:SetScript("OnClick", function() f:Hide() end)
+	f.close = close
 	if name then tinsert(UISpecialFrames, name) end
 	return f
 end

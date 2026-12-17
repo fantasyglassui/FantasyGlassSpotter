@@ -62,7 +62,7 @@ function runSuite(file) {
 const realWrite = process.stdout.write.bind(process.stdout);
 let buffer = '';
 process.stdout.write = (chunk, ...rest) => { buffer += chunk; return realWrite(chunk, ...rest); };
-for (const suite of ['tests/suite.lua', 'tests/suite_deDE.lua']) {
+for (const suite of ['tests/suite.lua', 'tests/suite_deDE.lua', 'tests/suite_fgui.lua']) {
   if (!runSuite(suite)) failed = true;
 }
 process.stdout.write = realWrite;

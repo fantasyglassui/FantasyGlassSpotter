@@ -136,16 +136,7 @@ local function createList(parent)
 		row:SetHeight(ROW_H)
 		row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
 		row:SetPoint("RIGHT", content, "RIGHT")
-		local hl = row:CreateTexture(nil, "BACKGROUND")
-		hl:SetAllPoints()
-		T.Gradient(hl, "HORIZONTAL", 0.4, 0.6, 1, 0.28, 0.4, 0.6, 1, 0)
-		row:SetHighlightTexture(hl)
-		row.sel = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-		row.sel:SetAllPoints()
-		T.Gradient(row.sel, "HORIZONTAL", T.GOLD[1], T.GOLD[2], T.GOLD[3], 0.30, T.GOLD[1], T.GOLD[2], T.GOLD[3], 0.02)
-		row.bar = row:CreateTexture(nil, "ARTWORK")
-		row.bar:SetPoint("TOPLEFT"); row.bar:SetPoint("BOTTOMLEFT"); row.bar:SetWidth(2)
-		row.bar:SetColorTexture(T.GOLD[1], T.GOLD[2], T.GOLD[3], 1)
+		T.RowStyle(row)
 		row.icon = row:CreateTexture(nil, "ARTWORK")
 		row.icon:SetSize(14, 14)
 		row.icon:SetPoint("LEFT", 4, 0)
@@ -313,13 +304,13 @@ local function applyMapList(maps)
 	if state.mapIdx > #maps then state.mapIdx = 1 end
 	if #maps > 0 then
 		local m = maps[state.mapIdx]
-		det.zone:SetText(ns.GetMapName(m[1]) .. "  |cff808080(" .. m[2] .. (#maps > 1 and (", zone " .. state.mapIdx .. "/" .. #maps) or "") .. ")|r")
+		det.zone:SetText(ns.GetMapName(m[1]) .. "  " .. ns.Hex("faint") .. "(" .. m[2] .. (#maps > 1 and (", zone " .. state.mapIdx .. "/" .. #maps) or "") .. ")|r")
 		det.prev:SetEnabled(#maps > 1)
 		det.next:SetEnabled(#maps > 1)
 		det.preview:Show()
 		return m[1]
 	end
-	det.zone:SetText("|cff808080No spawn points known yet|r")
+	det.zone:SetText(ns.Hex("faint") .. "No spawn points known yet|r")
 	det.prev:Disable(); det.next:Disable()
 	det.preview:Hide()
 end
@@ -333,16 +324,16 @@ local function updateNodeDetail()
 		det.empty:SetText("Click a herb, ore or chest type to show it on your maps.\n\nShift-click one for a farming route.")
 		return
 	end
-	det.name:SetText("|T" .. ns:NodeIcon(name) .. ":0|t |cfff2c76b" .. name .. "|r")
+	det.name:SetText("|T" .. ns:NodeIcon(name) .. ":0|t " .. ns.Hex("accent") .. name .. "|r")
 	det.sub:SetText(ns.NODE_KIND_LABEL[d[1]] or "")
 	det.level:SetText(ns:NodeSkillText(name))
 	local zones = 0
 	for _ in pairs(d[4]) do zones = zones + 1 end
 	det.counts:SetText(string.format("%d nodes in %d zone%s  -  %s", ns:NodeCount(name), zones, zones == 1 and "" or "s",
-		ns:NodeShown(name) and "|cff7dffa0shown on your maps|r" or "|cff8a90a8hidden|r"))
+		ns:NodeShown(name) and ns.Hex("good") .. "shown on your maps|r" or ns.Hex("faint") .. "hidden|r"))
 	local _, _, _, dist = ns:NearestNode(name)
-	det.timers:SetText(dist and ("Nearest: " .. math.floor(dist + 0.5) .. " yards") or "|cff8a90a8None in your zone|r")
-	det.drops:SetText("|cff8a90a8Classic positions; Forever-only nodes may be missing|r")
+	det.timers:SetText(dist and ("Nearest: " .. math.floor(dist + 0.5) .. " yards") or ns.Hex("faint") .. "None in your zone|r")
+	det.drops:SetText(ns.Hex("faint") .. "Classic positions; Forever-only nodes may be missing|r")
 	det.dropIDs = nil
 	local counts = {}
 	for m in pairs(d[4]) do counts[m] = ns:NodeCount(name, m) end
@@ -371,12 +362,12 @@ local function updateDetail()
 	det.sub:SetText(info.subName and ("<" .. info.subName .. ">") or "")
 	local lvl = info.minLevel and ("Level " .. ns.LevelText(info):gsub("[%[%] ]", "")) or "Level ?"
 	local rank = RANK_LABEL[info.class]
-	det.level:SetText(lvl .. (rank and ("  " .. rank) or "") .. (info.friendly and "  |cff88cc88Friendly|r" or "") .. "   |cff808080ID " .. id .. "|r")
+	det.level:SetText(lvl .. (rank and ("  " .. rank) or "") .. (info.friendly and "  " .. ns.Hex("good") .. "Friendly|r" or "") .. "   " .. ns.Hex("faint") .. "ID " .. id .. "|r")
 	local points, sightings, _, mine, fromDB = ns:MobStats(id)
-	det.counts:SetText(string.format("%d spawn points  |cff40ff40%d yours|r (%d sightings)  |cff6699ff%d database|r", points, mine, sightings, fromDB))
+	det.counts:SetText(string.format("%d spawn points  " .. ns.Hex("good") .. "%d yours|r (%d sightings)  " .. ns.Hex("accent") .. "%d database|r", points, mine, sightings, fromDB))
 	local timers = ns.TimerSummary and ns:TimerSummary(id)
 	local routes = ns:RoutesFor(id)
-	det.timers:SetText((timers or "|cff8a90a8No kills recorded yet|r") .. (routes and "  |cff8cc8ff- patrols|r" or ""))
+	det.timers:SetText((timers or ns.Hex("faint") .. "No kills recorded yet|r") .. (routes and "  " .. ns.Hex("accent") .. "- patrols|r" or ""))
 
 	-- what it drops
 	local drops = ns:DropsOf(id)
@@ -384,9 +375,9 @@ local function updateDetail()
 	if #drops > 0 then
 		local names = {}
 		for i = 1, math.min(3, #drops) do names[i] = itemColoredName(drops[i]) end
-		det.drops:SetText("Drops: " .. table.concat(names, ", ") .. (#drops > 3 and ("  |cff8a90a8+" .. (#drops - 3) .. " more|r") or ""))
+		det.drops:SetText("Drops: " .. table.concat(names, ", ") .. (#drops > 3 and ("  " .. ns.Hex("faint") .. "+" .. (#drops - 3) .. " more|r") or ""))
 	else
-		det.drops:SetText("|cff8a90a8No known drops|r")
+		det.drops:SetText(ns.Hex("faint") .. "No known drops|r")
 	end
 
 	-- maps this mob is on, most points first
@@ -441,7 +432,7 @@ local function mobItem(id, mapID, filtered)
 		right = tostring((ns:MobStats(id)))
 	end
 	return {
-		text = coloredName(info) .. "|cff909090" .. ns.LevelText(info) .. "|r",
+		text = coloredName(info) .. ns.Hex("faint") .. ns.LevelText(info) .. "|r",
 		right = right,
 		icon = icon and (ns.ICON_PATH .. icon) or nil,
 		selected = state.selected == id,
@@ -477,7 +468,7 @@ local function byLevel(a, b)
 end
 
 local function message(text)
-	return { { text = "|cff8a90a8" .. text .. "|r" } }
+	return { { text = ns.Hex("faint") .. text .. "|r" } }
 end
 
 local function buildItems()
@@ -498,7 +489,7 @@ local function buildItems()
 		end
 		local items = mobItems(ns:MobsOnMap(mapID), mapID, true)
 		table.sort(items, byLevel)
-		mid.header:SetText(ns.GetMapName(mapID) .. "  |cff808080(" .. #items .. ")|r")
+		mid.header:SetText(ns.GetMapName(mapID) .. "  " .. ns.Hex("faint") .. "(" .. #items .. ")|r")
 		if #items == 0 then return message("No known mobs here match the filters.") end
 		return items
 	elseif tab == "zones" then
@@ -515,7 +506,7 @@ local function buildItems()
 		end
 		local items = mobItems(ns:MobsOnMap(state.zone), state.zone, true)
 		table.sort(items, byLevel)
-		mid.header:SetText(ns.GetMapName(state.zone) .. "  |cff808080(" .. #items .. ")|r")
+		mid.header:SetText(ns.GetMapName(state.zone) .. "  " .. ns.Hex("faint") .. "(" .. #items .. ")|r")
 		if #items == 0 then return message("No mobs here match the filters.") end
 		return items
 	elseif tab == "gathering" then
@@ -526,13 +517,13 @@ local function buildItems()
 			local d = ns.nodes[name]
 			if d[1] ~= lastKind then
 				lastKind = d[1]
-				items[#items + 1] = { text = "|cfff2c76b" .. (ns.NODE_KIND_LABEL[d[1]] or d[1]) .. "|r" }
+				items[#items + 1] = { text = ns.Hex("accent") .. (ns.NODE_KIND_LABEL[d[1]] or d[1]) .. "|r" }
 			end
 			local here = cur and ns:NodeCount(name, cur) or 0
 			local shown = ns:NodeShown(name)
 			items[#items + 1] = {
-				text = (shown and "|cffffffff" or "|cffb0b4c0") .. name .. "|r" .. (d[2] > 0 and ("|cff909090 (" .. d[2] .. ")|r") or ""),
-				right = here > 0 and ("|cff7dffa0" .. here .. " here|r") or tostring(ns:NodeCount(name)),
+				text = (shown and ns.Hex("text") or ns.Hex("dim")) .. name .. "|r" .. (d[2] > 0 and (ns.Hex("faint") .. " (" .. d[2] .. ")|r") or ""),
+				right = here > 0 and (ns.Hex("good") .. here .. " here|r") or tostring(ns:NodeCount(name)),
 				icon = ns:NodeIcon(name),
 				iconAlpha = shown and 1 or 0.45,
 				selected = shown,
@@ -756,7 +747,7 @@ local function buildSettings(parent)
 	local MODES = { { "all", "All rares", 74 }, { "watchlist", "Watchlist", 74 }, { "off", "Off", 40 } }
 	local prev
 	for _, m in ipairs(MODES) do
-		local b = T.Button(p, m[2], m[3], 20)
+		local b = T.Chip(p, m[2], m[3], 20)
 		if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 100, -335) end
 		b:SetScript("OnClick", function() ns.db.settings.rareAlerts = m[1]; p:Update() end)
 		b:HookScript("OnEnter", function(self)
@@ -791,7 +782,7 @@ local function buildSettings(parent)
 	stats:SetJustifyH("LEFT")
 	p.stats = stats
 
-	local share = T.Button(p, "Share sightings...", 140, 24)
+	local share = T.Button(p, "Share sightings...", 140, 24, "primary")
 	share:SetPoint("BOTTOMLEFT", 16, 44)
 	share:SetScript("OnClick", function() ns:ToggleShare() end)
 	local report = T.Button(p, "Report a problem", 140, 24)
@@ -835,14 +826,14 @@ local function buildSettings(parent)
 		for _, s in pairs(ns.db.respawn) do if #s > 0 then timed = timed + 1 end end
 		local lines = {
 			ns.bundled and string.format("Database: %d mobs, %d patrol routes, %d items with drop lists", dbCount, routeCount, itemCount)
-				or "|cffff7a7aDatabase not loaded (is the FantasyGlassSpotter_Data folder installed?)|r",
+				or ns.Hex("bad") .. "Database not loaded (is the FantasyGlassSpotter_Data folder installed?)|r",
 			string.format("Your recordings: %d mobs, %d spawn points, respawn times for %d mobs, %d rares in the log",
 				mobs, pts, timed, #ns.db.rareLog),
 		}
 		if ns.OpenMap and ns.OpenMap.Present() then
-			lines[#lines + 1] = "|cff8cc8ffOpenMap detected|r: pins and routes follow its seamless map; Fantasy Glass Spotter has switches in its menu."
+			lines[#lines + 1] = ns.Hex("accent") .. "OpenMap detected|r: pins and routes follow its seamless map; Fantasy Glass Spotter has switches in its menu."
 		else
-			lines[#lines + 1] = "|cff8a90a8OpenMap not loaded: using the standard world map.|r"
+			lines[#lines + 1] = ns.Hex("faint") .. "OpenMap not loaded: using the standard world map.|r"
 		end
 		self.stats:SetText(table.concat(lines, "\n"))
 	end
@@ -900,32 +891,47 @@ local function build()
 
 	-- sidebar
 	local TABS = {
-		{ "tracked", "Tracked" }, { "nearby", "This Zone" }, { "zones", "Zones" },
-		{ "search", "Search" }, { "gathering", "Gathering" }, { "settings", "Settings" },
+		{ "tracked", "Tracked", ns.ICON_PATH .. 8 },
+		{ "nearby", "This Zone", "Interface\\Icons\\INV_Misc_Map_01" },
+		{ "zones", "Zones", "Interface\\Icons\\INV_Misc_Map02" },
+		{ "search", "Search", "Interface\\Icons\\INV_Misc_Spyglass_03" },
+		{ "gathering", "Gathering", "Interface\\Icons\\INV_Misc_Flower_02" },
+		{ "settings", "Settings", "Interface\\Icons\\INV_Misc_Gear_01" },
 	}
+	-- a faint rail behind the navigation
+	local rail = win:CreateTexture(nil, "BACKGROUND", nil, -5)
+	rail:SetPoint("TOPLEFT", 1, -42)
+	rail:SetPoint("BOTTOMLEFT", 1, 1)
+	rail:SetWidth(SIDEBAR)
+	T.Fill(rail, "inset", 0.35)
 	for i, t in ipairs(TABS) do
-		local b = T.Button(win, t[2], SIDEBAR - 20, 26)
-		b:SetPoint("TOPLEFT", 12, -48 - (i - 1) * 32)
+		local b = T.Button(win, t[2], SIDEBAR, 30, "nav")
+		b:SetIcon(t[3])
+		if t[1] == "tracked" then b.icon:SetTexCoord(0, 1, 0, 1) end
+		b:SetPoint("TOPLEFT", 1, -50 - (i - 1) * 32)
 		b:SetScript("OnClick", function() setTab(t[1]) end)
 		tabButtons[t[1]] = b
 	end
-	local logBtn = T.Button(win, "Rare log", SIDEBAR - 20, 24)
-	logBtn:SetPoint("BOTTOMLEFT", 12, 102)
+	local logBtn = T.Button(win, "Rare log", SIDEBAR, 30, "nav")
+	logBtn:SetIcon(ns.ICON_PATH .. 1)
+	logBtn.icon:SetTexCoord(0, 1, 0, 1)
+	logBtn:SetPoint("BOTTOMLEFT", 1, 112)
 	logBtn:SetScript("OnClick", function() ns:ToggleRareLog() end)
-	local shareBtn = T.Button(win, "Share...", SIDEBAR - 20, 24)
-	shareBtn:SetPoint("BOTTOMLEFT", 12, 72)
+	local shareBtn = T.Button(win, "Share", SIDEBAR, 30, "nav")
+	shareBtn:SetIcon("Interface\\Icons\\INV_Letter_15")
+	shareBtn:SetPoint("BOTTOMLEFT", 1, 80)
 	shareBtn:SetScript("OnClick", function() ns:ToggleShare() end)
-	local targetBtn = T.Button(win, "Track target", SIDEBAR - 20, 24)
-	targetBtn:SetPoint("BOTTOMLEFT", 12, 42)
+	local targetBtn = T.Button(win, "Track target", SIDEBAR - 20, 24, "primary")
+	targetBtn:SetPoint("BOTTOMLEFT", 10, 44)
 	targetBtn:SetScript("OnClick", function() ns:TrackTarget() end)
-	local recBtn = T.Button(win, "", SIDEBAR - 20, 24)
-	recBtn:SetPoint("BOTTOMLEFT", 12, 12)
+	local recBtn = T.Button(win, "", SIDEBAR - 20, 24, "ghost")
+	recBtn:SetPoint("BOTTOMLEFT", 10, 12)
 	recBtn:SetScript("OnClick", function()
 		s.record = not s.record
 		ns:Notify()
 	end)
 	local function updateRec()
-		recBtn:SetText(s.record and "|cff7dffa0Recording|r" or "|cffff7a7aNot recording|r")
+		recBtn:SetText(s.record and (ns.Hex("good") .. "\226\128\162|r Recording") or (ns.Hex("bad") .. "\226\128\162|r Not recording"))
 	end
 	recBtn:HookScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -949,13 +955,13 @@ local function build()
 	mid.header:SetJustifyH("LEFT")
 	mid.header:SetWordWrap(false)
 
-	mid.back = T.Button(mid, "< Zones", 64, 20)
+	mid.back = T.Chip(mid, "< Zones", 64, 20)
 	mid.back:SetPoint("TOPRIGHT", -6, -6)
 	mid.back:SetScript("OnClick", function()
 		if state.tab == "search" then state.item = nil else state.zone = nil end
 		Refresh(true)
 	end)
-	mid.mapAll = T.Button(mid, "Map", 44, 20)
+	mid.mapAll = T.Chip(mid, "Map", 44, 20)
 	mid.mapAll:SetPoint("RIGHT", mid.back, "LEFT", -4, 0)
 	mid.mapAll:SetScript("OnClick", function()
 		if state.item then ns:PreviewMany(ns:DroppersOf(state.item), ns:ItemName(state.item)) end
@@ -966,7 +972,7 @@ local function build()
 		GameTooltip:Show()
 	end)
 	mid.mapAll:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	mid.routeItem = T.Button(mid, "Route", 50, 20)
+	mid.routeItem = T.Chip(mid, "Route", 50, 20)
 	mid.routeItem:SetPoint("RIGHT", mid.mapAll, "LEFT", -4, 0)
 	mid.routeItem:SetScript("OnClick", function() if state.item then ns:RouteForItem(state.item) end end)
 	mid.routeItem:HookScript("OnEnter", function(self)
@@ -979,7 +985,7 @@ local function build()
 	local KINDS = { { "herb", "Herbs" }, { "ore", "Ore" }, { "chest", "Chests" }, { "none", "None" } }
 	local kw = math.floor((LIST_W - 12 - 9) / 4)
 	for i, k in ipairs(KINDS) do
-		local b = T.Button(mid, k[2], kw, 22)
+		local b = T.Chip(mid, k[2], kw, 22)
 		b:SetPoint("TOPLEFT", 6 + (i - 1) * (kw + 3), -6)
 		b:SetScript("OnClick", function() ns:ShowNodeKind(k[1]); Refresh() end)
 		b:HookScript("OnEnter", function(self)
@@ -995,10 +1001,10 @@ local function build()
 	mid.search:SetPoint("TOPLEFT", 8, -6)
 	mid.search:HookScript("OnTextChanged", function() Refresh(true) end)
 	mid.search:SetScript("OnEnterPressed", mid.search.ClearFocus)
-	mid.modeItems = T.Button(mid, "Items", 50, 22)
+	mid.modeItems = T.Chip(mid, "Items", 50, 22)
 	mid.modeItems:SetPoint("TOPRIGHT", -6, -6)
 	mid.modeItems:SetScript("OnClick", function() state.searchMode = "items"; state.item = nil; Refresh(true) end)
-	mid.modeMobs = T.Button(mid, "Mobs", 48, 22)
+	mid.modeMobs = T.Chip(mid, "Mobs", 48, 22)
 	mid.modeMobs:SetPoint("RIGHT", mid.modeItems, "LEFT", -4, 0)
 	mid.modeMobs:SetScript("OnClick", function() state.searchMode = "mobs"; Refresh(true) end)
 
@@ -1012,8 +1018,8 @@ local function build()
 	mid.chips = {}
 	local chipW = math.floor((LIST_W - 12 - 9) / 4)
 	for i, c in ipairs(CHIPS) do
-		local b = T.Button(mid, c[1], chipW, 18)
-		b.label:SetFont(T.FONT, 10, "")
+		local b = T.Chip(mid, c[1], chipW, 18)
+		b.fontSize = 10
 		b:SetPoint("BOTTOMLEFT", 6 + (i - 1) * (chipW + 3), 6)
 		b.get = c[2]
 		b:SetScript("OnClick", function() c[3](); Refresh(true) end)
@@ -1081,9 +1087,9 @@ local function build()
 	dropsHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 	-- zone switcher
-	det.prev = T.Button(c, "<", 22, 20)
+	det.prev = T.Button(c, "<", 22, 20, "ghost")
 	det.prev:SetPoint("TOPLEFT", det.drops, "BOTTOMLEFT", 0, -8)
-	det.next = T.Button(c, ">", 22, 20)
+	det.next = T.Button(c, ">", 22, 20, "ghost")
 	det.next:SetPoint("LEFT", det.prev, "RIGHT", 3, 0)
 	det.zone = T.Text(c, 12, "gold")
 	det.zone:SetPoint("LEFT", det.next, "RIGHT", 7, 0)
@@ -1105,7 +1111,8 @@ local function build()
 	local pv = CreateFrame("Button", nil, c)
 	pv:SetSize(PREVIEW_W + 4, PREVIEW_H + 4)
 	pv:SetPoint("TOPLEFT", det.prev, "BOTTOMLEFT", 0, -6)
-	pv.frameEdge = T.Edge(pv, "OVERLAY", 5, T.GOLD[1], T.GOLD[2], T.GOLD[3], 0.95)
+	pv.frameEdge = T.Edge(pv, "OVERLAY", 5, 1, 1, 1, 1)
+	pv.frameEdge:SetRole("border", 0.9)
 	pv.canvas = CreateFrame("Frame", nil, pv)
 	pv.canvas:SetPoint("TOPLEFT", 2, -2)
 	pv.canvas:SetSize(PREVIEW_W, PREVIEW_H)
@@ -1115,10 +1122,10 @@ local function build()
 	bg:SetColorTexture(0.05, 0.05, 0.08, 1)
 	local tint = pv.canvas:CreateTexture(nil, "ARTWORK", nil, 7)
 	tint:SetAllPoints()
-	T.Gradient(tint, "VERTICAL", 0.1, 0.15, 0.4, 0.22, 0.2, 0.3, 0.6, 0.05)
+	T.Gradient(tint, "VERTICAL", 0, 0, 0, 0.18, 0, 0, 0, 0)
 	local glare = pv.canvas:CreateTexture(nil, "ARTWORK", nil, 7)
 	glare:SetPoint("TOPLEFT"); glare:SetPoint("TOPRIGHT"); glare:SetPoint("BOTTOM", pv.canvas, "CENTER", 0, 20)
-	T.Gradient(glare, "VERTICAL", 1, 1, 1, 0, 1, 1, 1, 0.12)
+	T.Gradient(glare, "VERTICAL", 1, 1, 1, 0, 1, 1, 1, 0.06)
 	pv.noArt = T.Text(pv.canvas, 11, "muted")
 	pv.noArt:SetPoint("CENTER")
 	pv.noArt:SetText("(map image unavailable)")
@@ -1130,7 +1137,7 @@ local function build()
 		if state.selected and m then ns:Preview(state.selected, m[1]) end
 	end)
 	pv:SetScript("OnEnter", function(self)
-		self.frameEdge:SetColor(T.ARCANE[1], T.ARCANE[2], T.ARCANE[3], 1)
+		self.frameEdge:SetColor(T.C("accent", 1))
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine("Click to open on the world map", 1, 1, 1)
 		GameTooltip:AddLine("Big icons: your sightings. Small: database.", 0.8, 0.8, 0.8)
@@ -1139,14 +1146,14 @@ local function build()
 		GameTooltip:Show()
 	end)
 	pv:SetScript("OnLeave", function(self)
-		self.frameEdge:SetColor(T.GOLD[1], T.GOLD[2], T.GOLD[3], 0.95)
+		self.frameEdge:SetColor(T.C("border", 0.9))
 		GameTooltip:Hide()
 	end)
 	det.preview = pv
 
 	-- actions
 	local half = math.floor((PREVIEW_W + 4 - 6) / 2)
-	det.track = T.Button(c, "Track", half, 24)
+	det.track = T.Button(c, "Track", half, 24, "primary")
 	det.track:SetPoint("TOPLEFT", pv, "BOTTOMLEFT", 0, -10)
 	det.track:SetScript("OnClick", function()
 		if state.tab == "gathering" then

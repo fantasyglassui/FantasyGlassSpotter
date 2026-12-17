@@ -38,7 +38,7 @@ local HELP = {
 local TOGGLES = {
 	showall = "showAll", minimap = "minimap", worldmap = "worldmap", alert = "alert",
 	sound = "sound", record = "record", database = "bundled", db = "bundled", mapsearch = "mapSearch",
-	routes = "routes", arrow = "edgeArrow", livepins = "livePins", autonext = "routeAutoAdvance", vignettes = "vignettes", shareparty = "shareParty", shareguild = "shareGuild",
+	routes = "routes", arrow = "edgeArrow", livepins = "livePins", autonext = "routeAutoAdvance", toasts = "fguiToasts", vignettes = "vignettes", shareparty = "shareParty", shareguild = "shareGuild",
 }
 
 local function toggleSetting(key)

@@ -108,9 +108,17 @@ moved will be missing or off; your own sightings fill those gaps.
 Drop lists say which mobs drop an item, not how often (no rates in the source),
 and don't include skinning, mining or herb gathering.
 
+Fantasy Glass UI
+----------------
+With Fantasy Glass UI installed, Fantasy Glass Spotter uses your theme's colors and
+lettering, is dressed in Fantasy Glass UI's own style (Starcut included), shows alerts
+as its notices (/fgs toasts to switch back to the banner), adds a button to its Tools
+tab and a piece to its info bar, and the timer panel and route bar move with /fgui move.
+
 License
 -------
 The data is used under the GNU GPL v3, which QuestieDB's maintainers allow,
 so Fantasy Glass Spotter is distributed under the GNU GPL v3 (LICENSE.txt).
+The Exo 2 font in Media/Fonts is under the SIL Open Font License (Exo2-OFL.txt).
 OpenMap support uses OpenMap's public API (OpenMap is MIT licensed); none of
 its code is included.

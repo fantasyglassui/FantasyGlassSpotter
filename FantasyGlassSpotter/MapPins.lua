@@ -106,7 +106,7 @@ local function getLivePin(i)
 	pin.tex = pin:CreateTexture(nil, "OVERLAY")
 	pin.tex:SetPoint("CENTER")
 	pin.label = pin:CreateFontString(nil, "OVERLAY")
-	pin.label:SetFont("Fonts\\FRIZQT__.TTF", 11, "OUTLINE")
+	pin.label:SetFont(ns.Theme.FONT, 11, "OUTLINE")
 	pin.label:SetTextColor(0.95, 0.78, 0.42)
 	pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
 	if pin.CreateAnimationGroup then
@@ -124,7 +124,7 @@ local function getLivePin(i)
 		local e = self.entry
 		if not e then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine("|cff8cc8ff" .. e.name .. "|r  (here now)")
+		GameTooltip:AddLine(ns.Hex("accent") .. e.name .. "|r  (here now)")
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", ns.GetMapName(e.m), e.x * 100, e.y * 100), 0.8, 0.8, 0.8)
 		local suffix = e.guid and ns.AlertSuffix and ns:AlertSuffix(e.guid) or ""
 		if suffix ~= "" then
@@ -384,7 +384,7 @@ function ns:RefreshWorldMap()
 				pin.tex:SetSize(sz, sz)
 				local okAtlas = e.atlas and pin.tex.SetAtlas and pcall(pin.tex.SetAtlas, pin.tex, e.atlas)
 				if not okAtlas then pin.tex:SetTexture(ns.ICON_PATH .. (self.db.tracked[e.id] or 8)) end
-				pin.label:SetFont("Fonts\\FRIZQT__.TTF", math.max(8, 11 / scale), "OUTLINE")
+				pin.label:SetFont(ns.Theme.FONT, math.max(8, 11 / scale), "OUTLINE")
 				pin.label:SetText(e.name)
 				pin:ClearAllPoints()
 				pin:SetPoint("CENTER", canvas, "TOPLEFT", x * w, -y * h)

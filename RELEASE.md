@@ -1,5 +1,7 @@
 ## 1.1.0
 
+- New look, in the style of Fantasy Glass UI's Glass themes: translucent panels with a fine rim, a light top edge and a soft shadow, an icon sidebar, toggle switches, filter chips and the Exo 2 lettering.
+- With **Fantasy Glass UI** installed, Fantasy Glass Spotter takes your theme's colors and lettering (and follows every change), is dressed by Fantasy Glass UI itself (Starcut included), shows its alerts as Fantasy Glass UI notices, has a button on the Tools tab and a piece for the info bar, and its timer panel and route bar move with `/fgui move`.
 - New: **Report a problem** (Settings, or `/fgs report`). It builds a report with your client, the add-on's state and any errors the add-on caught, ready to copy, plus a link to the bug form.
 - New: a **welcome panel** on your first login with four things to try. `/fgs welcome` shows it again.
 - `/fgs diag` now also says how many errors were caught this session.

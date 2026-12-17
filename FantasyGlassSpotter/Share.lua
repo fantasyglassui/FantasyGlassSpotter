@@ -167,19 +167,19 @@ local function buildWindow()
 	local b2 = T.Button(win, "Export everything", 140, 26)
 	b2:SetPoint("LEFT", b1, "RIGHT", 8, 0)
 	b2:SetScript("OnClick", function() export("all") end)
-	local b3 = T.Button(win, "Import", 110, 26)
+	local b3 = T.Button(win, "Import", 110, 26, "primary")
 	b3:SetPoint("BOTTOMRIGHT", -14, 14)
 	b3:SetScript("OnClick", function()
 		local mobs, newPts, bad = Share.Import(eb:GetText())
 		if not mobs then
-			status:SetText("|cffff7a7a" .. newPts .. "|r")
+			status:SetText(ns.Hex("bad") .. newPts .. "|r")
 		else
 			status:SetText(string.format("Imported %d mob%s, %d new spawn point%s%s.", mobs, mobs == 1 and "" or "s",
 				newPts, newPts == 1 and "" or "s", (bad and bad > 0) and (" (" .. bad .. " unreadable parts skipped)") or ""))
 			eb:SetText("")
 		end
 	end)
-	local b4 = T.Button(win, "Clear", 70, 26)
+	local b4 = T.Button(win, "Clear", 70, 26, "ghost")
 	b4:SetPoint("RIGHT", b3, "LEFT", -8, 0)
 	b4:SetScript("OnClick", function() eb:SetText(""); status:SetText("") end)
 	win:Hide()

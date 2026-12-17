@@ -83,7 +83,7 @@ local function build()
 	hint:SetPoint("RIGHT", -150, 0)
 	hint:SetJustifyH("LEFT")
 	hint:SetText("Open it any time with the minimap button or /fgs. /fgs help lists every command; /fgs welcome shows this again.")
-	local go = T.Button(win, "Get started", 120, 28)
+	local go = T.Button(win, "Get started", 120, 28, "primary")
 	go:SetPoint("BOTTOMRIGHT", -14, 12)
 	go:SetScript("OnClick", close)
 	-- closing with the x or Escape also counts as seen

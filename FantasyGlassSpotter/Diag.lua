@@ -48,12 +48,12 @@ function ns:DiagnosticLines()
 end
 
 function ns:RunDiagnostics()
-	self:Print("|cfff2c76b--- Fantasy Glass Spotter diagnostics ---|r")
+	self:Print(ns.Hex("accent") .. "--- Fantasy Glass Spotter diagnostics ---|r")
 	for _, line in ipairs(self:DiagnosticLines()) do
-		self:Print((line:gsub(": NO$", ": |cffff7a7aNO|r"):gsub(": NOT ", ": |cffff7a7aNOT|r ")))
+		self:Print((line:gsub(": NO$", ": " .. ns.Hex("bad") .. "NO|r"):gsub(": NOT ", ": " .. ns.Hex("bad") .. "NOT|r ")))
 	end
 	if #self.errorLog > 0 then
-		self:Print("|cffff7a7a" .. #self.errorLog .. " error(s) caught.|r Use Report a problem (Settings, or /fgs report) to copy them.")
+		self:Print(ns.Hex("bad") .. #self.errorLog .. " error(s) caught.|r Use Report a problem (Settings, or /fgs report) to copy them.")
 	end
 	self:Print("To report a problem: /fgs report")
 end
@@ -89,7 +89,7 @@ local function refresh()
 	box:SetCursorPosition(0)
 	link:SetText(ns.ISSUES_URL)
 	local n = #ns.errorLog
-	status:SetText(n == 0 and "No errors caught this session." or ("|cffff7a7a" .. n .. " error(s) caught this session|r, included in the report."))
+	status:SetText(n == 0 and "No errors caught this session." or (ns.Hex("bad") .. n .. " error(s) caught this session|r, included in the report."))
 end
 
 local function build()
@@ -101,8 +101,8 @@ local function build()
 	steps:SetPoint("TOPLEFT", 16, -46)
 	steps:SetPoint("RIGHT", -16, 0)
 	steps:SetJustifyH("LEFT")
-	steps:SetText("1. Click |cfff2c76bCopy report|r, then press Ctrl+C (Cmd+C on a Mac).\n"
-		.. "2. Click |cfff2c76bCopy link|r and open the address in your web browser (or find the add-on on GitHub).\n"
+	steps:SetText("1. Click " .. ns.Hex("accent") .. "Copy report|r, then press Ctrl+C (Cmd+C on a Mac).\n"
+		.. "2. Click " .. ns.Hex("accent") .. "Copy link|r and open the address in your web browser (or find the add-on on GitHub).\n"
 		.. "3. Describe what went wrong and paste the report into the form.")
 
 	-- the report, in a scrolling read-only box
@@ -135,15 +135,8 @@ local function build()
 	local linkLabel = T.Text(win, 11, "muted")
 	linkLabel:SetPoint("BOTTOMLEFT", 16, 86)
 	linkLabel:SetText("Bug report form:")
-	link = CreateFrame("EditBox", nil, win)
-	link:SetSize(560 - 32 - 100, 22)
+	link = T.Field(win, 560 - 32 - 100, 22)
 	link:SetPoint("BOTTOMLEFT", 14, 58)
-	link:SetAutoFocus(false)
-	link:SetFont(T.FONT, 11, "")
-	link:SetTextColor(T.ARCANE[1], T.ARCANE[2], T.ARCANE[3])
-	link:SetTextInsets(8, 8, 0, 0)
-	T.Glass(link, "inset")
-	link:SetScript("OnEscapePressed", link.ClearFocus)
 	link:SetScript("OnTextChanged", function(self, user) if user then self:SetText(ns.ISSUES_URL); selectAll(self) end end)
 	link:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
 
@@ -152,7 +145,7 @@ local function build()
 	status:SetPoint("RIGHT", -16, 0)
 	status:SetJustifyH("LEFT")
 
-	local copy = T.Button(win, "Copy report", 120, 24)
+	local copy = T.Button(win, "Copy report", 120, 24, "primary")
 	copy:SetPoint("BOTTOMLEFT", 14, 10)
 	copy:SetScript("OnClick", function() refresh(); selectAll(box); status:SetText("Report selected: press Ctrl+C (Cmd+C on a Mac) to copy it.") end)
 	local copyLink = T.Button(win, "Copy link", 100, 24)
@@ -161,7 +154,7 @@ local function build()
 	local again = T.Button(win, "Refresh", 90, 24)
 	again:SetPoint("LEFT", copy, "RIGHT", 8, 0)
 	again:SetScript("OnClick", refresh)
-	local clear = T.Button(win, "Clear errors", 110, 24)
+	local clear = T.Button(win, "Clear errors", 110, 24, "ghost")
 	clear:SetPoint("BOTTOMRIGHT", -14, 10)
 	clear:SetScript("OnClick", function() wipe(ns.errorLog); refresh() end)
 

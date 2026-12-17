@@ -51,6 +51,7 @@ local defaults = {
 		hideFriendly = true,   -- hide friendly NPCs in zone lists
 		minimapButton = true,
 		mapSearch = true,      -- search bar on the world map
+		fguiToasts = true,     -- with Fantasy Glass UI: show alerts as its toasts
 		routes = true,         -- draw patrol routes
 		edgeArrow = true,      -- minimap rim arrow to the nearest tracked spawn
 		shareParty = true,     -- share sightings/alerts with party & raid members running Fantasy Glass Spotter
@@ -111,7 +112,7 @@ function ns:LogError(where, err)
 	end
 	table.insert(log, 1, { msg = msg, count = 1, t = time() })
 	while #log > 25 do table.remove(log) end
-	if self.debug then self:Print("|cffff7a7a" .. msg .. "|r") end
+	if self.debug then self:Print(ns.Hex("bad") .. msg .. "|r") end
 end
 
 -- run fn without a refresh per change, then refresh once
@@ -128,7 +129,7 @@ function ns:IsRareClass(class)
 end
 
 function ns:Print(msg)
-	DEFAULT_CHAT_FRAME:AddMessage("|cff8cc8ffFantasy Glass|r |cfff2c76bSpotter|r: " .. tostring(msg))
+	DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffFantasy Glass|r Spotter: " .. tostring(msg))
 end
 
 ---------------------------------------------------------------------------
@@ -223,7 +224,10 @@ function ns:Alert(key, npcID, text)
 	local icon = self.db.tracked[npcID]
 	text = string.format("|T%s%d:0|t %s", self.ICON_PATH, icon or 8, text)
 	self:Print(text)
-	if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
+	-- with Fantasy Glass UI: its corner notice, in the player's theme; else the raid-warning banner
+	if self.FGUIToast and self.FGUIToast("Fantasy Glass Spotter", text) then
+		-- shown as a toast
+	elseif RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
 		pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo["RAID_WARNING"])
 	end
 	if s.sound and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then

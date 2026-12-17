@@ -59,7 +59,7 @@ local function create()
 		local tracked = 0
 		for _ in pairs(ns.db.tracked) do tracked = tracked + 1 end
 		GameTooltip:AddLine(tracked .. " tracked mob" .. (tracked == 1 and "" or "s"), 1, 1, 1)
-		GameTooltip:AddLine(ns.db.settings.record and "|cff40ff40Recording|r" or "|cffff6060Not recording|r")
+		GameTooltip:AddLine(ns.db.settings.record and ns.Hex("good") .. "Recording|r" or ns.Hex("bad") .. "Not recording|r")
 		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine("Left-click: open window", 0.4, 0.8, 1)
 		GameTooltip:AddLine("Right-click: turn recording on/off", 0.4, 0.8, 1)

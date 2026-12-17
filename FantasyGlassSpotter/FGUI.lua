@@ -1,0 +1,80 @@
+-- Fantasy Glass Spotter: working with Fantasy Glass UI (FantasyGlassUI_API, see its API.md).
+-- Everything here is optional: without Fantasy Glass UI, Fantasy Glass Spotter dresses itself
+-- in the same Glass: Smoke look.
+
+local ADDON, ns = ...
+local T = ns.Theme
+
+local function FG() return T.FGUI() end
+function ns.HasFGUI() return FG() ~= nil end
+
+-- Dress a window with Fantasy Glass UI's own style (and Starcut). Returns true if it did.
+function ns.FGUIStyle(frame)
+	local api = FG()
+	if not api or not api.Style or not frame.SetBackdrop then return false end
+	frame:SetBackdrop({ bgFile = T.WHITE, edgeFile = T.WHITE, edgeSize = 1 })
+	local ok, styled = pcall(api.Style, frame, 0.95)
+	if not ok or styled == false then
+		frame:SetBackdrop(nil)
+		return false
+	end
+	if api.StarcutSkinWindow then pcall(api.StarcutSkinWindow, frame, "window") end
+	return true
+end
+
+-- Let a panel of ours be moved with /fgui move and saved with the player's layout
+function ns.FGUIRegisterPanel(frame, key, label)
+	local api = FG()
+	if api and api.RegisterPanel then pcall(api.RegisterPanel, frame, key, label) end
+end
+
+-- A notice in Fantasy Glass UI's corner toasts. Returns true if shown.
+function ns.FGUIToast(title, text, icon)
+	local api = FG()
+	if not api or not api.Toast or ns.db.settings.fguiToasts == false then return false end
+	return pcall(api.Toast, title, text, icon or ns.LOGO)
+end
+
+-- what the info bar shows: a rare that's up right now, else your tracked count
+local function infoText()
+	if not ns.db then return nil end
+	for _, e in pairs(ns.liveRares or {}) do
+		return T.Hex("live") .. "Rare up:|r " .. e.name
+	end
+	local n = 0
+	for _ in pairs(ns.db.tracked) do n = n + 1 end
+	if n == 0 then return nil end
+	return T.Hex("accent") .. n .. "|r tracked"
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_LOGIN")
+f:SetScript("OnEvent", function()
+	local api = FG()
+	if not api then return end
+	-- colors and fonts from the player's theme, and again on every change
+	T.Refresh()
+	T.Repaint()
+	if api.OnThemeChanged then
+		pcall(api.OnThemeChanged, function()
+			T.Refresh()
+			T.Repaint()
+			ns:Notify()
+		end)
+	end
+	if api.RegisterToolWindow then
+		pcall(api.RegisterToolWindow, "Fantasy Glass Spotter", function() ns:ToggleWindow() end,
+			{ id = "fgspotter:window", category = "The world" })
+	end
+	if api.RegisterInfoPiece then
+		pcall(api.RegisterInfoPiece, "fgspotter:rares", "Spotter: rares", infoText)
+	end
+	if api.RegisterGuideTopic then
+		pcall(api.RegisterGuideTopic, {
+			title = "Fantasy Glass Spotter",
+			text = "Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps. Open it with /fgs or its minimap button.",
+			keys = "spawn spawns mob mobs rare rares respawn farm farming route herb herbs ore mining herbalism chest track spotter",
+			command = "/fgs",
+		})
+	end
+end)

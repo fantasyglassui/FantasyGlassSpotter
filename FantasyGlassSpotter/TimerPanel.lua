@@ -9,7 +9,8 @@ local ROW_H = 20
 local MAX_ROWS = 12
 local SEEN_RECENT = 10 * 60
 
-local GREEN, BLUE, GOLD, GREY, RED = "7dffa0", "8cc8ff", "f2c76b", "8a90a8", "ff9a7a"
+-- status colors come from the theme (see Theme.lua)
+local function hex(role) return ns.Hex(role) end
 
 local function liveEntry(id)
 	for _, e in pairs(ns.liveRares or {}) do if e.id == id then return e end end
@@ -33,23 +34,23 @@ end
 local function status(id)
 	local now = ns.Now()
 	local e = liveEntry(id)
-	if e then return 0, "|cff" .. GREEN .. "Up now|r", 0 end
+	if e then return 0, hex("good") .. "Up now|r", 0 end
 	local k = ns.LastKill and ns:LastKill(id)
 	local est = ns.RespawnEstimate and ns:RespawnEstimate(id)
 	if k and now - k.t < 6 * 3600 then
 		local since = now - k.t
 		if est then
 			local left = est - since
-			if left > 0 then return 1, "|cff" .. GOLD .. "Back in ~" .. ns.FormatDuration(left) .. "|r", left end
-			return 2, "|cff" .. BLUE .. "Should be up|r |cff" .. GREY .. "(killed " .. ns.FormatDuration(since) .. " ago)|r", since
+			if left > 0 then return 1, hex("accent") .. "Back in ~" .. ns.FormatDuration(left) .. "|r", left end
+			return 2, hex("live") .. "Should be up|r " .. hex("faint") .. "(killed " .. ns.FormatDuration(since) .. " ago)|r", since
 		end
-		return 3, "|cff" .. RED .. "Killed " .. ns.FormatDuration(since) .. " ago|r", since
+		return 3, hex("bad") .. "Killed " .. ns.FormatDuration(since) .. " ago|r", since
 	end
 	local seen = lastSeen(id)
 	if seen and now - seen < SEEN_RECENT then
-		return 4, "|cff" .. BLUE .. "Seen " .. ns.FormatDuration(now - seen) .. " ago|r", now - seen
+		return 4, hex("live") .. "Seen " .. ns.FormatDuration(now - seen) .. " ago|r", now - seen
 	end
-	return 5, "|cff" .. GREY .. (seen and ("Seen " .. ns.FormatDuration(now - seen) .. " ago") or "No sightings yet") .. "|r", math.huge
+	return 5, hex("faint") .. (seen and ("Seen " .. ns.FormatDuration(now - seen) .. " ago") or "No sightings yet") .. "|r", math.huge
 end
 
 local function entries()
@@ -78,10 +79,7 @@ local function makeRow(i)
 	row:SetHeight(ROW_H)
 	row:SetPoint("TOPLEFT", 8, -28 - (i - 1) * ROW_H)
 	row:SetPoint("RIGHT", panel, "RIGHT", -8, 0)
-	local hl = row:CreateTexture(nil, "BACKGROUND")
-	hl:SetAllPoints()
-	T.Gradient(hl, "HORIZONTAL", 0.4, 0.6, 1, 0.25, 0.4, 0.6, 1, 0)
-	row:SetHighlightTexture(hl)
+	T.RowStyle(row)
 	row.icon = row:CreateTexture(nil, "ARTWORK")
 	row.icon:SetSize(14, 14)
 	row.icon:SetPoint("LEFT", 2, 0)
@@ -167,6 +165,7 @@ local function build()
 		ns:UpdateTimerPanel()
 	end)
 	panel.lock = lock
+	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(panel, "fgspotter:timers", "Spotter: rare timers") end
 	panel:Hide()
 end
 
