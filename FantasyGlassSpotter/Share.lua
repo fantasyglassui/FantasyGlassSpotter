@@ -295,6 +295,6 @@ f:SetScript("OnEvent", function(_, event, prefix, text, channel, sender)
 		if reg then registered = pcall(reg, PREFIX) end
 	elseif prefix == PREFIX and type(text) == "string" and type(sender) == "string" then
 		local ok, err = pcall(onMessage, text, channel, sender)
-		if not ok and ns.debug then ns:Print("share error: " .. tostring(err)) end
+		if not ok then ns:LogError("sharing", err) end
 	end
 end)

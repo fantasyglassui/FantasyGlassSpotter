@@ -27,4 +27,5 @@ RareLog.lua
 MapSearch.lua
 MinimapButton.lua
 Diag.lua
+Welcome.lua
 Slash.lua

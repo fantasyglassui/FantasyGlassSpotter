@@ -1,44 +1,176 @@
--- Fantasy Glass Spotter: diagnostics (/fgs diag) - what this client supports, for bug reports
+-- Fantasy Glass Spotter: diagnostics (/fgs diag) and the Report a problem window
 
 local ADDON, ns = ...
 
-local function yes(v) return v and "|cff7dffa0yes|r" or "|cffff7a7ano|r" end
+local function yes(v) return v and "yes" or "NO" end
 
-function ns:RunDiagnostics()
-	local p = function(label, value) self:Print(label .. ": " .. tostring(value)) end
+-- Plain lines describing this client and the add-on's state
+function ns:DiagnosticLines()
+	local lines = {}
+	local function add(label, value) lines[#lines + 1] = label .. ": " .. tostring(value) end
 	local version, build, _, iface = GetBuildInfo and GetBuildInfo()
-	self:Print("|cfff2c76b--- Fantasy Glass Spotter diagnostics ---|r")
-	p("Client", tostring(version) .. " (" .. tostring(build) .. "), interface " .. tostring(iface))
-	p("Locale", GetLocale and GetLocale() or "?")
-	p("Spawn database loaded", yes(self:EnsureData()))
+	add("Fantasy Glass Spotter", self.version)
+	add("Client", tostring(version) .. " (" .. tostring(build) .. "), interface " .. tostring(iface))
+	add("Locale", GetLocale and GetLocale() or "?")
+	add("Spawn database loaded", yes(self:EnsureData()))
 	if self.bundled then
 		local n = 0
 		for _ in pairs(self.bundled) do n = n + 1 end
-		p("  mobs / routes / loot / translated names", n .. " / " .. (self.routes and "yes" or "no") .. " / "
-			.. (self.items and "yes" or "no") .. " / " .. (self.npcNames and "yes" or "no (English client or none)"))
+		add("  mobs / routes / loot / nodes / translated names", n .. " / " .. yes(self.routes) .. " / "
+			.. yes(self.items) .. " / " .. yes(self.nodes) .. " / " .. (self.npcNames and "yes" or "no (English client or none)"))
 	end
 	local mapID, x, y = self.PlayerMapPos()
-	p("Your map position", mapID and string.format("%s %.1f, %.1f", self.GetMapName(mapID), x * 100, y * 100) or "|cffff7a7anot available|r")
-	p("Map size in yards", yes(mapID and self.MapYards(mapID)))
-	p("Zone map art (preview)", yes(mapID and pcall(C_Map.GetMapArtLayerTextures, mapID, 1)))
-	p("Line drawing (routes)", yes(UIParent.CreateLine ~= nil))
-	p("Secret-value checks", yes(_G.issecretvalue ~= nil))
-	p("Rare markers (vignettes)", yes(C_VignetteInfo and C_VignetteInfo.GetVignettes))
-	p("Combat log access", yes(CombatLogGetCurrentEventInfo ~= nil))
-	p("Addon messages (sharing)", yes((C_ChatInfo and C_ChatInfo.SendAddonMessage) or _G.SendAddonMessage))
-	p("Waypoints", (TomTom and "TomTom") or ((C_Map.SetUserWaypoint and "built-in") or "|cffff7a7anone|r"))
+	add("Your map position", mapID and string.format("%s (%d) %.1f, %.1f", self.GetMapName(mapID), mapID, x * 100, y * 100) or "NOT available")
+	add("Map size in yards", yes(mapID and self.MapYards(mapID)))
+	add("Zone map art (preview)", yes(mapID and pcall(C_Map.GetMapArtLayerTextures, mapID, 1)))
+	add("Line drawing (routes)", yes(UIParent.CreateLine ~= nil))
+	add("Secret-value checks", yes(_G.issecretvalue ~= nil))
+	add("Rare markers (vignettes)", yes(C_VignetteInfo and C_VignetteInfo.GetVignettes))
+	add("Combat log access", yes(CombatLogGetCurrentEventInfo ~= nil))
+	add("Addon messages (sharing)", yes((C_ChatInfo and C_ChatInfo.SendAddonMessage) or _G.SendAddonMessage))
+	add("Waypoints", (TomTom and "TomTom") or ((C_Map.SetUserWaypoint and "built-in") or "NONE"))
 	local OM = _G.OpenMapAPI
-	p("OpenMap", OM and ("version " .. tostring(OM.version) .. ", stitched map " .. (self.OpenMap.Stitched() and "on" or "off")) or "not loaded")
+	add("OpenMap", OM and ("version " .. tostring(OM.version) .. ", stitched map " .. (self.OpenMap.Stitched() and "on" or "off")) or "not loaded")
 	local guid = self.clean(UnitGUID("target"))
 	if self.NpcIDFromGUID(guid) then
 		local _, age = self.SpawnTimeFromGUID(guid)
-		p("Target spawn age (from GUID)", age and self.FormatDuration(age) or "|cffff7a7anot readable|r")
-		p("Target dead check", tostring(self.clean(UnitIsDead("target"))))
-	else
-		p("Target", "target an NPC and run again to test spawn-age and death checks")
+		add("Target spawn age (from GUID)", age and self.FormatDuration(age) or "NOT readable")
+		add("Target dead check", tostring(self.clean(UnitIsDead("target"))))
 	end
-	local mobs = 0
+	local mobs, tracked, nodes = 0, 0, 0
 	for _ in pairs(self.db.mobs) do mobs = mobs + 1 end
-	p("Your recorded mobs", mobs)
-	self:Print("Copy these lines (or screenshot them) when reporting a problem.")
+	for _ in pairs(self.db.tracked) do tracked = tracked + 1 end
+	for _ in pairs(self.db.settings.nodes) do nodes = nodes + 1 end
+	add("Recorded mobs / tracked / node types shown", mobs .. " / " .. tracked .. " / " .. nodes)
+	local s = self.db.settings
+	add("Settings", string.format("record=%s database=%s worldmap=%s minimap=%s routes=%s rareAlerts=%s",
+		tostring(s.record), tostring(s.bundled), tostring(s.worldmap), tostring(s.minimap), tostring(s.routes), tostring(s.rareAlerts)))
+	return lines
+end
+
+function ns:RunDiagnostics()
+	self:Print("|cfff2c76b--- Fantasy Glass Spotter diagnostics ---|r")
+	for _, line in ipairs(self:DiagnosticLines()) do
+		self:Print((line:gsub(": NO$", ": |cffff7a7aNO|r"):gsub(": NOT ", ": |cffff7a7aNOT|r ")))
+	end
+	if #self.errorLog > 0 then
+		self:Print("|cffff7a7a" .. #self.errorLog .. " error(s) caught.|r Use Report a problem (Settings, or /fgs report) to copy them.")
+	end
+	self:Print("To report a problem: /fgs report")
+end
+
+-- The full text for a bug report
+function ns:ReportText()
+	local out = { "Fantasy Glass Spotter problem report", "" }
+	for _, line in ipairs(self:DiagnosticLines()) do out[#out + 1] = line end
+	out[#out + 1] = ""
+	if #self.errorLog == 0 then
+		out[#out + 1] = "Errors caught by the add-on: none"
+	else
+		out[#out + 1] = "Errors caught by the add-on (newest first):"
+		for _, e in ipairs(self.errorLog) do
+			out[#out + 1] = string.format("- [%s] %s%s", date("%H:%M:%S", e.t), e.msg, e.count > 1 and (" (x" .. e.count .. ")") or "")
+		end
+	end
+	return table.concat(out, "\n")
+end
+
+---------------------------------------------------------------------------
+-- Report a problem window
+---------------------------------------------------------------------------
+local win, box, link, status
+
+local function selectAll(eb)
+	eb:SetFocus()
+	eb:HighlightText()
+end
+
+local function refresh()
+	box:SetText(ns:ReportText())
+	box:SetCursorPosition(0)
+	link:SetText(ns.ISSUES_URL)
+	local n = #ns.errorLog
+	status:SetText(n == 0 and "No errors caught this session." or ("|cffff7a7a" .. n .. " error(s) caught this session|r, included in the report."))
+end
+
+local function build()
+	local T = ns.Theme
+	win = T.Window("FantasyGlassSpotterReportFrame", 560, 470, "Report a problem")
+	win:SetFrameStrata("DIALOG")
+
+	local steps = T.Text(win, 12)
+	steps:SetPoint("TOPLEFT", 16, -46)
+	steps:SetPoint("RIGHT", -16, 0)
+	steps:SetJustifyH("LEFT")
+	steps:SetText("1. Click |cfff2c76bCopy report|r, then press Ctrl+C (Cmd+C on a Mac).\n"
+		.. "2. Click |cfff2c76bCopy link|r and open the address in your web browser (or find the add-on on GitHub).\n"
+		.. "3. Describe what went wrong and paste the report into the form.")
+
+	-- the report, in a scrolling read-only box
+	local frame = CreateFrame("Frame", nil, win)
+	frame:SetPoint("TOPLEFT", 14, -104)
+	frame:SetPoint("BOTTOMRIGHT", -14, 108)
+	T.Glass(frame, "inset")
+	local sf = CreateFrame("ScrollFrame", nil, frame)
+	sf:SetPoint("TOPLEFT", 8, -8)
+	sf:SetPoint("BOTTOMRIGHT", -8, 8)
+	box = CreateFrame("EditBox", nil, sf)
+	box:SetMultiLine(true)
+	box:SetAutoFocus(false)
+	box:SetFont(T.FONT, 11, "")
+	box:SetTextColor(T.TEXT[1], T.TEXT[2], T.TEXT[3])
+	box:SetWidth(560 - 28 - 16)
+	box:SetHeight(200)
+	sf:SetScrollChild(box)
+	sf:EnableMouseWheel(true)
+	sf:SetScript("OnMouseWheel", function(self, d)
+		local range = self.GetVerticalScrollRange and self:GetVerticalScrollRange() or 0
+		self:SetVerticalScroll(math.max(0, math.min(range, self:GetVerticalScroll() - d * 40)))
+	end)
+	sf:SetScript("OnMouseDown", function() selectAll(box) end)
+	-- keep it read-only: any edit puts the report back
+	box:SetScript("OnTextChanged", function(self, user) if user then refresh(); selectAll(self) end end)
+	box:SetScript("OnEscapePressed", box.ClearFocus)
+
+	-- the bug form address
+	local linkLabel = T.Text(win, 11, "muted")
+	linkLabel:SetPoint("BOTTOMLEFT", 16, 86)
+	linkLabel:SetText("Bug report form:")
+	link = CreateFrame("EditBox", nil, win)
+	link:SetSize(560 - 32 - 100, 22)
+	link:SetPoint("BOTTOMLEFT", 14, 58)
+	link:SetAutoFocus(false)
+	link:SetFont(T.FONT, 11, "")
+	link:SetTextColor(T.ARCANE[1], T.ARCANE[2], T.ARCANE[3])
+	link:SetTextInsets(8, 8, 0, 0)
+	T.Glass(link, "inset")
+	link:SetScript("OnEscapePressed", link.ClearFocus)
+	link:SetScript("OnTextChanged", function(self, user) if user then self:SetText(ns.ISSUES_URL); selectAll(self) end end)
+	link:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+
+	status = T.Text(win, 11)
+	status:SetPoint("BOTTOMLEFT", 16, 40)
+	status:SetPoint("RIGHT", -16, 0)
+	status:SetJustifyH("LEFT")
+
+	local copy = T.Button(win, "Copy report", 120, 24)
+	copy:SetPoint("BOTTOMLEFT", 14, 10)
+	copy:SetScript("OnClick", function() refresh(); selectAll(box); status:SetText("Report selected: press Ctrl+C (Cmd+C on a Mac) to copy it.") end)
+	local copyLink = T.Button(win, "Copy link", 100, 24)
+	copyLink:SetPoint("LEFT", link, "RIGHT", 6, 0)
+	copyLink:SetScript("OnClick", function() selectAll(link); status:SetText("Link selected: press Ctrl+C (Cmd+C on a Mac) to copy it.") end)
+	local again = T.Button(win, "Refresh", 90, 24)
+	again:SetPoint("LEFT", copy, "RIGHT", 8, 0)
+	again:SetScript("OnClick", refresh)
+	local clear = T.Button(win, "Clear errors", 110, 24)
+	clear:SetPoint("BOTTOMRIGHT", -14, 10)
+	clear:SetScript("OnClick", function() wipe(ns.errorLog); refresh() end)
+
+	win:SetScript("OnShow", refresh)
+	win:Hide()
+end
+
+function ns:ToggleReport()
+	if not win then build() end
+	win:SetShown(not win:IsShown())
 end

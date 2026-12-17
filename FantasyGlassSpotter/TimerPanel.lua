@@ -205,5 +205,8 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 	acc = acc + elapsed
 	if acc < 1 then return end
 	acc = 0
-	if ns.db then pcall(ns.UpdateTimerPanel, ns) end
+	if ns.db then
+		local ok, err = pcall(ns.UpdateTimerPanel, ns)
+		if not ok then ns:LogError("timer panel", err) end
+	end
 end)

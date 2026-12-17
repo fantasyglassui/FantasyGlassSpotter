@@ -125,7 +125,7 @@ UIParent = newObj()
 LOCALE = LOCALE_OVERRIDE
 local ns = {}
 local DATA = {"Spawns.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
-C_AddOns = { LoadAddOn = function(name)
+C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then return "9.9.9" end end, LoadAddOn = function(name)
   LOADS = (LOADS or 0) + 1
   for _, f in ipairs(DATA) do
     local p = "FantasyGlassSpotter_Data/"..f
@@ -133,7 +133,7 @@ C_AddOns = { LoadAddOn = function(name)
   end
   return true
 end }
-local MAIN = {"Core.lua","Gathering.lua","Theme.lua","OpenMap.lua","RouteDraw.lua","MapPins.lua","MinimapPins.lua","Route.lua","Timers.lua","TimerPanel.lua","Share.lua","Window.lua","RareLog.lua","MapSearch.lua","MinimapButton.lua","Diag.lua","Slash.lua"}
+local MAIN = {"Core.lua","Gathering.lua","Theme.lua","OpenMap.lua","RouteDraw.lua","MapPins.lua","MinimapPins.lua","Route.lua","Timers.lua","TimerPanel.lua","Share.lua","Window.lua","RareLog.lua","MapSearch.lua","MinimapButton.lua","Diag.lua","Welcome.lua","Slash.lua"}
 for _, f in ipairs(MAIN) do
   local p = "FantasyGlassSpotter/"..f
   local fn, err = load(FILES[p], "@"..f); assert(fn, err); fn("FantasyGlassSpotter", ns)
@@ -393,4 +393,39 @@ check(statuses["Vultros"] and statuses["Vultros"]:find("Up now"), "live rare: ".
 check(statuses["Hogger"] and statuses["Hogger"]:find("Back in"), "killed Hogger: "..tostring(statuses["Hogger"]))
 SlashCmdList.FANTASYGLASSSPOTTER("timers")
 check(not tp:IsShown(), "/fgs timers hides it")
+
+-- 16. welcome panel on first login
+flush()
+local wel = FantasyGlassSpotterWelcome
+check(wel and wel:IsShown(), "welcome panel shows on first login")
+local cardButtons = 0
+for _, f in ipairs(frames) do if f._st.text == "Search mobs" or f._st.text == "Gathering" or f._st.text == "Rare log" or f._st.text == "This zone" then cardButtons = cardButtons + 1 end end
+check(cardButtons >= 4, "welcome has its four action buttons")
+wel:Hide(); wel:Fire("OnHide")
+check(ns.db.welcomed == true, "closing it marks it seen")
+for _, f in ipairs(frames) do f:Fire("OnEvent", "PLAYER_LOGIN") end
+flush()
+check(not wel:IsShown(), "not shown again on the next login")
+SlashCmdList.FANTASYGLASSSPOTTER("welcome")
+check(wel:IsShown(), "/fgs welcome reopens it")
+
+-- 17. report a problem
+check(ns.version == "9.9.9", "version read from the TOC: "..tostring(ns.version))
+wipe(ns.errorLog)
+local txt = ns:ReportText()
+check(txt:find("Fantasy Glass Spotter: 9.9.9", 1, true) and txt:find("Errors caught by the add-on: none", 1, true), "report has version and no errors")
+ns:OnChange(function() if BOOM then error("test failure in a refresh") end end)
+BOOM = true; ns:Notify(); ns:Notify(); BOOM = false
+check(#ns.errorLog == 1 and ns.errorLog[1].count == 2, "caught errors are logged and repeats counted")
+txt = ns:ReportText()
+check(txt:find("test failure in a refresh", 1, true) and txt:find("(x2)", 1, true), "report includes the caught error")
+SlashCmdList.FANTASYGLASSSPOTTER("report")
+local rep = FantasyGlassSpotterReportFrame
+rep:Fire("OnShow")
+check(rep and rep:IsShown(), "/fgs report opens the report window")
+local hasLink = false
+for _, f in ipairs(frames) do if f._st.text == ns.ISSUES_URL then hasLink = true end end
+check(hasLink, "report window shows the bug form link")
+local okD, eD = pcall(ns.RunDiagnostics, ns)
+check(okD, "diagnostics still print "..tostring(eD or ""))
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

@@ -285,7 +285,10 @@ poll:SetScript("OnUpdate", function(_, elapsed)
 	pollT = pollT + elapsed
 	if pollT < 1 then return end
 	pollT = 0
-	if ns.db and next(ns.liveRares) then pcall(scanVignettes) end
+	if ns.db and next(ns.liveRares) then
+		local ok, err = pcall(scanVignettes)
+		if not ok then ns:LogError("rare markers", err) end
+	end
 end)
 
 ---------------------------------------------------------------------------
@@ -304,11 +307,16 @@ f:SetScript("OnEvent", function(self, event, unit)
 		return
 	end
 	if event == "UNIT_HEALTH" then
-		if unit == "target" or (type(unit) == "string" and unit:find("^nameplate")) then pcall(checkDead, unit) end
+		if unit == "target" or (type(unit) == "string" and unit:find("^nameplate")) then
+			local ok, err = pcall(checkDead, unit)
+			if not ok then ns:LogError("kill check", err) end
+		end
 	elseif event == "PLAYER_TARGET_CHANGED" then
-		pcall(checkDead, "target")
+		local ok, err = pcall(checkDead, "target")
+		if not ok then ns:LogError("kill check", err) end
 	elseif event == "VIGNETTES_UPDATED" or event == "VIGNETTE_MINIMAP_UPDATED" then
-		pcall(scanVignettes)
+		local ok, err = pcall(scanVignettes)
+		if not ok then ns:LogError("rare markers", err) end
 	elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
 		if not CombatLogGetCurrentEventInfo then return end
 		local ok, _, sub, _, _, _, _, _, destGUID = pcall(CombatLogGetCurrentEventInfo)

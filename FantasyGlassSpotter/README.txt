@@ -93,7 +93,9 @@ Sharing
 
 Troubleshooting
 ---------------
-/fgs diag prints what your client supports. Include it with bug reports.
+Report a problem (Settings, or /fgs report) builds a report with what your client
+supports and any errors the add-on caught: copy it into the bug form on GitHub.
+/fgs diag prints the same checks in chat.
 Some features depend on the game allowing them (rare markers, combat log,
 addon messages, spawn time in mob IDs). Diagnostics shows which ones work.
 

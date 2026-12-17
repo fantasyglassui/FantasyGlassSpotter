@@ -133,7 +133,7 @@ C_AddOns = { LoadAddOn = function(name)
   end
   return true
 end }
-local MAIN = {"Core.lua","Gathering.lua","Theme.lua","OpenMap.lua","RouteDraw.lua","MapPins.lua","MinimapPins.lua","Route.lua","Timers.lua","TimerPanel.lua","Share.lua","Window.lua","RareLog.lua","MapSearch.lua","MinimapButton.lua","Diag.lua","Slash.lua"}
+local MAIN = {"Core.lua","Gathering.lua","Theme.lua","OpenMap.lua","RouteDraw.lua","MapPins.lua","MinimapPins.lua","Route.lua","Timers.lua","TimerPanel.lua","Share.lua","Window.lua","RareLog.lua","MapSearch.lua","MinimapButton.lua","Diag.lua","Welcome.lua","Slash.lua"}
 for _, f in ipairs(MAIN) do
   local p = "FantasyGlassSpotter/"..f
   local fn, err = load(FILES[p], "@"..f); assert(fn, err); fn("FantasyGlassSpotter", ns)

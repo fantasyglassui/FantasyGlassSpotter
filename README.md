@@ -55,7 +55,8 @@ the zip to CurseForge and GitHub. A version like `1.1.0-beta.1` is filed as a Be
 
 ## Reporting problems
 
-Open an issue with the **Bug report** form. Include the output of `/fgs diag` from the game.
+Open an issue with the **Bug report** form. In the game, **Report a problem** (Settings, or `/fgs report`)
+builds a report you can copy straight into it.
 
 ## Data and license
 

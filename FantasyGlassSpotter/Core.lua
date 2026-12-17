@@ -9,6 +9,12 @@ _G.FantasyGlassSpotter = ns
 
 ns.ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
 ns.LOGO = "Interface\\AddOns\\FantasyGlassSpotter\\Media\\icon"
+ns.ISSUES_URL = "https://github.com/fantasyglassui/FantasyGlassSpotter/issues/new?template=bug_report.yml"
+do
+	local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata
+	local ok, v = pcall(get or function() end, ADDON, "Version")
+	ns.version = (ok and v) or "?"
+end
 ns.ICON_COLORS = { -- matches the raid target icons 1..8
 	"ffff00", "ff7f00", "c040ff", "00ff00", "c0c0c0", "3399ff", "ff3333", "ffffff",
 }
@@ -85,7 +91,27 @@ ns.listeners = {}
 function ns:OnChange(fn) table.insert(self.listeners, fn) end
 function ns:Notify()
 	if self.suspendNotify then self.pendingNotify = true; return end
-	for _, fn in ipairs(self.listeners) do pcall(fn) end
+	for _, fn in ipairs(self.listeners) do
+		local ok, err = pcall(fn)
+		if not ok then self:LogError("refresh", err) end
+	end
+end
+
+-- Errors the add-on caught and survived: kept for Report a problem (last 25, repeats counted)
+ns.errorLog = {}
+function ns:LogError(where, err)
+	local msg = where .. ": " .. tostring(err)
+	local log = self.errorLog
+	for _, e in ipairs(log) do
+		if e.msg == msg then
+			e.count = e.count + 1
+			e.t = time()
+			return
+		end
+	end
+	table.insert(log, 1, { msg = msg, count = 1, t = time() })
+	while #log > 25 do table.remove(log) end
+	if self.debug then self:Print("|cffff7a7a" .. msg .. "|r") end
 end
 
 -- run fn without a refresh per change, then refresh once
@@ -266,13 +292,13 @@ end
 function ns:RunSightingHooks(...)
 	for _, fn in ipairs(self.sightingHooks) do
 		local ok, err = pcall(fn, ...)
-		if not ok and self.debug then self:Print("hook error: " .. tostring(err)) end
+		if not ok then self:LogError("sighting hook", err) end
 	end
 end
 
 function ns:RecordUnit(unit)
 	local ok, err = pcall(recordUnit, unit)
-	if not ok and self.debug then self:Print("record error: " .. tostring(err)) end
+	if not ok then self:LogError("recording", err) end
 end
 
 ---------------------------------------------------------------------------

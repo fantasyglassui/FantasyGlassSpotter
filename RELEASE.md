@@ -1,3 +1,9 @@
+## 1.1.0
+
+- New: **Report a problem** (Settings, or `/fgs report`). It builds a report with your client, the add-on's state and any errors the add-on caught, ready to copy, plus a link to the bug form.
+- New: a **welcome panel** on your first login with four things to try. `/fgs welcome` shows it again.
+- `/fgs diag` now also says how many errors were caught this session.
+
 ## 1.0.0
 
 First release.

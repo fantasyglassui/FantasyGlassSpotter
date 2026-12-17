@@ -269,6 +269,6 @@ driver:SetScript("OnUpdate", function(_, elapsed)
 	t = 0
 	if ns.db and Minimap and Minimap:IsVisible() then
 		local ok, err = pcall(ns.RefreshMinimap, ns)
-		if not ok and ns.debug then ns:Print("minimap: " .. tostring(err)) end
+		if not ok then ns:LogError("minimap", err) end
 	end
 end)

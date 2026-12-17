@@ -18,7 +18,9 @@ local HELP = {
 	"/fgs watch <name>  - add / remove a rare on your watchlist",
 	"/fgs rarealerts all | watchlist | off  - which rares alert you",
 	"/fgs cooldown <minutes>  - wait before the same rare alerts again",
-	"/fgs diag  - diagnostics for bug reports",
+	"/fgs report  - report a problem (copyable report and the bug form link)",
+	"/fgs diag  - print diagnostics in chat",
+	"/fgs welcome  - show the welcome panel again",
 	"/fgs track [name]  - track a mob (no name = your target)",
 	"/fgs untrack <name>",
 	"/fgs list  - list tracked mobs",
@@ -181,6 +183,10 @@ local function handler(msg)
 		end
 	elseif cmd == "share" or cmd == "export" or cmd == "import" then
 		ns:ToggleShare()
+	elseif cmd == "report" or cmd == "bug" then
+		ns:ToggleReport()
+	elseif cmd == "welcome" or cmd == "tour" then
+		ns:ShowWelcome()
 	elseif cmd == "diag" or cmd == "diagnostics" then
 		ns:RunDiagnostics()
 	elseif cmd == "settings" or cmd == "options" or cmd == "config" then
