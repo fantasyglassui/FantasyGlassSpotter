@@ -29,7 +29,7 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 - **Search** on the world map, **filters** (rares, elites, your level), **sharing** with friends by
   code and live with your party, raid or guild.
 - **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.
-- **[Fantasy Glass UI](https://www.curseforge.com/wow/addons/fantasy-glass-ui) support**: it takes your theme's colors and
+- **[Fantasy Glass UI](https://fantasyglassui.com) support**: it takes your theme's colors and
   lettering, is dressed in Starcut, shows alerts as its notices, and adds itself to the Tools tab and info bar.
 - Mob and item names in 10 languages.
 
