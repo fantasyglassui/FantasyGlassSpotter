@@ -1,0 +1,663 @@
+-- Fantasy Glass Spotter: Core
+-- Records mob sightings (target, mouseover, nameplates) and stores them as
+-- spawn points per map. NPC positions aren't exposed to addons, so each
+-- sighting is stored at YOUR position when you saw the mob; points within
+-- MERGE_YARDS of each other are merged into one spawn point.
+
+local ADDON, ns = ...
+_G.FantasyGlassSpotter = ns
+
+ns.ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
+ns.LOGO = "Interface\\AddOns\\FantasyGlassSpotter\\Media\\icon"
+ns.ICON_COLORS = { -- matches the raid target icons 1..8
+	"ffff00", "ff7f00", "c040ff", "00ff00", "c0c0c0", "3399ff", "ff3333", "ffffff",
+}
+
+local MERGE_YARDS = 30       -- sightings closer than this become one point
+local MERGE_FALLBACK = 0.012 -- map-units radius if map size is unknown
+local MAX_POINTS = 150       -- per mob, per map
+
+local issecret = _G.issecretvalue or function() return false end
+local function clean(v)
+	if v == nil or issecret(v) then return nil end
+	return v
+end
+ns.clean = clean
+
+local defaults = {
+	mobs = {},     -- [npcID] = { name, minLevel, maxLevel, class, maps = { [mapID] = { {x,y,n,t}, ... } } }
+	tracked = {},  -- [npcID] = iconIndex (1-8)
+	kills = {},    -- [npcID] = { {t, m, x, y}, ... } recent kills
+	respawn = {},  -- [npcID] = { seconds, ... } measured respawn times
+	rareLog = {},  -- newest first: { id, name, t, m, x, y, src }
+	watchlist = {},   -- [npcID] = true: rares to alert for in "watchlist" mode
+	rareAlerted = {}, -- [npcID] = last alert time (cooldown)
+	settings = {
+		record = true,    -- record mobs you see (turn off for a read-only viewer)
+		bundled = true,   -- use the bundled spawn database (Data.lua)
+		showAll = false,  -- show every recorded mob on the world map, not just tracked ones
+		worldmap = true,
+		minimap = true,
+		alert = true,     -- warn when a tracked mob appears nearby
+		sound = true,
+		pinSize = 14,
+		ignoreCritters = true,
+		hideFriendly = true,   -- hide friendly NPCs in zone lists
+		minimapButton = true,
+		mapSearch = true,      -- search bar on the world map
+		routes = true,         -- draw patrol routes
+		edgeArrow = true,      -- minimap rim arrow to the nearest tracked spawn
+		shareParty = true,     -- share sightings/alerts with party & raid members running Fantasy Glass Spotter
+		shareGuild = false,    -- ...and with your guild
+		acceptShared = true,   -- store sightings other players share with you
+		groupRareAlerts = true,-- alert when someone in your group spots a rare
+		vignettes = true,      -- use rare markers (vignettes) if the client has them
+		livePins = true,       -- live pins for rares whose marker is visible
+		rareAlerts = "all",    -- "all", "watchlist" or "off"
+		rareCooldown = 10,     -- minutes before the same rare alerts again
+		nodes = {},            -- [node name] = true: herb / ore / chest types shown on the maps
+		nodeWorldmap = true,
+		nodeMinimap = true,
+		timerPanel = true,     -- the on-screen rare timer panel
+		timerLocked = false,
+		routeAutoAdvance = true, -- farming route: move to the next stop when you reach one
+		windowScale = 1,
+		filters = { rare = false, elite = false, level = false },
+		buttonAngle = 200,
+	},
+}
+
+local function applyDefaults(dst, src)
+	for k, v in pairs(src) do
+		if type(v) == "table" then
+			if type(dst[k]) ~= "table" then dst[k] = {} end
+			applyDefaults(dst[k], v)
+		elseif dst[k] == nil then
+			dst[k] = v
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Callbacks (UI / pins refresh when data changes)
+---------------------------------------------------------------------------
+ns.listeners = {}
+function ns:OnChange(fn) table.insert(self.listeners, fn) end
+function ns:Notify()
+	if self.suspendNotify then self.pendingNotify = true; return end
+	for _, fn in ipairs(self.listeners) do pcall(fn) end
+end
+
+-- run fn without a refresh per change, then refresh once
+function ns:Batch(fn)
+	self.suspendNotify = true
+	local ok, err = pcall(fn)
+	self.suspendNotify = false
+	if self.pendingNotify then self.pendingNotify = false; self:Notify() end
+	if not ok then error(err, 0) end
+end
+
+function ns:IsRareClass(class)
+	return class == "rare" or class == "rareelite" or class == "worldboss" or class == "rare-marker"
+end
+
+function ns:Print(msg)
+	DEFAULT_CHAT_FRAME:AddMessage("|cff8cc8ffFantasy Glass|r |cfff2c76bSpotter|r: " .. tostring(msg))
+end
+
+---------------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------------
+function ns.NpcIDFromGUID(guid)
+	guid = clean(guid)
+	if type(guid) ~= "string" then return nil end
+	local unitType, _, _, _, _, npcID = strsplit("-", guid)
+	if unitType ~= "Creature" and unitType ~= "Vehicle" then return nil end
+	return tonumber(npcID)
+end
+
+function ns.GetMapName(mapID)
+	local info = C_Map.GetMapInfo(mapID)
+	return info and info.name or ("Map " .. tostring(mapID))
+end
+
+function ns.PlayerMapPos()
+	local mapID = C_Map.GetBestMapForUnit("player")
+	if not mapID then return nil end
+	local pos = C_Map.GetPlayerMapPosition(mapID, "player")
+	if not pos then return nil end
+	local x, y = pos:GetXY()
+	x, y = clean(x), clean(y)
+	if not x or not y or (x == 0 and y == 0) then return nil end
+	return mapID, x, y
+end
+
+local function mapYards(mapID)
+	if C_Map.GetMapWorldSize then
+		local ok, w, h = pcall(C_Map.GetMapWorldSize, mapID)
+		if ok and w and h and w > 0 and h > 0 then return w, h end
+	end
+	return nil
+end
+ns.MapYards = mapYards
+
+local function addPoint(mob, mapID, x, y, weight)
+	weight = weight or 1
+	mob.maps[mapID] = mob.maps[mapID] or {}
+	local pts = mob.maps[mapID]
+	local w, h = mapYards(mapID)
+	local best, bestDist
+	for _, p in ipairs(pts) do
+		local dx, dy = p.x - x, p.y - y
+		local d
+		if w then
+			d = math.sqrt((dx * w) ^ 2 + (dy * h) ^ 2)
+			if d <= MERGE_YARDS and (not bestDist or d < bestDist) then best, bestDist = p, d end
+		else
+			d = math.sqrt(dx * dx + dy * dy)
+			if d <= MERGE_FALLBACK and (not bestDist or d < bestDist) then best, bestDist = p, d end
+		end
+	end
+	local now = time()
+	if best then
+		best.x = (best.x * best.n + x * weight) / (best.n + weight)
+		best.y = (best.y * best.n + y * weight) / (best.n + weight)
+		best.n = best.n + weight
+		best.t = now
+		return false
+	end
+	table.insert(pts, { x = x, y = y, n = weight, t = now })
+	if #pts > MAX_POINTS then
+		-- drop the least-confirmed, oldest point
+		local worst = 1
+		for i, p in ipairs(pts) do
+			local q = pts[worst]
+			if p.n < q.n or (p.n == q.n and p.t < q.t) then worst = i end
+		end
+		table.remove(pts, worst)
+	end
+	return true
+end
+
+---------------------------------------------------------------------------
+-- Recording
+---------------------------------------------------------------------------
+local seenGUID = {}    -- one sighting per spawned mob instance per session
+local alertedGUID = {}
+ns.sightingHooks = {}  -- fn(npcID, guid, name, mapID, x, y, class) after a new mob instance is seen
+
+-- Show an alert (chat, raid warning banner, sound). key de-duplicates.
+function ns:Alert(key, npcID, text)
+	if key then
+		if alertedGUID[key] then return end
+		alertedGUID[key] = true
+	end
+	local s = self.db.settings
+	if not s.alert then return end
+	local icon = self.db.tracked[npcID]
+	text = string.format("|T%s%d:0|t %s", self.ICON_PATH, icon or 8, text)
+	self:Print(text)
+	if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
+		pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo["RAID_WARNING"])
+	end
+	if s.sound and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
+		pcall(PlaySound, SOUNDKIT.RAID_WARNING, "Master")
+	end
+end
+
+-- extra text for alerts, e.g. " (spawned 4m ago)"; filled in by Timers.lua
+function ns:AlertSuffix(guid) return "" end
+
+local function alertTracked(npcID, name, guid)
+	ns:Alert(guid, npcID, (name or ns:NpcName(npcID) or ("NPC " .. npcID)) .. " is nearby!" .. ns:AlertSuffix(guid))
+end
+
+-- Store one sighting. opts: { weight, level, class, name }. Returns true if it made a new point.
+function ns:AddSighting(npcID, mapID, x, y, opts)
+	opts = opts or {}
+	local mob = self.db.mobs[npcID]
+	if not mob then
+		mob = { maps = {} }
+		self.db.mobs[npcID] = mob
+	end
+	if opts.name and opts.name ~= "" then mob.name = opts.name end
+	local level = opts.level
+	if type(level) == "number" and level > 0 then
+		mob.minLevel = math.min(mob.minLevel or level, level)
+		mob.maxLevel = math.max(mob.maxLevel or level, level)
+	end
+	if opts.class then mob.class = opts.class end
+	local isNew = addPoint(mob, mapID, x, y, opts.weight)
+	self:Notify()
+	return isNew
+end
+
+-- a unit counts as "seen" once per spawned instance (GUID)
+function ns:SeenGUID(guid) return seenGUID[guid] end
+function ns:MarkSeen(guid) seenGUID[guid] = true end
+
+local function recordUnit(unit)
+	if not UnitExists(unit) then return end
+	local guid = clean(UnitGUID(unit))
+	local npcID = ns.NpcIDFromGUID(guid)
+	if not npcID then return end
+
+	local name = clean(UnitName(unit))
+	if ns.db.tracked[npcID] then alertTracked(npcID, name, guid) end
+	if seenGUID[guid] then return end
+
+	if ns.db.settings.ignoreCritters then
+		local ctype = clean(UnitCreatureType(unit))
+		if ctype == "Critter" or ctype == "Non-combat Pet" then return end
+	end
+
+	local mapID, x, y = ns.PlayerMapPos()
+	if not mapID then return end -- e.g. inside instances with no map position
+	seenGUID[guid] = true
+
+	local level = clean(UnitLevel(unit))
+	local class = clean(UnitClassification(unit))
+	if ns.db.settings.record then
+		ns:AddSighting(npcID, mapID, x, y, { name = name, level = level, class = class })
+	end
+	ns:RunSightingHooks(npcID, guid, name, mapID, x, y, class)
+end
+
+function ns:RunSightingHooks(...)
+	for _, fn in ipairs(self.sightingHooks) do
+		local ok, err = pcall(fn, ...)
+		if not ok and self.debug then self:Print("hook error: " .. tostring(err)) end
+	end
+end
+
+function ns:RecordUnit(unit)
+	local ok, err = pcall(recordUnit, unit)
+	if not ok and self.debug then self:Print("record error: " .. tostring(err)) end
+end
+
+---------------------------------------------------------------------------
+-- Bundled database (FantasyGlassSpotter_Data, loaded on first use)
+---------------------------------------------------------------------------
+local RANKS = { [0] = "normal", "elite", "rareelite", "worldboss", "rare" }
+ns.RANKS = RANKS
+
+function ns:EnsureData()
+	if self.bundled then return true end
+	if self.dataTried then return false end
+	self.dataTried = true
+	local load = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
+	local ok, loaded, reason
+	if load then ok, loaded, reason = pcall(load, "FantasyGlassSpotter_Data") end
+	if not self.bundled then
+		self:Print("The spawn database (FantasyGlassSpotter_Data) isn't installed or is disabled"
+			.. (reason and (" (" .. tostring(reason) .. ")") or "") .. ". Only your own sightings are available.")
+		return false
+	end
+	return true
+end
+
+function ns:Bundled(npcID)
+	if not self.db.settings.bundled then return nil end
+	if not self.bundled and not self:EnsureData() then return nil end
+	return self.bundled[npcID]
+end
+
+-- the mob's name in the client's language when we have it
+function ns:NpcName(npcID)
+	local b = self.bundled and self.bundled[npcID]
+	return (self.npcNames and self.npcNames[npcID]) or (b and b[1]) or nil
+end
+
+-- Merged info for a mob, or nil if neither source knows it
+function ns:MobInfo(npcID)
+	local mob, b = self.db.mobs[npcID], self:Bundled(npcID)
+	if not mob and not b then return nil end
+	local info = { npcID = npcID, recorded = mob ~= nil and next(mob.maps) ~= nil, inDB = b ~= nil }
+	info.name = (mob and mob.name) or self:NpcName(npcID) or ("NPC " .. npcID)
+	info.minLevel = (mob and mob.minLevel) or (b and b[2] ~= 0 and b[2]) or nil
+	info.maxLevel = (mob and mob.maxLevel) or (b and b[3] ~= 0 and b[3]) or nil
+	info.class = (mob and mob.class) or (b and RANKS[b[4]]) or nil
+	info.friendly = b and b[5] or nil
+	info.subName = b and b[6] or nil
+	return info
+end
+
+-- set of mapIDs this mob has points on
+function ns:MapsFor(npcID)
+	local out = {}
+	local mob, b = self.db.mobs[npcID], self:Bundled(npcID)
+	if mob then for m in pairs(mob.maps) do out[m] = true end end
+	if b then for m in pairs(b[7]) do out[m] = true end end
+	return out
+end
+
+local dbPointCache = {}
+local function bundledPoints(b, npcID, mapID)
+	local key = npcID * 100000 + mapID
+	local list = dbPointCache[key]
+	if not list then
+		list = {}
+		local flat = b[7][mapID]
+		if flat then
+			for i = 1, #flat - 1, 2 do
+				list[#list + 1] = { x = flat[i] / 100, y = flat[i + 1] / 100, db = true }
+			end
+		end
+		dbPointCache[key] = list
+	end
+	return list
+end
+
+-- all points for a mob on one map: recorded first, then database points
+-- (database points that one of your recordings already covers are skipped)
+function ns:PointsFor(npcID, mapID)
+	local out = {}
+	local mob, b = self.db.mobs[npcID], self:Bundled(npcID)
+	local mine = mob and mob.maps[mapID]
+	if mine then for _, p in ipairs(mine) do out[#out + 1] = p end end
+	if b and b[7][mapID] then
+		local w, h = mapYards(mapID)
+		for _, p in ipairs(bundledPoints(b, npcID, mapID)) do
+			local covered = false
+			if mine then
+				for _, q in ipairs(mine) do
+					local dx, dy = p.x - q.x, p.y - q.y
+					local d = w and math.sqrt((dx * w) ^ 2 + (dy * h) ^ 2) <= MERGE_YARDS
+						or (math.sqrt(dx * dx + dy * dy) <= MERGE_FALLBACK)
+					if d then covered = true; break end
+				end
+			end
+			if not covered then out[#out + 1] = p end
+		end
+	end
+	return out
+end
+
+local function sortIDs(self, out)
+	table.sort(out, function(a, b)
+		local ta, tb = self.db.tracked[a] and 1 or 0, self.db.tracked[b] and 1 or 0
+		if ta ~= tb then return ta > tb end
+		local na = (self.db.mobs[a] and self.db.mobs[a].name) or self:NpcName(a) or ""
+		local nb = (self.db.mobs[b] and self.db.mobs[b].name) or self:NpcName(b) or ""
+		if na ~= nb then return na < nb end
+		return a < b
+	end)
+	return out
+end
+
+-- Empty query: tracked + recorded mobs. Otherwise searches both sources.
+function ns:FindMobs(query)
+	local out, seen = {}, {}
+	query = query and query:lower() or ""
+	local function consider(id, name)
+		if seen[id] then return end
+		local n = (name or ""):lower()
+		if n:find(query, 1, true) or tostring(id) == query then
+			seen[id] = true
+			out[#out + 1] = id
+		end
+	end
+	for id in pairs(self.db.tracked) do
+		local info = self:MobInfo(id)
+		consider(id, info and info.name)
+	end
+	for id, mob in pairs(self.db.mobs) do consider(id, mob.name) end
+	if query ~= "" and self.db.settings.bundled and self:EnsureData() then
+		local loc = self.npcNames
+		for id, b in pairs(self.bundled) do
+			consider(id, b[1])
+			if loc and loc[id] then consider(id, loc[id]) end
+		end
+	end
+	return sortIDs(self, out)
+end
+
+-- exact name match first (recorded, then database), then partial
+function ns:ResolveMob(query)
+	if not query or query == "" then return nil end
+	local q = query:lower()
+	local id = tonumber(query)
+	if id and self:MobInfo(id) then return id end
+	local partial
+	for npcID, mob in pairs(self.db.mobs) do
+		local n = (mob.name or ""):lower()
+		if n == q then return npcID end
+		if not partial and n:find(q, 1, true) then partial = npcID end
+	end
+	if self.db.settings.bundled and self:EnsureData() then
+		local exact
+		local loc = self.npcNames
+		for npcID, b in pairs(self.bundled) do
+			-- match the English name and, on other clients, the translated one
+			local n1 = b[1]:lower()
+			local n2 = loc and loc[npcID] and loc[npcID]:lower()
+			if (n1 == q or n2 == q) and (not exact or npcID < exact) then exact = npcID end
+			if not partial and (n1:find(q, 1, true) or (n2 and n2:find(q, 1, true))) then partial = npcID end
+		end
+		if exact then return exact end
+	end
+	return partial
+end
+
+local function nextIcon(db)
+	local used = {}
+	for _, icon in pairs(db.tracked) do used[icon] = true end
+	for i = 1, 8 do if not used[i] then return i end end
+	local count = 0
+	for _ in pairs(db.tracked) do count = count + 1 end
+	return (count % 8) + 1
+end
+
+function ns:Track(npcID, name)
+	if not npcID then return end
+	if not self:MobInfo(npcID) then
+		self.db.mobs[npcID] = { name = name, maps = {} }
+	end
+	if not self.db.tracked[npcID] then
+		self.db.tracked[npcID] = nextIcon(self.db)
+	end
+	local info = self:MobInfo(npcID)
+	local _, _, maps = self:MobStats(npcID)
+	self:Print("Tracking " .. info.name .. (maps == 0 and " (no spawn points known yet)" or ""))
+	self:Notify()
+end
+
+function ns:Untrack(npcID)
+	if not npcID or not self.db.tracked[npcID] then return end
+	self.db.tracked[npcID] = nil
+	local info = self:MobInfo(npcID)
+	self:Print("Stopped tracking " .. (info and info.name or npcID))
+	self:Notify()
+end
+
+function ns:ToggleTrack(npcID)
+	if self.db.tracked[npcID] then self:Untrack(npcID) else self:Track(npcID) end
+end
+
+function ns:TrackTarget()
+	local guid = clean(UnitGUID("target"))
+	local npcID = self.NpcIDFromGUID(guid)
+	if not npcID then
+		self:Print("Target an NPC first.")
+		return
+	end
+	self:RecordUnit("target")
+	self:Track(npcID, clean(UnitName("target")))
+end
+
+-- points, sightings (your own), maps, recordedPoints, databasePoints
+function ns:MobStats(npcID)
+	local points, sightings, maps, mine, fromDB = 0, 0, 0, 0, 0
+	for mapID in pairs(self:MapsFor(npcID)) do
+		maps = maps + 1
+		for _, p in ipairs(self:PointsFor(npcID, mapID)) do
+			points = points + 1
+			if p.db then fromDB = fromDB + 1 else
+				mine = mine + 1
+				sightings = sightings + (p.n or 0)
+			end
+		end
+	end
+	return points, sightings, maps, mine, fromDB
+end
+
+-- Nearest spawn on the player's current map, else the best point anywhere
+function ns:NearestSpawn(npcID)
+	local maps = self:MapsFor(npcID)
+	local mapID, px, py = self.PlayerMapPos()
+	if mapID and maps[mapID] then
+		local w, h = mapYards(mapID)
+		w, h = w or 1, h or 1
+		local best, bestD
+		for _, p in ipairs(self:PointsFor(npcID, mapID)) do
+			local d = ((p.x - px) * w) ^ 2 + ((p.y - py) * h) ^ 2
+			if not bestD or d < bestD then best, bestD = p, d end
+		end
+		if best then return mapID, best.x, best.y, math.sqrt(bestD) end
+	end
+	local bm, bp
+	for m in pairs(maps) do
+		for _, p in ipairs(self:PointsFor(npcID, m)) do
+			if not bp or (p.n or 0) > (bp.n or 0) then bm, bp = m, p end
+		end
+	end
+	if bp then return bm, bp.x, bp.y end
+end
+
+function ns:SetWaypoint(npcID)
+	local info = self:MobInfo(npcID)
+	local mapID, x, y = self:NearestSpawn(npcID)
+	if not mapID then
+		self:Print("No spawn points known for that mob yet.")
+		return
+	end
+	self:WaypointAt(mapID, x, y, info and info.name or tostring(npcID))
+end
+
+function ns:WaypointAt(mapID, x, y, title, quiet)
+	if TomTom and TomTom.AddWaypoint then
+		TomTom:AddWaypoint(mapID, x, y, { title = title })
+	elseif C_Map.SetUserWaypoint and UiMapPoint and C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(mapID) then
+		C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))
+		if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+			C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+		end
+	end
+	if not quiet then self:Print(string.format("%s: %s %.1f, %.1f", title or "?", self.GetMapName(mapID), x * 100, y * 100)) end
+end
+
+---------------------------------------------------------------------------
+-- Loot (which mobs drop an item; from the bundled database, no drop rates)
+---------------------------------------------------------------------------
+function ns:ItemName(itemID)
+	local it = self.items and self.items[itemID]
+	return (self.itemNames and self.itemNames[itemID]) or (it and it[1]) or nil
+end
+
+function ns:FindItems(query, limit)
+	local out = {}
+	if not query or query == "" or not self:EnsureData() or not self.items then return out end
+	local q = query:lower()
+	local loc = self.itemNames
+	for id, it in pairs(self.items) do
+		local n = it[1]:lower()
+		local ln = loc and loc[id] and loc[id]:lower()
+		local score = (n == q or ln == q) and 0
+			or ((n:sub(1, #q) == q or (ln and ln:sub(1, #q) == q)) and 1)
+			or ((n:find(q, 1, true) or (ln and ln:find(q, 1, true))) and 2)
+		if score then out[#out + 1] = { id = id, score = score, name = self:ItemName(id) } end
+	end
+	table.sort(out, function(a, b)
+		if a.score ~= b.score then return a.score < b.score end
+		return a.name < b.name
+	end)
+	local ids = {}
+	for i = 1, math.min(#out, limit or 300) do ids[i] = out[i].id end
+	return ids
+end
+
+-- mobs that drop an item (only ones with known spawns)
+function ns:DroppersOf(itemID)
+	local it = self.items and self.items[itemID]
+	return it and it[2] or {}
+end
+
+-- items a mob drops (reverse index, built on first use)
+function ns:DropsOf(npcID)
+	if not self:EnsureData() or not self.items then return {} end
+	if not self.dropIndex then
+		local idx = {}
+		for itemID, it in pairs(self.items) do
+			for _, n in ipairs(it[2]) do
+				local t = idx[n]
+				if not t then t = {}; idx[n] = t end
+				t[#t + 1] = itemID
+			end
+		end
+		self.dropIndex = idx
+	end
+	return self.dropIndex[npcID] or {}
+end
+
+---------------------------------------------------------------------------
+-- Events
+---------------------------------------------------------------------------
+-- Before the rename this addon was "SpawnScout". If the old addon is still installed
+-- for your first login, its data (SpawnScoutDB) is copied over at login.
+local function deepCopy(v)
+	if type(v) ~= "table" then return v end
+	local t = {}
+	for k, x in pairs(v) do t[k] = deepCopy(x) end
+	return t
+end
+
+local function migrateFromSpawnScout()
+	local old = _G.SpawnScoutDB
+	local db = ns.db
+	local isAddOnLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
+	local oldRunning = isAddOnLoaded and isAddOnLoaded("SpawnScout")
+	if type(old) == "table" and not db.migratedFrom then
+		for _, k in ipairs({ "mobs", "tracked", "kills", "respawn", "rareLog", "watchlist", "rareAlerted" }) do
+			if type(old[k]) == "table" and next(old[k]) then
+				if not next(db[k]) then
+					db[k] = deepCopy(old[k])
+				else
+					for key, v in pairs(old[k]) do if db[k][key] == nil then db[k][key] = deepCopy(v) end end
+				end
+			end
+		end
+		if type(old.settings) == "table" then
+			for k, v in pairs(old.settings) do db.settings[k] = deepCopy(v) end
+		end
+		db.migratedFrom = "SpawnScout"
+		ns:Notify()
+		ns:Print("Copied your SpawnScout data over. You can now delete the old SpawnScout and SpawnScout_Data folders.")
+	elseif oldRunning then
+		ns:Print("The old SpawnScout addon is still installed. Delete its folders (or disable it) so you don't get double pins and alerts.")
+	end
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("ADDON_LOADED")
+f:RegisterEvent("PLAYER_LOGIN")
+f:SetScript("OnEvent", function(_, event, arg1)
+	if event == "ADDON_LOADED" then
+		if arg1 ~= ADDON then return end
+		FantasyGlassSpotterDB = FantasyGlassSpotterDB or {}
+		applyDefaults(FantasyGlassSpotterDB, defaults)
+		ns.db = FantasyGlassSpotterDB
+		f:UnregisterEvent("ADDON_LOADED")
+		f:RegisterEvent("PLAYER_TARGET_CHANGED")
+		f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+		f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+		if ns.OnReady then ns:OnReady() end
+	elseif event == "PLAYER_LOGIN" then
+		migrateFromSpawnScout()
+	elseif event == "PLAYER_TARGET_CHANGED" then
+		ns:RecordUnit("target")
+	elseif event == "UPDATE_MOUSEOVER_UNIT" then
+		ns:RecordUnit("mouseover")
+	elseif event == "NAME_PLATE_UNIT_ADDED" then
+		ns:RecordUnit(arg1)
+	end
+end)

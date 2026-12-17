@@ -1,0 +1,72 @@
+# Releases Fantasy Glass Spotter: builds the zip from the two add-on folders, uploads it to
+# CurseForge with RELEASE.md as its changelog, and attaches it to a GitHub release.
+# Needs the repository secret CF_API_TOKEN (a CurseForge API token).
+#
+# Two ways to start it:
+#   - push a version tag (for example 1.0.1)
+#   - push a commit to main with [release] in its message: the version is read from
+#     FantasyGlassSpotter/FantasyGlassSpotter.toc, tagged here, and released (only if that tag is new)
+# A version like 1.1.0-beta.1 is filed as Beta on CurseForge and as a prerelease on GitHub.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+
+jobs:
+  release:
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_TOKEN }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Tests must pass before anything is released
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Both TOCs carry the same version
+        run: |
+          a=$(grep -m1 '^## Version:' FantasyGlassSpotter/FantasyGlassSpotter.toc | cut -d' ' -f3 | tr -d '\r')
+          b=$(grep -m1 '^## Version:' FantasyGlassSpotter_Data/FantasyGlassSpotter_Data.toc | cut -d' ' -f3 | tr -d '\r')
+          if [ "$a" != "$b" ]; then echo "TOC versions differ: $a vs $b"; exit 1; fi
+          echo "VERSION=$a" >> "$GITHUB_ENV"
+
+      - name: Tag the version ([release] commits)
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            if gh release view "$VERSION" >/dev/null 2>&1; then
+              echo "$VERSION is already released: raise the version in both TOCs first"; exit 1
+            fi
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$VERSION" -m "$VERSION"
+            git push origin "refs/tags/$VERSION"
+          fi
+          echo "RELEASE_TAG=$VERSION" >> "$GITHUB_ENV"
+
+      # A tag pushed from a workflow starts no run of its own, so this run packages it.
+      - name: Build and upload
+        run: |
+          tag="${RELEASE_TAG:-$GITHUB_REF_NAME}"
+          git checkout -q "refs/tags/$tag"
+          curl -fsSL https://raw.githubusercontent.com/BigWigsMods/packager/v2/release.sh -o "$RUNNER_TEMP/release.sh"
+          GITHUB_REF="refs/tags/$tag" GITHUB_REF_NAME="$tag" GITHUB_REF_TYPE=tag \
+            bash "$RUNNER_TEMP/release.sh" -n "Fantasy Glass Spotter {project-version}:FantasyGlassSpotter-{project-version}"

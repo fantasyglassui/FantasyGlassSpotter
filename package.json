@@ -1,0 +1,12 @@
+{
+  "name": "fantasy-glass-spotter-dev",
+  "private": true,
+  "description": "Development tools for Fantasy Glass Spotter: tests and data builders (not part of the add-on).",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "fengari": "^0.1.4",
+    "luaparse": "^0.3.1"
+  }
+}

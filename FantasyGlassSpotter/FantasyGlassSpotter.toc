@@ -1,0 +1,29 @@
+## Interface: 16001
+## Title: |cff8cc8ffFantasy Glass|r |cfff2c76bSpotter|r
+## Notes: Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, in a fantasy glass look. Type /fgs.
+## X-License: GPL-3.0
+## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
+## Author: DustyMouse
+## Version: 1.0.0
+## OptionalDeps: OpenMap, TomTom
+## SavedVariables: FantasyGlassSpotterDB
+## IconTexture: Interface\AddOns\FantasyGlassSpotter\Media\icon
+## AddonCompartmentFunc: FantasyGlassSpotter_OnAddonCompartmentClick
+
+Core.lua
+Gathering.lua
+Theme.lua
+OpenMap.lua
+RouteDraw.lua
+MapPins.lua
+MinimapPins.lua
+Route.lua
+Timers.lua
+TimerPanel.lua
+Share.lua
+Window.lua
+RareLog.lua
+MapSearch.lua
+MinimapButton.lua
+Diag.lua
+Slash.lua

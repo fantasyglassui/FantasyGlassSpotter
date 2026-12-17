@@ -1,0 +1,16 @@
+## 1.0.0
+
+First release.
+
+- Spawn locations for about 6,500 mobs and NPCs on the world map and minimap, plus your own sightings as you play.
+- Track mobs: map pins, nearby alerts, and a minimap edge arrow to the nearest spawn.
+- Rares: spotted from rare markers, nameplates and your group; live pins, alert modes (all, watchlist, off) with a cooldown, and a rare log.
+- Rare timer panel: up now, back in ~Xm, should be up.
+- Respawn timers measured from your kills, and spawn age.
+- Patrol routes for 579 mobs.
+- Herbs, ore and treasure chests: 51 node types on your maps.
+- Farming routes through a mob's spawns, an item's droppers, or a herb or ore, with a waypoint that moves on as you go.
+- "What drops this?" item search, world map search, list filters.
+- Sharing by code, and live with your party, raid or guild.
+- OpenMap support.
+- Mob and item names in 10 languages.

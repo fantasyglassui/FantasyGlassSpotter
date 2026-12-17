@@ -1,0 +1,11 @@
+<Bindings>
+	<Binding name="FANTASYGLASSSPOTTER_TOGGLE" header="FANTASYGLASSSPOTTER" category="ADDONS">
+		FantasyGlassSpotter_Toggle()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_TRACKTARGET" category="ADDONS">
+		FantasyGlassSpotter_TrackTarget()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_MAPSEARCH" category="ADDONS">
+		FantasyGlassSpotter_MapSearch()
+	</Binding>
+</Bindings>

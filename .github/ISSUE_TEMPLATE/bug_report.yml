@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in Fantasy Glass Spotter doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: diag
+    attributes:
+      label: Diagnostics
+      description: Type /fgs diag in the game and paste the lines it prints (or a screenshot).
+      render: text
+  - type: textarea
+    id: errors
+    attributes:
+      label: Lua errors
+      description: Any error text (BugSack makes this easy to copy).
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Add-on version
+      placeholder: "1.0.0"

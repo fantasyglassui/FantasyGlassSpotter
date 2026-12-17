@@ -1,0 +1,23 @@
+# How the CurseForge packager builds the release zip (see .github/workflows/release.yml).
+# The zip holds the add-on's two folders side by side, as players install them.
+package-as: FantasyGlassSpotter
+
+move-folders:
+  FantasyGlassSpotter/FantasyGlassSpotter: FantasyGlassSpotter
+  FantasyGlassSpotter/FantasyGlassSpotter_Data: FantasyGlassSpotter_Data
+
+ignore:
+  - .github
+  - tests
+  - tools
+  - media
+  - README.md
+  - RELEASE.md
+  - package.json
+  - package-lock.json
+  - LICENSE
+  - .gitignore
+
+manual-changelog:
+  filename: RELEASE.md
+  markup-type: markdown

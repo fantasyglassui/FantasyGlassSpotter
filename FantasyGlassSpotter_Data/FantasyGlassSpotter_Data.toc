@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: |cff8cc8ffFantasy Glass|r Spotter Data
+## Notes: Spawn, patrol route, loot and name data for Fantasy Glass Spotter. Loads automatically when Fantasy Glass Spotter needs it.
+## Author: DustyMouse
+## Version: 1.0.0
+## Dependencies: FantasyGlassSpotter
+## LoadOnDemand: 1
+## X-License: GPL-3.0
+## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
+
+Spawns.lua
+Routes.lua
+Loot.lua
+Nodes.lua
+Names_deDE.lua
+Names_esES.lua
+Names_esMX.lua
+Names_frFR.lua
+Names_koKR.lua
+Names_ptBR.lua
+Names_ruRU.lua
+Names_zhCN.lua
+Names_zhTW.lua

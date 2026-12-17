@@ -1,0 +1,70 @@
+<p align="center"><img src="media/logo.png" width="160" alt="Fantasy Glass Spotter"></p>
+
+# Fantasy Glass Spotter
+
+[![Tests](https://github.com/fantasyglassui/FantasyGlassSpotter/actions/workflows/tests.yml/badge.svg)](https://github.com/fantasyglassui/FantasyGlassSpotter/actions/workflows/tests.yml)
+
+Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, for **WoW Forever**
+(interface 16001), in a fantasy glass look.
+
+**[Report a bug or suggest an idea](../../issues/new/choose)** · **[What's changed](RELEASE.md)**
+
+## Features
+
+- **Spawn locations** for about 6,500 mobs and NPCs, on the world map and minimap. Your own
+  sightings are recorded as you play and fill in what the database doesn't know.
+- **Track mobs**: pins on your maps, an alert when one is near, and an arrow on the minimap's rim
+  pointing to the nearest spawn.
+- **Rares**: spotted from the game's rare markers (with their exact position), nameplates and your
+  group. Live pins while a rare's marker is up, alerts for all rares or a watchlist with a cooldown,
+  and a rare log of everything seen.
+- **Rare timer panel**: tracked and watched mobs at a glance: *Up now*, *Back in ~3m*, *Should be up*.
+- **Respawn timers**, measured from your own kills, and how long ago a mob spawned.
+- **Patrol routes** drawn on the maps for 579 patrolling mobs.
+- **Herbs, ore and treasure chests**: 51 node types, about 25,000 positions, on your maps.
+- **Farming routes**: a short loop through a mob's spawns, every mob that drops an item, or a herb
+  or ore, with a waypoint that moves to the next stop as you go.
+- **What drops this?**: search an item to see which mobs drop it.
+- **Search** on the world map, **filters** (rares, elites, your level), **sharing** with friends by
+  code and live with your party, raid or guild.
+- **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.
+- Mob and item names in 10 languages.
+
+## Install
+
+Use the CurseForge app, or download the zip and put its **two folders** (`FantasyGlassSpotter` and
+`FantasyGlassSpotter_Data`) side by side in `World of Warcraft/_forever_/Interface/AddOns/`.
+Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
+
+## What's in this repository
+
+| Folder | What it is |
+|---|---|
+| `FantasyGlassSpotter/` | The add-on |
+| `FantasyGlassSpotter_Data/` | The spawn, route, loot, node and name data, loaded when first needed |
+| `tests/` | The test suite: the add-on runs against a mock of the game's API (`npm install && npm test`) |
+| `tools/` | Builds the data from QuestieDB, and the logo |
+| `media/` | The logo |
+
+## Releasing
+
+Raise `## Version:` in both TOCs (for example `1.0.1`), add a section to `RELEASE.md`, then commit
+to `main` with `[release]` in the message. The workflow runs the tests, tags the version and uploads
+the zip to CurseForge and GitHub. A version like `1.1.0-beta.1` is filed as a Beta.
+
+## Reporting problems
+
+Open an issue with the **Bug report** form. Include the output of `/fgs diag` from the game.
+
+## Data and license
+
+The spawn, route, loot, node and name data comes from
+[QuestieDB](https://github.com/Questie/QuestieDB): Classic Era data converted to WoW Forever
+coordinates by the QuestieDB team. Mobs and nodes that are new or moved in Forever are missing or off;
+your own sightings fill those gaps. Drop lists say which mobs drop an item, not how often.
+
+The data is used under the GNU GPL v3, as QuestieDB's maintainers allow, so Fantasy Glass Spotter is
+licensed under the **GNU General Public License v3**: see [LICENSE](LICENSE).
+Copyright (c) 2026 DustyMouse.
+
+OpenMap support uses OpenMap's public API; none of its code is included.
