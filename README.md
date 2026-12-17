@@ -7,6 +7,7 @@
 Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, for **WoW Forever**
 (interface 16001), in a fantasy glass look.
 
+**[Download on CurseForge](https://www.curseforge.com/wow/addons/fantasy-glass-spotter)** ·
 **[Report a bug or suggest an idea](../../issues/new/choose)** · **[What's changed](RELEASE.md)**
 
 ## Features
