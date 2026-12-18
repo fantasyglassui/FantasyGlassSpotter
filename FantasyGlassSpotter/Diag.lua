@@ -1,6 +1,7 @@
 -- Fantasy Glass Spotter: diagnostics (/fgs diag) and the Report a problem window
 
 local ADDON, ns = ...
+local L = ns.L
 
 local function yes(v) return v and "yes" or "NO" end
 
@@ -48,14 +49,14 @@ function ns:DiagnosticLines()
 end
 
 function ns:RunDiagnostics()
-	self:Print(ns.Hex("accent") .. "--- Fantasy Glass Spotter diagnostics ---|r")
+	self:Print(ns.Hex("accent") .. L["--- Fantasy Glass Spotter diagnostics ---|r"])
 	for _, line in ipairs(self:DiagnosticLines()) do
 		self:Print((line:gsub(": NO$", ": " .. ns.Hex("bad") .. "NO|r"):gsub(": NOT ", ": " .. ns.Hex("bad") .. "NOT|r ")))
 	end
 	if #self.errorLog > 0 then
-		self:Print(ns.Hex("bad") .. #self.errorLog .. " error(s) caught.|r Use Report a problem (Settings, or /fgs report) to copy them.")
+		self:Print(ns.Hex("bad") .. #self.errorLog .. L[" error(s) caught.|r Use Report a problem (Settings, or /fgs report) to copy them."])
 	end
-	self:Print("To report a problem: /fgs report")
+	self:Print(L["To report a problem: /fgs report"])
 end
 
 -- The full text for a bug report
@@ -89,21 +90,21 @@ local function refresh()
 	box:SetCursorPosition(0)
 	link:SetText(ns.ISSUES_URL)
 	local n = #ns.errorLog
-	status:SetText(n == 0 and "No errors caught this session." or (ns.Hex("bad") .. n .. " error(s) caught this session|r, included in the report."))
+	status:SetText(n == 0 and L["No errors caught this session."] or (ns.Hex("bad") .. n .. L[" error(s) caught this session|r, included in the report."]))
 end
 
 local function build()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterReportFrame", 560, 470, "Report a problem")
+	win = T.Window("FantasyGlassSpotterReportFrame", 560, 470, L["Report a problem"])
 	win:SetFrameStrata("DIALOG")
 
 	local steps = T.Text(win, 12)
 	steps:SetPoint("TOPLEFT", 16, -46)
 	steps:SetPoint("RIGHT", -16, 0)
 	steps:SetJustifyH("LEFT")
-	steps:SetText("1. Click " .. ns.Hex("accent") .. "Copy report|r, then press Ctrl+C (Cmd+C on a Mac).\n"
-		.. "2. Click " .. ns.Hex("accent") .. "Copy link|r and open the address in your web browser (or find the add-on on GitHub).\n"
-		.. "3. Describe what went wrong and paste the report into the form.")
+	steps:SetText(L["1. Click "] .. ns.Hex("accent") .. L["Copy report|r, then press Ctrl+C (Cmd+C on a Mac).\n"]
+		.. L["2. Click "] .. ns.Hex("accent") .. L["Copy link|r and open the address in your web browser (or find the add-on on GitHub).\n"]
+		.. L["3. Describe what went wrong and paste the report into the form."])
 
 	-- the report, in a scrolling read-only box
 	local frame = CreateFrame("Frame", nil, win)
@@ -134,7 +135,7 @@ local function build()
 	-- the bug form address
 	local linkLabel = T.Text(win, 11, "muted")
 	linkLabel:SetPoint("BOTTOMLEFT", 16, 86)
-	linkLabel:SetText("Bug report form:")
+	linkLabel:SetText(L["Bug report form:"])
 	link = T.Field(win, 560 - 32 - 100, 22)
 	link:SetPoint("BOTTOMLEFT", 14, 58)
 	link:SetScript("OnTextChanged", function(self, user) if user then self:SetText(ns.ISSUES_URL); selectAll(self) end end)
@@ -145,16 +146,16 @@ local function build()
 	status:SetPoint("RIGHT", -16, 0)
 	status:SetJustifyH("LEFT")
 
-	local copy = T.Button(win, "Copy report", 120, 24, "primary")
+	local copy = T.Button(win, L["Copy report"], 120, 24, "primary")
 	copy:SetPoint("BOTTOMLEFT", 14, 10)
-	copy:SetScript("OnClick", function() refresh(); selectAll(box); status:SetText("Report selected: press Ctrl+C (Cmd+C on a Mac) to copy it.") end)
-	local copyLink = T.Button(win, "Copy link", 100, 24)
+	copy:SetScript("OnClick", function() refresh(); selectAll(box); status:SetText(L["Report selected: press Ctrl+C (Cmd+C on a Mac) to copy it."]) end)
+	local copyLink = T.Button(win, L["Copy link"], 100, 24)
 	copyLink:SetPoint("LEFT", link, "RIGHT", 6, 0)
-	copyLink:SetScript("OnClick", function() selectAll(link); status:SetText("Link selected: press Ctrl+C (Cmd+C on a Mac) to copy it.") end)
-	local again = T.Button(win, "Refresh", 90, 24)
+	copyLink:SetScript("OnClick", function() selectAll(link); status:SetText(L["Link selected: press Ctrl+C (Cmd+C on a Mac) to copy it."]) end)
+	local again = T.Button(win, L["Refresh"], 90, 24)
 	again:SetPoint("LEFT", copy, "RIGHT", 8, 0)
 	again:SetScript("OnClick", refresh)
-	local clear = T.Button(win, "Clear errors", 110, 24, "ghost")
+	local clear = T.Button(win, L["Clear errors"], 110, 24, "ghost")
 	clear:SetPoint("BOTTOMRIGHT", -14, 10)
 	clear:SetScript("OnClick", function() wipe(ns.errorLog); refresh() end)
 

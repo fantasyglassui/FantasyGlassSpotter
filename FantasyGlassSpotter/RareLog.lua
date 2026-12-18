@@ -1,16 +1,17 @@
 -- Fantasy Glass Spotter: rare log - every rare you (or your group) have spotted, newest first
 
 local ADDON, ns = ...
+local L = ns.L
 local win, area, rows, filterChips = nil, nil, {}, {}
 local ROW_H = 38
 local filter = "all"   -- "all", "zone", "watched"
 
-local SRC = { marker = "rare marker", nameplate = "nameplate" }
+local SRC = { marker = L["rare marker"], nameplate = "nameplate" }
 
 local function srcText(src)
 	if not src then return "" end
 	local who = src:match("^party:(.+)")
-	if who then return "seen by " .. who end
+	if who then return L["seen by "] .. who end
 	return SRC[src] or src
 end
 
@@ -45,7 +46,7 @@ local function makeRow(i)
 	row.icon:SetPoint("LEFT", 6, 0)
 	row.live = T.Text(row, 10)
 	row.live:SetPoint("TOPRIGHT", -8, -5)
-	row.live:SetText(ns.Hex("accent") .. "LIVE|r")
+	row.live:SetText(ns.Hex("accent") .. L["LIVE|r"])
 	row.when = T.Text(row, 11, "muted")
 	row.when:SetPoint("RIGHT", -8, -6)
 	row.watch = row:CreateTexture(nil, "ARTWORK")
@@ -79,9 +80,9 @@ local function makeRow(i)
 	end)
 	row:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine("Click: show on the map", 0.4, 0.8, 1)
-		GameTooltip:AddLine("Shift-click: watch / unwatch this rare", 0.4, 0.8, 1)
-		GameTooltip:AddLine("Right-click: waypoint to where it was seen", 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Click: show on the map"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Shift-click: watch / unwatch this rare"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Right-click: waypoint to where it was seen"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -104,7 +105,7 @@ local function update()
 		local lvl = info and ns.LevelText(info) or ""
 		row.name:SetText(ns.Hex("text") .. name .. "|r" .. ns.Hex("faint") .. lvl .. "|r")
 		row.sub:SetText(string.format("%s  %.1f, %.1f  -  %s", ns.GetMapName(e.m), e.x * 100, e.y * 100, srcText(e.src)))
-		row.when:SetText(ns.FormatDuration(now - e.t) .. " ago")
+		row.when:SetText(ns.FormatDuration(now - e.t) .. L[" ago"])
 		row.watch:SetShown(ns.db.watchlist[e.id] and true or false)
 		row.live:SetShown(isLive(e.id))
 		row:Show()
@@ -113,15 +114,15 @@ local function update()
 	area.content:SetHeight(math.max(1, #list * ROW_H))
 	area:Update()
 	win.empty:SetShown(#list == 0)
-	win.count:SetText(#list .. " of " .. #ns.db.rareLog .. " sightings")
+	win.count:SetText(#list .. L[" of "] .. #ns.db.rareLog .. L[" sightings"])
 end
 
 local function build()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterRareLogFrame", 520, 480, "Rare log")
+	win = T.Window("FantasyGlassSpotterRareLogFrame", 520, 480, L["Rare log"])
 	win:SetFrameStrata("DIALOG")
 
-	local FILTERS = { { "all", "All" }, { "zone", "This zone" }, { "watched", "Watched" } }
+	local FILTERS = { { "all", L["All"] }, { "zone", L["This zone"] }, { "watched", L["Watched"] } }
 	local prev
 	for _, f in ipairs(FILTERS) do
 		local b = T.Chip(win, f[2], 90, 22)
@@ -131,7 +132,7 @@ local function build()
 		filterChips[#filterChips + 1] = b
 		prev = b
 	end
-	local clear = T.Button(win, "Clear log", 90, 22, "ghost")
+	local clear = T.Button(win, L["Clear log"], 90, 22, "ghost")
 	clear:SetPoint("TOPRIGHT", -14, -46)
 	clear:SetScript("OnClick", function() StaticPopup_Show("FANTASYGLASSSPOTTER_CLEAR_RARELOG") end)
 
@@ -146,21 +147,21 @@ local function build()
 	win.empty = T.Text(box, 12, "muted")
 	win.empty:SetPoint("CENTER")
 	win.empty:SetWidth(380)
-	win.empty:SetText("No rares here yet. Rares you see, by their minimap marker or nameplate, and rares your group shares will be listed here.")
+	win.empty:SetText(L["No rares here yet. Rares you see, by their minimap marker or nameplate, and rares your group shares will be listed here."])
 	win.count = T.Text(win, 11, "muted")
 	win.count:SetPoint("BOTTOMLEFT", 16, 12)
 	local hint = T.Text(win, 11, "muted")
 	hint:SetPoint("BOTTOMRIGHT", -16, 12)
-	hint:SetText(ns.Hex("accent") .. "LIVE|r = its marker is up now")
+	hint:SetText(ns.Hex("accent") .. L["LIVE|r = its marker is up now"])
 
 	win:SetScript("OnShow", update)
 	win:Hide()
 end
 
 StaticPopupDialogs["FANTASYGLASSSPOTTER_CLEAR_RARELOG"] = {
-	text = "Clear the rare log?",
-	button1 = YES or "Yes",
-	button2 = NO or "No",
+	text = L["Clear the rare log?"],
+	button1 = YES or L["Yes"],
+	button2 = NO or L["No"],
 	OnAccept = function() wipe(ns.db.rareLog); ns:Notify() end,
 	timeout = 0,
 	whileDead = true,

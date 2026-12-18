@@ -10,6 +10,7 @@ ignore:
   - .github
   - tests
   - tools
+  - contributions
   - media
   - README.md
   - RELEASE.md

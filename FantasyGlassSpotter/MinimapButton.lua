@@ -1,6 +1,7 @@
 -- Fantasy Glass Spotter: minimap button (drag to move around the minimap)
 
 local ADDON, ns = ...
+local L = ns.L
 local btn
 
 local function position()
@@ -45,7 +46,7 @@ local function create()
 	btn:SetScript("OnClick", function(_, button)
 		if button == "RightButton" then
 			ns.db.settings.record = not ns.db.settings.record
-			ns:Print("Recording " .. (ns.db.settings.record and "on" or "off"))
+			ns:Print(L["Recording "] .. (ns.db.settings.record and L["on"] or L["off"]))
 			ns:Notify()
 		else
 			ns:ToggleWindow()
@@ -55,15 +56,15 @@ local function create()
 	btn:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
 	btn:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:AddLine("Fantasy Glass Spotter")
+		GameTooltip:AddLine(L["Fantasy Glass Spotter"])
 		local tracked = 0
 		for _ in pairs(ns.db.tracked) do tracked = tracked + 1 end
-		GameTooltip:AddLine(tracked .. " tracked mob" .. (tracked == 1 and "" or "s"), 1, 1, 1)
-		GameTooltip:AddLine(ns.db.settings.record and ns.Hex("good") .. "Recording|r" or ns.Hex("bad") .. "Not recording|r")
+		GameTooltip:AddLine(tracked .. L[" tracked mob"] .. (tracked == 1 and "" or "s"), 1, 1, 1)
+		GameTooltip:AddLine(ns.db.settings.record and ns.Hex("good") .. L["Recording|r"] or ns.Hex("bad") .. L["Not recording|r"])
 		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine("Left-click: open window", 0.4, 0.8, 1)
-		GameTooltip:AddLine("Right-click: turn recording on/off", 0.4, 0.8, 1)
-		GameTooltip:AddLine("Drag: move button", 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Left-click: open window"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Right-click: turn recording on/off"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Drag: move button"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	btn:SetScript("OnLeave", function() GameTooltip:Hide() end)

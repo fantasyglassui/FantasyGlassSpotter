@@ -5,6 +5,7 @@
 -- MERGE_YARDS of each other are merged into one spawn point.
 
 local ADDON, ns = ...
+local L = ns.L
 _G.FantasyGlassSpotter = ns
 
 ns.ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
@@ -145,7 +146,7 @@ end
 
 function ns.GetMapName(mapID)
 	local info = C_Map.GetMapInfo(mapID)
-	return info and info.name or ("Map " .. tostring(mapID))
+	return info and info.name or (L["Map "] .. tostring(mapID))
 end
 
 function ns.PlayerMapPos()
@@ -168,7 +169,8 @@ local function mapYards(mapID)
 end
 ns.MapYards = mapYards
 
-local function addPoint(mob, mapID, x, y, weight)
+-- fromOthers: the point came from a friend's code or a group member (it isn't contributed as yours)
+local function addPoint(mob, mapID, x, y, weight, fromOthers)
 	weight = weight or 1
 	mob.maps[mapID] = mob.maps[mapID] or {}
 	local pts = mob.maps[mapID]
@@ -191,9 +193,10 @@ local function addPoint(mob, mapID, x, y, weight)
 		best.y = (best.y * best.n + y * weight) / (best.n + weight)
 		best.n = best.n + weight
 		best.t = now
+		if not fromOthers then best.mine = true end
 		return false
 	end
-	table.insert(pts, { x = x, y = y, n = weight, t = now })
+	table.insert(pts, { x = x, y = y, n = weight, t = now, mine = (not fromOthers) or nil, others = fromOthers or nil })
 	if #pts > MAX_POINTS then
 		-- drop the least-confirmed, oldest point
 		local worst = 1
@@ -225,7 +228,7 @@ function ns:Alert(key, npcID, text)
 	text = string.format("|T%s%d:0|t %s", self.ICON_PATH, icon or 8, text)
 	self:Print(text)
 	-- with Fantasy Glass UI: its corner notice, in the player's theme; else the raid-warning banner
-	if self.FGUIToast and self.FGUIToast("Fantasy Glass Spotter", text) then
+	if self.FGUIToast and self.FGUIToast(L["Fantasy Glass Spotter"], text) then
 		-- shown as a toast
 	elseif RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
 		pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo["RAID_WARNING"])
@@ -239,7 +242,7 @@ end
 function ns:AlertSuffix(guid) return "" end
 
 local function alertTracked(npcID, name, guid)
-	ns:Alert(guid, npcID, (name or ns:NpcName(npcID) or ("NPC " .. npcID)) .. " is nearby!" .. ns:AlertSuffix(guid))
+	ns:Alert(guid, npcID, (name or ns:NpcName(npcID) or (L["NPC "] .. npcID)) .. L[" is nearby!"] .. ns:AlertSuffix(guid))
 end
 
 -- Store one sighting. opts: { weight, level, class, name }. Returns true if it made a new point.
@@ -257,7 +260,7 @@ function ns:AddSighting(npcID, mapID, x, y, opts)
 		mob.maxLevel = math.max(mob.maxLevel or level, level)
 	end
 	if opts.class then mob.class = opts.class end
-	local isNew = addPoint(mob, mapID, x, y, opts.weight)
+	local isNew = addPoint(mob, mapID, x, y, opts.weight, opts.fromOthers)
 	self:Notify()
 	return isNew
 end
@@ -319,8 +322,8 @@ function ns:EnsureData()
 	local ok, loaded, reason
 	if load then ok, loaded, reason = pcall(load, "FantasyGlassSpotter_Data") end
 	if not self.bundled then
-		self:Print("The spawn database (FantasyGlassSpotter_Data) isn't installed or is disabled"
-			.. (reason and (" (" .. tostring(reason) .. ")") or "") .. ". Only your own sightings are available.")
+		self:Print(L["The spawn database (FantasyGlassSpotter_Data) isn't installed or is disabled"]
+			.. (reason and (" (" .. tostring(reason) .. ")") or "") .. L[". Only your own sightings are available."])
 		return false
 	end
 	return true
@@ -343,7 +346,7 @@ function ns:MobInfo(npcID)
 	local mob, b = self.db.mobs[npcID], self:Bundled(npcID)
 	if not mob and not b then return nil end
 	local info = { npcID = npcID, recorded = mob ~= nil and next(mob.maps) ~= nil, inDB = b ~= nil }
-	info.name = (mob and mob.name) or self:NpcName(npcID) or ("NPC " .. npcID)
+	info.name = (mob and mob.name) or self:NpcName(npcID) or (L["NPC "] .. npcID)
 	info.minLevel = (mob and mob.minLevel) or (b and b[2] ~= 0 and b[2]) or nil
 	info.maxLevel = (mob and mob.maxLevel) or (b and b[3] ~= 0 and b[3]) or nil
 	info.class = (mob and mob.class) or (b and RANKS[b[4]]) or nil
@@ -401,6 +404,20 @@ function ns:PointsFor(npcID, mapID)
 		end
 	end
 	return out
+end
+
+-- is a recorded point somewhere the bundled database has no spawn of this mob? (for contributions)
+function ns:IsNewSpot(npcID, mapID, p)
+	local b = self.bundled and self.bundled[npcID]
+	if not (b and b[7][mapID]) then return true end
+	local w, h = mapYards(mapID)
+	for _, q in ipairs(bundledPoints(b, npcID, mapID)) do
+		local dx, dy = p.x - q.x, p.y - q.y
+		if w then
+			if math.sqrt((dx * w) ^ 2 + (dy * h) ^ 2) <= MERGE_YARDS * 2 then return false end
+		elseif math.sqrt(dx * dx + dy * dy) <= MERGE_FALLBACK * 2 then return false end
+	end
+	return true
 end
 
 local function sortIDs(self, out)
@@ -488,7 +505,7 @@ function ns:Track(npcID, name)
 	end
 	local info = self:MobInfo(npcID)
 	local _, _, maps = self:MobStats(npcID)
-	self:Print("Tracking " .. info.name .. (maps == 0 and " (no spawn points known yet)" or ""))
+	self:Print(L["Tracking "] .. info.name .. (maps == 0 and L[" (no spawn points known yet)"] or ""))
 	self:Notify()
 end
 
@@ -496,7 +513,7 @@ function ns:Untrack(npcID)
 	if not npcID or not self.db.tracked[npcID] then return end
 	self.db.tracked[npcID] = nil
 	local info = self:MobInfo(npcID)
-	self:Print("Stopped tracking " .. (info and info.name or npcID))
+	self:Print(L["Stopped tracking "] .. (info and info.name or npcID))
 	self:Notify()
 end
 
@@ -508,7 +525,7 @@ function ns:TrackTarget()
 	local guid = clean(UnitGUID("target"))
 	local npcID = self.NpcIDFromGUID(guid)
 	if not npcID then
-		self:Print("Target an NPC first.")
+		self:Print(L["Target an NPC first."])
 		return
 	end
 	self:RecordUnit("target")
@@ -558,10 +575,26 @@ function ns:SetWaypoint(npcID)
 	local info = self:MobInfo(npcID)
 	local mapID, x, y = self:NearestSpawn(npcID)
 	if not mapID then
-		self:Print("No spawn points known for that mob yet.")
+		self:Print(L["No spawn points known for that mob yet."])
 		return
 	end
 	self:WaypointAt(mapID, x, y, info and info.name or tostring(npcID))
+end
+
+-- for the key binding: the target's nearest spawn if it has any, else the closest spawn of any tracked mob
+-- in your zone, else the nearest spawn of the first tracked mob
+function ns:WaypointNearestTracked()
+	local target = self.NpcIDFromGUID and self.NpcIDFromGUID(UnitGUID("target"))
+	if target and self:NearestSpawn(target) then return self:SetWaypoint(target) end
+	local bestID, bestD, firstID
+	for id in pairs(self.db.tracked) do
+		firstID = firstID or id
+		local _, _, _, d = self:NearestSpawn(id)
+		if d and (not bestD or d < bestD) then bestID, bestD = id, d end
+	end
+	local id = bestID or firstID
+	if not id then return self:Print(L["Not tracking anything. Use /fgs track <name>."]) end
+	self:SetWaypoint(id)
 end
 
 function ns:WaypointAt(mapID, x, y, title, quiet)
@@ -660,10 +693,11 @@ local function migrateFromSpawnScout()
 			for k, v in pairs(old.settings) do db.settings[k] = deepCopy(v) end
 		end
 		db.migratedFrom = "SpawnScout"
+		ns.justMigrated = true
 		ns:Notify()
-		ns:Print("Copied your SpawnScout data over. You can now delete the old SpawnScout and SpawnScout_Data folders.")
+		ns:Print(L["Copied your SpawnScout data over. You can now delete the old SpawnScout and SpawnScout_Data folders."])
 	elseif oldRunning then
-		ns:Print("The old SpawnScout addon is still installed. Delete its folders (or disable it) so you don't get double pins and alerts.")
+		ns:Print(L["The old SpawnScout addon is still installed. Delete its folders (or disable it) so you don't get double pins and alerts."])
 	end
 end
 

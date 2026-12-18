@@ -1,9 +1,10 @@
 -- Fantasy Glass Spotter: herbs, ore and treasure chests (from the bundled database)
 
 local ADDON, ns = ...
+local L = ns.L
 
-local KIND_LABEL = { herb = "Herbs", ore = "Ore", chest = "Treasure chests" }
-local KIND_SKILL = { herb = "Herbalism", ore = "Mining" }
+local KIND_LABEL = { herb = L["Herbs"], ore = L["Ore"], chest = L["Treasure chests"] }
+local KIND_SKILL = { herb = L["Herbalism"], ore = L["Mining"] }
 local KIND_ICON = {
 	herb = "Interface\\Icons\\INV_Misc_Flower_02",
 	ore = "Interface\\Icons\\INV_Ore_Copper_01",
@@ -46,7 +47,7 @@ end
 function ns:NodeSkillText(name)
 	local d = self.nodes and self.nodes[name]
 	if not d then return "" end
-	if d[1] == "chest" then return "Treasure chest (may need a key or lockpicking)" end
+	if d[1] == "chest" then return L["Treasure chest (may need a key or lockpicking)"] end
 	return KIND_SKILL[d[1]] .. " " .. d[2]
 end
 

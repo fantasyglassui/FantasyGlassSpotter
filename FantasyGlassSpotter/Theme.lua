@@ -4,6 +4,7 @@
 -- player's theme (FantasyGlassUI_API) and follow every theme change; otherwise "Glass: Smoke".
 
 local ADDON, ns = ...
+local L = ns.L
 local T = {}
 ns.Theme = T
 
@@ -81,6 +82,14 @@ function T.Refresh()
 	end
 end
 T.Refresh()
+
+-- is a color pale? (then lettering on it must be dark: some themes have a silver or white accent)
+function T.Pale(c) return (0.299 * c[1] + 0.587 * c[2] + 0.114 * c[3]) > 0.62 end
+-- the lettering color for something filled with the accent
+function T.Ink()
+	if T.Pale(T.P.accent) then local b = T.P.bg; return b[1] * 0.6, b[2] * 0.6, b[3] * 0.6 end
+	return 1, 1, 1
+end
 
 function T.C(role, a)
 	local c = T.P[role] or T.P.text
@@ -266,19 +275,26 @@ function T.Button(parent, text, w, h, variant)
 	local function paint()
 		local P = T.P
 		local a, bd, tx, l = P.accent, P.border, P.text, P.light
-		fs:SetFont(T.FONT, b.fontSize, "")
+		-- long words (translations) shrink to fit the button rather than spill over its edges
+		local size, room = b.fontSize, (b:GetWidth() or 0) - (variant == "nav" and 40 or 8)
+		fs:SetFont(T.FONT, size, "")
+		while room > 0 and size > 8 and (fs:GetStringWidth() or 0) > room do size = size - 1; fs:SetFont(T.FONT, size, "") end
 		if variant == "primary" then
-			plate:SetTexture(WHITE); plate:SetVertexColor(a[1], a[2], a[3], hover and 0.55 or 0.40)
+			local pale = T.Pale(a)
+			plate:SetTexture(WHITE)
+			if pale then plate:SetVertexColor(a[1], a[2], a[3], hover and 0.95 or 0.82)
+			else plate:SetVertexColor(a[1], a[2], a[3], hover and 0.55 or 0.40) end
 			shine:Show(); T.Gradient(shine, "VERTICAL", l[1], l[2], l[3], 0, l[1], l[2], l[3], 0.14)
 			border:SetColor(a[1], a[2], a[3], 0.95)
-			fs:SetTextColor(1, 1, 1)
+			fs:SetTextColor(T.Ink())
+			fs:SetShadowColor(0, 0, 0, pale and 0 or 0.8)
 			wash:Hide()
 		elseif variant == "ghost" or variant == "nav" then
 			plate:SetTexture(WHITE); plate:SetVertexColor(0, 0, 0, 0)
 			shine:Hide()
 			local on = selected or hover
 			wash:SetShown(on)
-			wash:SetVertexColor(a[1], a[2], a[3], selected and 0.20 or 0.10)
+			wash:SetVertexColor(a[1], a[2], a[3], (selected and 0.20 or 0.10) * (T.Pale(a) and 0.6 or 1))
 			border:SetColor(a[1], a[2], a[3], (variant == "ghost" and hover) and 0.5 or 0)
 			bar:SetShown(selected and variant == "nav")
 			bar:SetVertexColor(a[1], a[2], a[3], 1)
@@ -289,7 +305,8 @@ function T.Button(parent, text, w, h, variant)
 			plate:SetTexture(WHITE); plate:SetVertexColor(P.plate[1], P.plate[2], P.plate[3], 0.55)
 			shine:Show(); T.Gradient(shine, "VERTICAL", l[1], l[2], l[3], 0, l[1], l[2], l[3], 0.12)
 			wash:SetShown(hover or selected)
-			wash:SetVertexColor(a[1], a[2], a[3], selected and 0.32 or 0.22)
+			local k = T.Pale(a) and 0.45 or 1
+			wash:SetVertexColor(a[1], a[2], a[3], (selected and 0.32 or 0.22) * k)
 			if selected then border:SetColor(a[1], a[2], a[3], 1) else border:SetColor(bd[1], bd[2], bd[3], hover and 1 or 0.85) end
 			fs:SetTextColor(tx[1], tx[2], tx[3])
 		end
@@ -302,6 +319,8 @@ function T.Button(parent, text, w, h, variant)
 	b:SetScript("OnDisable", function() b:SetAlpha(0.4) end)
 	b:SetScript("OnEnable", function() b:SetAlpha(1) end)
 	function b:SetSelected(on) selected = on and true or false; paint() end
+	local setText = b.SetText
+	function b:SetText(t) setText(self, t); paint() end
 	function b:SetIcon(tex) if icon then icon:SetTexture(tex) end end
 	T.Paint(b, paint)
 	return b
@@ -342,7 +361,7 @@ function T.Check(parent, label, size)
 		if on then
 			track:SetVertexColor(P.accent[1], P.accent[2], P.accent[3], 0.85)
 			edge:SetColor(P.accent[1], P.accent[2], P.accent[3], 1)
-			knob:SetVertexColor(1, 1, 1, 1)
+			knob:SetVertexColor(T.Ink())
 		else
 			track:SetVertexColor(P.field[1], P.field[2], P.field[3], 0.9)
 			edge:SetColor(P.border[1], P.border[2], P.border[3], hover and 1 or 0.8)
@@ -379,7 +398,7 @@ function T.SearchBox(parent, w, h, placeholder)
 	icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
 	local ph = T.Text(eb, 12, "faint")
 	ph:SetPoint("LEFT", 24, 0)
-	ph:SetText(placeholder or "Search...")
+	ph:SetText(placeholder or L["Search..."])
 	local clear = CreateFrame("Button", nil, eb)
 	clear:SetSize(18, 18)
 	clear:SetPoint("RIGHT", -2, 0)

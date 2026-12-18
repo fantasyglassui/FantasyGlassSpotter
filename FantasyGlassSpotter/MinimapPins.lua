@@ -1,6 +1,7 @@
 -- Fantasy Glass Spotter: minimap pins for tracked mobs on your current map
 
 local ADDON, ns = ...
+local L = ns.L
 
 -- Minimap view diameter in yards for zoom levels 0..5
 local OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
@@ -23,7 +24,7 @@ local function getNodeIcon(i)
 	n:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(self.node)
-		GameTooltip:AddLine(ns:NodeSkillText(self.node) .. "  -  " .. self.dist .. " yards", 0.8, 0.8, 0.8)
+		GameTooltip:AddLine(ns:NodeSkillText(self.node) .. "  -  " .. self.dist .. L[" yards"], 0.8, 0.8, 0.8)
 		GameTooltip:Show()
 	end)
 	n:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -53,7 +54,7 @@ local function getRing(i)
 	r:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(ns.Hex("accent") .. self.name .. "|r")
-		GameTooltip:AddLine(self.dist .. " yards away (live)", 0.8, 0.8, 0.8)
+		GameTooltip:AddLine(self.dist .. L[" yards away (live)"], 0.8, 0.8, 0.8)
 		GameTooltip:Show()
 	end)
 	r:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -73,11 +74,11 @@ local function getPin(i)
 		pin:SetScript("OnEnter", function(self)
 			local info = ns:MobInfo(self.npcID)
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			GameTooltip:AddLine(info and info.name or ("NPC " .. self.npcID))
+			GameTooltip:AddLine(info and info.name or (L["NPC "] .. self.npcID))
 			if self.n then
-				GameTooltip:AddLine(string.format("Spawn point, %d yards away (you've seen it %d times)", self.dist, self.n), 0.8, 0.8, 0.8)
+				GameTooltip:AddLine(string.format(L["Spawn point, %d yards away (you've seen it %d times)"], self.dist, self.n), 0.8, 0.8, 0.8)
 			else
-				GameTooltip:AddLine(string.format("Database spawn point, %d yards away", self.dist), 0.8, 0.8, 0.8)
+				GameTooltip:AddLine(string.format(L["Database spawn point, %d yards away"], self.dist), 0.8, 0.8, 0.8)
 			end
 			GameTooltip:Show()
 		end)
@@ -107,12 +108,12 @@ local function getArrow()
 	arrow:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		if self.npcID == "route" and ns.route then
-			GameTooltip:AddLine("Next stop on your farming route")
-			GameTooltip:AddLine(string.format("Stop %d of %d: %d yards", ns.route.idx, #ns.route.stops, self.dist), 1, 1, 1)
+			GameTooltip:AddLine(L["Next stop on your farming route"])
+			GameTooltip:AddLine(string.format(L["Stop %d of %d: %d yards"], ns.route.idx, #ns.route.stops, self.dist), 1, 1, 1)
 		else
 			local info = ns:MobInfo(self.npcID)
-			GameTooltip:AddLine("Nearest tracked spawn")
-			GameTooltip:AddLine((info and info.name or "?") .. ": " .. self.dist .. " yards", 1, 1, 1)
+			GameTooltip:AddLine(L["Nearest tracked spawn"])
+			GameTooltip:AddLine((info and info.name or "?") .. ": " .. self.dist .. L[" yards"], 1, 1, 1)
 		end
 		GameTooltip:Show()
 	end)

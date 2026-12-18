@@ -11,6 +11,8 @@
 ## IconTexture: Interface\AddOns\FantasyGlassSpotter\Media\icon
 ## AddonCompartmentFunc: FantasyGlassSpotter_OnAddonCompartmentClick
 
+Locale.lua
+Locales\deDE.lua
 Core.lua
 Gathering.lua
 Theme.lua
@@ -28,5 +30,7 @@ RareLog.lua
 MapSearch.lua
 MinimapButton.lua
 Diag.lua
+Contribute.lua
 Welcome.lua
+WhatsNew.lua
 Slash.lua

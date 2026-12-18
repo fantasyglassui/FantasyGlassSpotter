@@ -10,6 +10,12 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 **[Download on CurseForge](https://www.curseforge.com/wow/addons/fantasy-glass-spotter)** ·
 **[Report a bug or suggest an idea](../../issues/new/choose)** · **[What's changed](RELEASE.md)**
 
+<p align="center">
+  <img src="media/screenshots/rare-details.png" width="49%" alt="A rare's spawn and drops">
+  <img src="media/screenshots/gathering.png" width="49%" alt="Herbs, ore and chests">
+</p>
+<p align="center"><img src="media/screenshots/world-map-pins.png" width="98%" alt="Pins on the world map"></p>
+
 ## Features
 
 - **Spawn locations** for about 6,500 mobs and NPCs, on the world map and minimap. Your own
@@ -31,7 +37,11 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 - **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.
 - **[Fantasy Glass UI](https://fantasyglassui.com) support**: it takes your theme's colors and
   lettering, is dressed in Starcut, shows alerts as its notices, and adds itself to the Tools tab and info bar.
-- Mob and item names in 10 languages.
+- **Key bindings** for the window, tracking or watching your target, a waypoint to the nearest
+  tracked spawn, the rare log, the timer panel and farming routes (Options > Key Bindings > AddOns).
+- Interface in **English and German**; mob and item names in 10 languages.
+- **Contribute data**: an opt-in code with what your recordings add to the database, for the
+  [Spawn data form](../../issues/new?template=spawn_data.yml). Spots several players report go into the next release.
 
 ## Install
 
@@ -46,14 +56,27 @@ Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
 | `FantasyGlassSpotter/` | The add-on |
 | `FantasyGlassSpotter_Data/` | The spawn, route, loot, node and name data, loaded when first needed |
 | `tests/` | The test suite: the add-on runs against a mock of the game's API (`npm install && npm test`) |
-| `tools/` | Builds the data from QuestieDB, and the logo |
-| `media/` | The logo |
+| `tools/` | Builds the data from QuestieDB, merges players' contributions, makes the logo |
+| `contributions/` | Players' spawn data codes, merged into `FantasyGlassSpotter_Data/Community.lua` |
+| `media/` | The logo and screenshots |
 
 ## Releasing
 
 Raise `## Version:` in both TOCs (for example `1.0.1`), add a section to `RELEASE.md`, then commit
 to `main` with `[release]` in the message. The workflow runs the tests, tags the version and uploads
 the zip to CurseForge and GitHub. A version like `1.1.0-beta.1` is filed as a Beta.
+
+## Translating
+
+Every text goes through `L["English text"]`. A language is one file in `FantasyGlassSpotter/Locales/`
+(see `deDE.lua`), added to the TOC after `Locale.lua`. Texts a file leaves out stay in English, and
+`npm test` checks that each translation keeps its placeholders (`%d`, `%s`) and color codes.
+
+## Adding contributed data
+
+Save each **Spawn data** issue's text in `contributions/`, run
+`node tools/merge_contributions.js contributions FantasyGlassSpotter_Data/Community.lua`, and release.
+See `contributions/README.md`.
 
 ## Reporting problems
 

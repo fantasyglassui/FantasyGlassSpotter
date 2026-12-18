@@ -3,6 +3,7 @@
 -- also projected onto parent maps (continent view) when possible.
 
 local ADDON, ns = ...
+local L = ns.L
 
 local pins = {}
 local used = 0
@@ -22,26 +23,26 @@ local function onEnter(self)
 	if info.minLevel then
 		local lvl = info.minLevel == info.maxLevel and tostring(info.minLevel) or (info.minLevel .. "-" .. info.maxLevel)
 		local cls = (info.class and info.class ~= "normal") and (" (" .. info.class .. ")") or ""
-		GameTooltip:AddLine("Level " .. lvl .. cls, 1, 1, 1)
+		GameTooltip:AddLine(L["Level "] .. lvl .. cls, 1, 1, 1)
 	end
 	local p = self.point
 	if p.db then
-		GameTooltip:AddLine("Spawn point from the bundled database", 0.6, 0.8, 1)
+		GameTooltip:AddLine(L["Spawn point from the bundled database"], 0.6, 0.8, 1)
 	else
-		GameTooltip:AddLine(string.format("You've seen it here %d time%s", p.n, p.n == 1 and "" or "s"), 0.4, 1, 0.4)
+		GameTooltip:AddLine(string.format(L["You've seen it here %d time%s"], p.n, p.n == 1 and "" or "s"), 0.4, 1, 0.4)
 	end
-	GameTooltip:AddLine(string.format("Coords: %.1f, %.1f", self.zx * 100, self.zy * 100), 0.8, 0.8, 0.8)
+	GameTooltip:AddLine(string.format(L["Coords: %.1f, %.1f"], self.zx * 100, self.zy * 100), 0.8, 0.8, 0.8)
 	if ns.PointStatus and self.srcMap then
 		local status, down = ns:PointStatus(self.npcID, self.srcMap, self.zx, self.zy)
 		if status then GameTooltip:AddLine(status, down and 1 or 0.5, down and 0.5 or 1, 0.5) end
 	end
 	local est, n
 	if ns.RespawnEstimate then est, n = ns:RespawnEstimate(self.npcID) end
-	if est then GameTooltip:AddLine("Respawn ~" .. ns.FormatDuration(est) .. " (" .. n .. " measured)", 0.8, 0.8, 0.8) end
-	if ns.RoutesFor and ns:RoutesFor(self.npcID) then GameTooltip:AddLine("Patrols: see the line on the map", 0.6, 0.8, 1) end
-	if p.t then GameTooltip:AddLine("Last seen: " .. date("%Y-%m-%d %H:%M", p.t), 0.6, 0.6, 0.6) end
+	if est then GameTooltip:AddLine(L["Respawn ~"] .. ns.FormatDuration(est) .. " (" .. n .. L[" measured)"], 0.8, 0.8, 0.8) end
+	if ns.RoutesFor and ns:RoutesFor(self.npcID) then GameTooltip:AddLine(L["Patrols: see the line on the map"], 0.6, 0.8, 1) end
+	if p.t then GameTooltip:AddLine(L["Last seen: "] .. date("%Y-%m-%d %H:%M", p.t), 0.6, 0.6, 0.6) end
 	GameTooltip:AddLine(" ")
-	GameTooltip:AddLine(ns.db.tracked[self.npcID] and "Right-click: stop tracking" or "Right-click: track", 0.4, 0.8, 1)
+	GameTooltip:AddLine(ns.db.tracked[self.npcID] and L["Right-click: stop tracking"] or L["Right-click: track"], 0.4, 0.8, 1)
 	GameTooltip:Show()
 end
 
@@ -68,7 +69,7 @@ local function getNodePin(i)
 		GameTooltip:AddLine("|T" .. ns:NodeIcon(self.node) .. ":0|t " .. self.node)
 		GameTooltip:AddLine(ns:NodeSkillText(self.node), 0.8, 0.8, 0.8)
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", ns.GetMapName(self.srcMap), self.zx * 100, self.zy * 100), 0.8, 0.8, 0.8)
-		GameTooltip:AddLine("Right-click: hide this type", 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Right-click: hide this type"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -124,7 +125,7 @@ local function getLivePin(i)
 		local e = self.entry
 		if not e then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(ns.Hex("accent") .. e.name .. "|r  (here now)")
+		GameTooltip:AddLine(ns.Hex("accent") .. e.name .. L["|r  (here now)"])
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", ns.GetMapName(e.m), e.x * 100, e.y * 100), 0.8, 0.8, 0.8)
 		local suffix = e.guid and ns.AlertSuffix and ns:AlertSuffix(e.guid) or ""
 		if suffix ~= "" then
@@ -132,8 +133,8 @@ local function getLivePin(i)
 			clean = (clean:gsub("%)$", ""))
 			GameTooltip:AddLine(clean, 0.8, 0.8, 0.8)
 		end
-		GameTooltip:AddLine("Live position from its rare marker", 0.6, 0.8, 1)
-		GameTooltip:AddLine("Right-click: track", 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Live position from its rare marker"], 0.6, 0.8, 1)
+		GameTooltip:AddLine(L["Right-click: track"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -429,7 +430,7 @@ end)
 -- the zone where it has the most spawn points.
 function ns:Preview(npcID, onMap)
 	local info = npcID and self:MobInfo(npcID)
-	if not info then return self:Print("Not found.") end
+	if not info then return self:Print(L["Not found."]) end
 	self.previewID = npcID
 	self.previewSet = nil
 	dirty = true
@@ -442,10 +443,10 @@ function ns:Preview(npcID, onMap)
 	end
 	if onMap and self:MapsFor(npcID)[onMap] then bestMap = onMap end
 	if not bestMap then
-		return self:Print(info.name .. ": no spawn points known.")
+		return self:Print(info.name .. L[": no spawn points known."])
 	end
 	if InCombatLockdown() then
-		self:Print("Previewing " .. info.name .. " - open your map to see it.")
+		self:Print(L["Previewing "] .. info.name .. L[" - open your map to see it."])
 		return
 	end
 	if not WorldMapFrame:IsShown() then
@@ -458,9 +459,9 @@ function ns:Preview(npcID, onMap)
 		C_Timer.After(0.05, function() self.OpenMap.FlyTo(bestMap, pts) end)
 	end
 	if self.db.tracked[npcID] then
-		self:Print("Showing " .. info.name .. " in " .. self.GetMapName(bestMap) .. ".")
+		self:Print(L["Showing "] .. info.name .. L[" in "] .. self.GetMapName(bestMap) .. ".")
 	else
-		self:Print("Previewing " .. info.name .. " in " .. self.GetMapName(bestMap) .. " (not tracked). /fgs clearpreview to hide.")
+		self:Print(L["Previewing "] .. info.name .. L[" in "] .. self.GetMapName(bestMap) .. L[" (not tracked). /fgs clearpreview to hide."])
 	end
 end
 
@@ -480,13 +481,13 @@ function ns:PreviewMany(ids, label)
 		if m == cur then n = n + 100000 end
 		if not bestN or n > bestN then best, bestN = m, n end
 	end
-	if not best then return self:Print("No spawn points known.") end
-	if InCombatLockdown() then return self:Print("Showing " .. (label or "mobs") .. " - open your map to see them.") end
+	if not best then return self:Print(L["No spawn points known."]) end
+	if InCombatLockdown() then return self:Print(L["Showing "] .. (label or L["mobs"]) .. L[" - open your map to see them."]) end
 	if not WorldMapFrame:IsShown() then
 		if ToggleWorldMap then ToggleWorldMap() else ShowUIPanel(WorldMapFrame) end
 	end
 	WorldMapFrame:SetMapID(best)
-	self:Print("Showing " .. #ids .. " mobs" .. (label and (" that drop " .. label) or "") .. ". /fgs clearpreview to hide.")
+	self:Print(L["Showing "] .. #ids .. L[" mobs"] .. (label and (L[" that drop "] .. label) or "") .. L[". /fgs clearpreview to hide."])
 end
 
 function ns:ClearPreview()

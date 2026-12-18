@@ -145,7 +145,7 @@ ToggleWorldMap = function() WorldMapFrame:Show() end
 UIParent = newObj()
 LOCALE = LOCALE_OVERRIDE
 local ns = {}
-local DATA = {"Spawns.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
+local DATA = {"Spawns.lua","Community.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
 C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then return "9.9.9" end end, LoadAddOn = function(name)
   LOADS = (LOADS or 0) + 1
   for _, f in ipairs(DATA) do
@@ -154,7 +154,7 @@ C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then
   end
   return true
 end }
-local MAIN = {"Core.lua","Gathering.lua","Theme.lua","FGUI.lua","OpenMap.lua","RouteDraw.lua","MapPins.lua","MinimapPins.lua","Route.lua","Timers.lua","TimerPanel.lua","Share.lua","Window.lua","RareLog.lua","MapSearch.lua","MinimapButton.lua","Diag.lua","Welcome.lua","Slash.lua"}
+local MAIN = TOC
 for _, f in ipairs(MAIN) do
   local p = "FantasyGlassSpotter/"..f
   local fn, err = load(FILES[p], "@"..f); assert(fn, err); fn("FantasyGlassSpotter", ns)

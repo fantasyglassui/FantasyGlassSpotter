@@ -124,7 +124,7 @@ ToggleWorldMap = function() WorldMapFrame:Show() end
 UIParent = newObj()
 LOCALE = LOCALE_OVERRIDE
 local ns = {}
-local DATA = {"Spawns.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
+local DATA = {"Spawns.lua","Community.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
 C_AddOns = { LoadAddOn = function(name)
   LOADS = (LOADS or 0) + 1
   for _, f in ipairs(DATA) do
@@ -133,7 +133,7 @@ C_AddOns = { LoadAddOn = function(name)
   end
   return true
 end }
-local MAIN = {"Core.lua","Gathering.lua","Theme.lua","FGUI.lua","OpenMap.lua","RouteDraw.lua","MapPins.lua","MinimapPins.lua","Route.lua","Timers.lua","TimerPanel.lua","Share.lua","Window.lua","RareLog.lua","MapSearch.lua","MinimapButton.lua","Diag.lua","Welcome.lua","Slash.lua"}
+local MAIN = TOC
 for _, f in ipairs(MAIN) do
   local p = "FantasyGlassSpotter/"..f
   local fn, err = load(FILES[p], "@"..f); assert(fn, err); fn("FantasyGlassSpotter", ns)
@@ -150,4 +150,18 @@ local function hexGUID(npc, spawnT) return string.format("Creature-0-1-0-1-%d-00
 check(ns:ResolveMob("tyrannoteufel") == 6500, "German name search finds Tyrant Devilsaur")
 check(ns:MobInfo(6500).name == "Tyrannoteufelssaurier", "mob shows its German name")
 check(ns:ResolveMob("tyrant devilsaur") == 6500, "English name still works on a German client")
+
+-- the interface in German
+local L = ns.L
+check(ns.language == "deDE" and L["Settings"] == "Einstellungen", "interface texts are German")
+check(L["A text nobody translated"] == "A text nobody translated", "untranslated texts fall back to English")
+check(BINDING_NAME_FANTASYGLASSSPOTTER_TRACKTARGET == "Mein Ziel verfolgen", "key binding names are German")
+ns:ToggleWindow("settings")
+local seen = {}
+for _, f in ipairs(frames) do if f._st and f._st.text then seen[f._st.text] = true end end
+check(seen["Einstellungen"] and seen["Verfolgt"] and seen["Diese Zone"], "window shows German tabs and title")
+check(string.format(L["You've seen it here %d time%s"], 3, "s") == "Hier 3-mal gesehen", "German drops the English plural: " .. string.format(L["You've seen it here %d time%s"], 3, "s"))
+check(string.format(L["Imported %d mob%s, %d new spawn point%s%s."], 2, "s", 5, "s", "") == "2 Mobs importiert, neue Spawnpunkte: 5.", "German import message")
+local okP, eP = pcall(ns.RunDiagnostics, ns)
+check(okP, "diagnostics run on a German client " .. tostring(eP or ""))
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

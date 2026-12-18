@@ -9,6 +9,7 @@
 ## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
 
 Spawns.lua
+Community.lua
 Routes.lua
 Loot.lua
 Nodes.lua

@@ -1,0 +1,95 @@
+-- Fantasy Glass Spotter: "What's new" after an update
+
+local ADDON, ns = ...
+local L = ns.L
+
+-- newest first; each version lists { title, text, icon }
+ns.CHANGES = {
+	{
+		version = "1.1.0",
+		{ L["A new look"], L["Glass panels in the style of Fantasy Glass UI. With Fantasy Glass UI installed, Spotter follows your theme and fonts and joins its Tools tab, info bar and notices."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
+		{ L["Key bindings"], L["Open the window, track or watch your target, set a waypoint, step through a farming route and more. Options > Key Bindings > AddOns."], "Interface\\Icons\\INV_Misc_Key_03" },
+		{ L["German interface"], L["Fantasy Glass Spotter now speaks German on German clients. More languages can follow."], "Interface\\Icons\\INV_Misc_Book_09" },
+		{ L["Contribute data"], L["Your recordings can fill the database's gaps for everyone: Settings > Contribute data. Nothing is sent unless you paste the code yourself."], "Interface\\Icons\\INV_Misc_Note_01" },
+		{ L["Report a problem"], L["A copyable report and a link to the bug form, in Settings or with /fgs report."], "Interface\\Icons\\INV_Misc_QuestionMark" },
+		{ L["Fixed"], L["The \"blocked from an action\" popup some players saw is gone."], "Interface\\Icons\\Ability_Repair" },
+	},
+}
+
+local win
+
+local function seen()
+	ns.db.seenVersion = ns.version
+end
+
+local function build(entry)
+	local T = ns.Theme
+	local h = 120 + #entry * 64
+	win = T.Window("FantasyGlassSpotterWhatsNew", 520, h, L["What's new"])
+	win:SetFrameStrata("DIALOG")
+
+	local intro = T.Text(win, 12, "dim")
+	intro:SetPoint("TOPLEFT", 16, -48)
+	intro:SetText(string.format(L["Fantasy Glass Spotter %s"], entry.version))
+
+	local y = -70
+	for _, item in ipairs(entry) do
+		local c = CreateFrame("Frame", nil, win)
+		c:SetPoint("TOPLEFT", 14, y)
+		c:SetPoint("RIGHT", win, "RIGHT", -14, 0)
+		c:SetHeight(58)
+		T.Glass(c, "panel")
+		local icon = c:CreateTexture(nil, "ARTWORK")
+		icon:SetSize(30, 30)
+		icon:SetPoint("LEFT", 12, 0)
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		icon:SetTexture(item[3])
+		local title = T.Text(c, 14, "title")
+		title:SetPoint("TOPLEFT", 54, -8)
+		title:SetText(item[1])
+		local text = T.Text(c, 11)
+		text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+		text:SetPoint("RIGHT", c, "RIGHT", -12, 0)
+		text:SetJustifyH("LEFT")
+		text:SetText(item[2])
+		y = y - 64
+	end
+
+	local hint = T.Text(win, 11, "muted")
+	hint:SetPoint("BOTTOMLEFT", 16, 20)
+	hint:SetText(L["/fgs news shows this again."])
+	local ok = T.Button(win, L["Got it"], 100, 26, "primary")
+	ok:SetPoint("BOTTOMRIGHT", -14, 12)
+	ok:SetScript("OnClick", function() win:Hide() end)
+	win:HookScript("OnHide", seen)
+	win:Hide()
+end
+
+function ns:ShowWhatsNew()
+	local entry = ns.CHANGES[1]
+	if not entry then return end
+	if not win then build(entry) end
+	win:Show()
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_LOGIN")
+f:SetScript("OnEvent", function()
+	local db = ns.db
+	if not db then return end
+	local current = ns.CHANGES[1] and ns.CHANGES[1].version
+	-- someone who used an earlier version (they have data) gets "What's new" instead of the welcome
+	local upgrader = not db.welcomed and not ns.justMigrated and (next(db.mobs) ~= nil or next(db.tracked) ~= nil)
+	if upgrader then db.welcomed = true end
+	if not db.welcomed then
+		db.seenVersion = ns.version -- a new player sees the welcome, not a list of changes
+		return
+	end
+	if current and db.seenVersion ~= ns.version and ns.version == current then
+		C_Timer.After(4, function()
+			if not InCombatLockdown() then ns:ShowWhatsNew() end
+		end)
+	elseif db.seenVersion ~= ns.version then
+		seen() -- no notes for this version: nothing to show
+	end
+end)

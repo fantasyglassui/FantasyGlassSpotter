@@ -1,38 +1,41 @@
 -- Fantasy Glass Spotter: slash commands
 
 local ADDON, ns = ...
+local L = ns.L
 
 ---------------------------------------------------------------------------
 -- Slash commands
 ---------------------------------------------------------------------------
 local HELP = {
-	"/fgs  - open the window (or click the minimap button)",
-	"/fgs <mob name>  - open the window on that mob",
-	"/fgs settings | zone  - open a specific tab",
-	"/fgs item <name>  - which mobs drop an item",
-	"/fgs share  - export / import sightings with friends",
-	"/fgs rares  - the rare log",
-	"/fgs timers  - show / hide the rare timer panel",
-	"/fgs route <mob name>  - farming route through its spawns (stop / next / prev)",
-	"/fgs gather herbs | ore | chests | none | <node name>  - show nodes on your maps",
-	"/fgs watch <name>  - add / remove a rare on your watchlist",
-	"/fgs rarealerts all | watchlist | off  - which rares alert you",
-	"/fgs cooldown <minutes>  - wait before the same rare alerts again",
-	"/fgs report  - report a problem (copyable report and the bug form link)",
-	"/fgs diag  - print diagnostics in chat",
-	"/fgs welcome  - show the welcome panel again",
-	"/fgs track [name]  - track a mob (no name = your target)",
-	"/fgs untrack <name>",
-	"/fgs list  - list tracked mobs",
-	"/fgs show <name>  - show a mob on the map WITHOUT tracking it",
-	"/fgs clearpreview  - hide that preview",
-	"/fgs where <name>  - print spawn locations",
-	"/fgs way <name>  - waypoint to nearest spawn (TomTom if installed)",
-	"/fgs record  - turn recording on/off (off = read-only viewer)",
-	"/fgs database  - turn the bundled spawn database on/off",
-	"/fgs showall | minimap | worldmap | mapsearch | alert | sound  - toggle options",
-	"/fgs forget <name>  - delete YOUR recorded data for a mob",
-	"/fgs reset confirm  - delete ALL your recorded data",
+	L["/fgs  - open the window (or click the minimap button)"],
+	L["/fgs <mob name>  - open the window on that mob"],
+	L["/fgs settings | zone  - open a specific tab"],
+	L["/fgs item <name>  - which mobs drop an item"],
+	L["/fgs share  - export / import sightings with friends"],
+	L["/fgs rares  - the rare log"],
+	L["/fgs timers  - show / hide the rare timer panel"],
+	L["/fgs route <mob name>  - farming route through its spawns (stop / next / prev)"],
+	L["/fgs gather herbs | ore | chests | none | <node name>  - show nodes on your maps"],
+	L["/fgs watch <name>  - add / remove a rare on your watchlist"],
+	L["/fgs rarealerts all | watchlist | off  - which rares alert you"],
+	L["/fgs cooldown <minutes>  - wait before the same rare alerts again"],
+	L["/fgs report  - report a problem (copyable report and the bug form link)"],
+	L["/fgs diag  - print diagnostics in chat"],
+	L["/fgs welcome  - show the welcome panel again"],
+	L["/fgs news  - what's new in this version"],
+	L["/fgs contribute  - help fill the database's gaps with your recordings"],
+	L["/fgs track [name]  - track a mob (no name = your target)"],
+	L["/fgs untrack <name>"],
+	L["/fgs list  - list tracked mobs"],
+	L["/fgs show <name>  - show a mob on the map WITHOUT tracking it"],
+	L["/fgs clearpreview  - hide that preview"],
+	L["/fgs where <name>  - print spawn locations"],
+	L["/fgs way <name>  - waypoint to nearest spawn (TomTom if installed)"],
+	L["/fgs record  - turn recording on/off (off = read-only viewer)"],
+	L["/fgs database  - turn the bundled spawn database on/off"],
+	L["/fgs showall | minimap | worldmap | mapsearch | alert | sound  - toggle options"],
+	L["/fgs forget <name>  - delete YOUR recorded data for a mob"],
+	L["/fgs reset confirm  - delete ALL your recorded data"],
 }
 
 local TOGGLES = {
@@ -44,7 +47,7 @@ local TOGGLES = {
 local function toggleSetting(key)
 	ns.db.settings[key] = not ns.db.settings[key]
 	local label = key == "bundled" and "database" or key
-	ns:Print(label .. " " .. (ns.db.settings[key] and "on" or "off"))
+	ns:Print(label .. " " .. (ns.db.settings[key] and L["on"] or L["off"]))
 	ns:Notify()
 end
 
@@ -58,30 +61,30 @@ local function handler(msg)
 	elseif cmd == "track" then
 		if rest == "" then return ns:TrackTarget() end
 		local id = ns:ResolveMob(rest)
-		if id then ns:Track(id) else ns:Print("No mob matches '" .. rest .. "'.") end
+		if id then ns:Track(id) else ns:Print(L["No mob matches '"] .. rest .. "'.") end
 	elseif cmd == "untrack" then
 		local id = rest == "" and ns.NpcIDFromGUID(UnitGUID("target")) or ns:ResolveMob(rest)
-		if id then ns:Untrack(id) else ns:Print("Not found.") end
+		if id then ns:Untrack(id) else ns:Print(L["Not found."]) end
 	elseif cmd == "list" then
 		local any = false
 		for npcID, icon in pairs(ns.db.tracked) do
 			any = true
 			local info = ns:MobInfo(npcID)
 			local points, _, _, mine, fromDB = ns:MobStats(npcID)
-			ns:Print(string.format("|T%s%d:0|t %s - %d spawn points (%d yours, %d database)",
+			ns:Print(string.format(L["|T%s%d:0|t %s - %d spawn points (%d yours, %d database)"],
 				ns.ICON_PATH, icon, info and info.name or npcID, points, mine, fromDB))
 		end
-		if not any then ns:Print("Not tracking anything. Use /fgs track <name>.") end
+		if not any then ns:Print(L["Not tracking anything. Use /fgs track <name>."]) end
 	elseif cmd == "show" or cmd == "preview" then
 		local id = rest == "" and ns.NpcIDFromGUID(UnitGUID("target")) or ns:ResolveMob(rest)
 		ns:Preview(id)
 	elseif cmd == "clearpreview" or cmd == "hide" then
 		ns:ClearPreview()
-		ns:Print("Preview cleared.")
+		ns:Print(L["Preview cleared."])
 	elseif cmd == "where" then
 		local id = ns:ResolveMob(rest)
 		local info = id and ns:MobInfo(id)
-		if not info then return ns:Print("Not found.") end
+		if not info then return ns:Print(L["Not found."]) end
 		ns:Print(info.name .. ns.LevelText(info) .. ":")
 		local any = false
 		for mapID in pairs(ns:MapsFor(id)) do
@@ -94,35 +97,35 @@ local function handler(msg)
 				parts[#parts + 1] = string.format("%.1f,%.1f%s", p.x * 100, p.y * 100, p.n and ("(x" .. p.n .. ")") or "")
 			end
 			ns:Print(string.format("  %s: %s%s", ns.GetMapName(mapID), table.concat(parts, "  "),
-				#pts > 6 and ("  +" .. (#pts - 6) .. " more") or ""))
+				#pts > 6 and ("  +" .. (#pts - 6) .. L[" more"]) or ""))
 		end
-		if not any then ns:Print("  no spawn points known") end
+		if not any then ns:Print(L["  no spawn points known"]) end
 	elseif cmd == "way" then
 		local id = ns:ResolveMob(rest)
-		if id then ns:SetWaypoint(id) else ns:Print("Not found.") end
+		if id then ns:SetWaypoint(id) else ns:Print(L["Not found."]) end
 	elseif cmd == "forget" then
 		local id = ns:ResolveMob(rest)
-		if not id or not ns.db.mobs[id] then return ns:Print("You have no recorded data for that mob.") end
+		if not id or not ns.db.mobs[id] then return ns:Print(L["You have no recorded data for that mob."]) end
 		local name = ns.db.mobs[id].name or id
 		ns.db.mobs[id] = nil
-		ns:Print("Forgot your recordings of " .. name)
+		ns:Print(L["Forgot your recordings of "] .. name)
 		ns:Notify()
 	elseif cmd == "reset" then
 		if rest == "confirm" then
 			wipe(ns.db.mobs); wipe(ns.db.tracked); wipe(ns.db.kills); wipe(ns.db.respawn)
-			ns:Print("All recorded data deleted. (The bundled database is unaffected.)")
+			ns:Print(L["All recorded data deleted. (The bundled database is unaffected.)"])
 			ns:Notify()
 		else
-			ns:Print("Type /fgs reset confirm to delete ALL your recorded spawn data.")
+			ns:Print(L["Type /fgs reset confirm to delete ALL your recorded spawn data."])
 		end
 	elseif TOGGLES[cmd] then
 		toggleSetting(TOGGLES[cmd])
 	elseif cmd == "item" or cmd == "loot" or cmd == "drops" then
 		local ids = ns:FindItems(rest, 1)
-		if ids[1] then ns:ShowItem(ids[1]) else ns:Print("No item with known droppers matches '" .. rest .. "'.") end
+		if ids[1] then ns:ShowItem(ids[1]) else ns:Print(L["No item with known droppers matches '"] .. rest .. "'.") end
 	elseif cmd == "timers" or cmd == "timer" then
 		ns.db.settings.timerPanel = not ns.db.settings.timerPanel
-		ns:Print("Rare timer panel " .. (ns.db.settings.timerPanel and "on (it shows when you track or watch something)" or "off"))
+		ns:Print(L["Rare timer panel "] .. (ns.db.settings.timerPanel and L["on (it shows when you track or watch something)"] or L["off"]))
 		ns:UpdateTimerPanel()
 	elseif cmd == "route" or cmd == "farm" then
 		local r = rest:lower()
@@ -131,7 +134,7 @@ local function handler(msg)
 		elseif r == "prev" or r == "back" then ns:RouteStep(-1)
 		elseif rest == "" then
 			local id = ns.NpcIDFromGUID(UnitGUID("target"))
-			if id then ns:RouteForMob(id) else ns:Print("Use /fgs route <mob name>, or target a mob.") end
+			if id then ns:RouteForMob(id) else ns:Print(L["Use /fgs route <mob name>, or target a mob."]) end
 		else
 			local node = ns.nodes and ns:NodeData(rest) and rest
 			if not node and ns.nodes then
@@ -140,7 +143,7 @@ local function handler(msg)
 			if node then ns:RouteForNode(node)
 			else
 				local id = ns:ResolveMob(rest)
-				if id then ns:RouteForMob(id) else ns:Print("No mob or node matches '" .. rest .. "'.") end
+				if id then ns:RouteForMob(id) else ns:Print(L["No mob or node matches '"] .. rest .. "'.") end
 			end
 		end
 	elseif cmd == "gather" or cmd == "nodes" then
@@ -148,13 +151,13 @@ local function handler(msg)
 		local kinds = { herbs = "herb", herb = "herb", ore = "ore", mining = "ore", chests = "chest", chest = "chest", none = "none", off = "none" }
 		if kinds[r] then
 			ns:ShowNodeKind(kinds[r])
-			ns:Print(r == "none" and "Gathering nodes hidden." or ("Showing " .. r .. " on your maps."))
+			ns:Print(r == "none" and L["Gathering nodes hidden."] or (L["Showing "] .. r .. L[" on your maps."]))
 		else
 			local found
 			for _, name in ipairs(ns:NodeTypes()) do if name:lower():find(r, 1, true) then found = name; break end end
 			if found then
 				ns:SetNodeShown(found, not ns:NodeShown(found))
-				ns:Print(found .. (ns:NodeShown(found) and " shown" or " hidden") .. " on your maps.")
+				ns:Print(found .. (ns:NodeShown(found) and L[" shown"] or L[" hidden"]) .. L[" on your maps."])
 			else
 				ns:ToggleWindow("gathering")
 			end
@@ -163,23 +166,23 @@ local function handler(msg)
 		ns:ToggleRareLog()
 	elseif cmd == "watch" then
 		local id = rest == "" and ns.NpcIDFromGUID(UnitGUID("target")) or ns:ResolveMob(rest)
-		if id then ns:ToggleWatch(id) else ns:Print("Not found.") end
+		if id then ns:ToggleWatch(id) else ns:Print(L["Not found."]) end
 	elseif cmd == "rarealerts" or cmd == "raremode" then
 		local m = rest:lower()
 		if m == "all" or m == "watchlist" or m == "off" then
 			ns.db.settings.rareAlerts = m
-			ns:Print("Rare alerts: " .. m)
+			ns:Print(L["Rare alerts: "] .. m)
 			ns:Notify()
 		else
-			ns:Print("Rare alerts are '" .. (ns.db.settings.rareAlerts or "all") .. "'. Use: /fgs rarealerts all | watchlist | off")
+			ns:Print(L["Rare alerts are '"] .. (ns.db.settings.rareAlerts or "all") .. L["'. Use: /fgs rarealerts all | watchlist | off"])
 		end
 	elseif cmd == "cooldown" then
 		local n = tonumber(rest)
 		if n and n >= 0 and n <= 240 then
 			ns.db.settings.rareCooldown = math.floor(n)
-			ns:Print("The same rare won't alert again for " .. math.floor(n) .. " minutes.")
+			ns:Print(L["The same rare won't alert again for "] .. math.floor(n) .. L[" minutes."])
 		else
-			ns:Print("Use: /fgs cooldown <minutes>, e.g. /fgs cooldown 15")
+			ns:Print(L["Use: /fgs cooldown <minutes>, e.g. /fgs cooldown 15"])
 		end
 	elseif cmd == "share" or cmd == "export" or cmd == "import" then
 		ns:ToggleShare()
@@ -187,6 +190,10 @@ local function handler(msg)
 		ns:ToggleReport()
 	elseif cmd == "welcome" or cmd == "tour" then
 		ns:ShowWelcome()
+	elseif cmd == "news" or cmd == "whatsnew" or cmd == "changes" then
+		ns:ShowWhatsNew()
+	elseif cmd == "contribute" or cmd == "contrib" then
+		ns:ToggleContribute()
 	elseif cmd == "diag" or cmd == "diagnostics" then
 		ns:RunDiagnostics()
 	elseif cmd == "settings" or cmd == "options" or cmd == "config" then
@@ -195,7 +202,7 @@ local function handler(msg)
 		ns:ToggleWindow("nearby")
 	elseif cmd == "debug" then
 		ns.debug = not ns.debug
-		ns:Print("debug " .. (ns.debug and "on" or "off"))
+		ns:Print(L["debug "] .. (ns.debug and L["on"] or L["off"]))
 	elseif cmd == "help" or cmd == "?" then
 		for _, line in ipairs(HELP) do ns:Print(line) end
 	else
@@ -214,10 +221,30 @@ function FantasyGlassSpotter_OnAddonCompartmentClick()
 end
 
 -- Key bindings (Options > Keybindings > AddOns > Fantasy Glass Spotter)
-BINDING_HEADER_FANTASYGLASSSPOTTER = "Fantasy Glass Spotter"
-BINDING_NAME_FANTASYGLASSSPOTTER_TOGGLE = "Open / close Fantasy Glass Spotter"
-BINDING_NAME_FANTASYGLASSSPOTTER_TRACKTARGET = "Track my target"
-BINDING_NAME_FANTASYGLASSSPOTTER_MAPSEARCH = "Search mobs on the world map"
+BINDING_HEADER_FANTASYGLASSSPOTTER = L["Fantasy Glass Spotter"]
+BINDING_NAME_FANTASYGLASSSPOTTER_TOGGLE = L["Open / close Fantasy Glass Spotter"]
+BINDING_NAME_FANTASYGLASSSPOTTER_TRACKTARGET = L["Track my target"]
+BINDING_NAME_FANTASYGLASSSPOTTER_WATCHTARGET = L["Watch my target (rares)"]
+BINDING_NAME_FANTASYGLASSSPOTTER_WAYPOINT = L["Waypoint to the nearest tracked spawn"]
+BINDING_NAME_FANTASYGLASSSPOTTER_MAPSEARCH = L["Search mobs on the world map"]
+BINDING_NAME_FANTASYGLASSSPOTTER_RARELOG = L["Open / close the rare log"]
+BINDING_NAME_FANTASYGLASSSPOTTER_TIMERS = L["Show / hide the rare timer panel"]
+BINDING_NAME_FANTASYGLASSSPOTTER_ROUTENEXT = L["Farming route: next stop"]
+BINDING_NAME_FANTASYGLASSSPOTTER_ROUTEPREV = L["Farming route: previous stop"]
+BINDING_NAME_FANTASYGLASSSPOTTER_ROUTESTOP = L["Farming route: stop"]
+BINDING_NAME_FANTASYGLASSSPOTTER_RECORD = L["Turn recording on / off"]
+
 function FantasyGlassSpotter_Toggle() ns:ToggleWindow() end
 function FantasyGlassSpotter_TrackTarget() ns:TrackTarget() end
+function FantasyGlassSpotter_WatchTarget()
+	local id = ns.NpcIDFromGUID(UnitGUID("target"))
+	if id then ns:ToggleWatch(id) else ns:Print(L["Target an NPC first."]) end
+end
+function FantasyGlassSpotter_Waypoint() ns:WaypointNearestTracked() end
 function FantasyGlassSpotter_MapSearch() if ns.FocusMapSearch then ns:FocusMapSearch() end end
+function FantasyGlassSpotter_RareLog() ns:ToggleRareLog() end
+function FantasyGlassSpotter_Timers() handler("timers") end
+function FantasyGlassSpotter_RouteNext() if ns.route then ns:RouteStep(1) else ns:Print(L["No farming route is running."]) end end
+function FantasyGlassSpotter_RoutePrev() if ns.route then ns:RouteStep(-1) else ns:Print(L["No farming route is running."]) end end
+function FantasyGlassSpotter_RouteStop() if ns.route then ns:StopRoute() end end
+function FantasyGlassSpotter_Record() toggleSetting("record") end

@@ -1,0 +1,22 @@
+name: Spawn data
+description: Share what your recordings add to the spawn database (made in game with Contribute data)
+title: "Spawn data"
+labels: [spawn-data]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! In game, open Fantasy Glass Spotter's **Settings**, click **Contribute data**, then **Make my code**, and paste the code below.
+        The code holds only mob names, levels and map positions. Spots seen by several players are added to the next release.
+  - type: textarea
+    id: code
+    attributes:
+      label: Your code (starts with FGSC1)
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: note
+    attributes:
+      label: Anything we should know? (optional)
+      placeholder: e.g. "Uhk'loc now also spawns at the north ridge"

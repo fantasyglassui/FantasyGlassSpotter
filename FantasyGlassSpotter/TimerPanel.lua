@@ -3,6 +3,7 @@
 -- marker is up) with live status: up now, seen recently, back in ~Xm, ...
 
 local ADDON, ns = ...
+local L = ns.L
 local panel
 local rows = {}
 local ROW_H = 20
@@ -34,23 +35,23 @@ end
 local function status(id)
 	local now = ns.Now()
 	local e = liveEntry(id)
-	if e then return 0, hex("good") .. "Up now|r", 0 end
+	if e then return 0, hex("good") .. L["Up now|r"], 0 end
 	local k = ns.LastKill and ns:LastKill(id)
 	local est = ns.RespawnEstimate and ns:RespawnEstimate(id)
 	if k and now - k.t < 6 * 3600 then
 		local since = now - k.t
 		if est then
 			local left = est - since
-			if left > 0 then return 1, hex("accent") .. "Back in ~" .. ns.FormatDuration(left) .. "|r", left end
-			return 2, hex("live") .. "Should be up|r " .. hex("faint") .. "(killed " .. ns.FormatDuration(since) .. " ago)|r", since
+			if left > 0 then return 1, hex("accent") .. L["Back in ~"] .. ns.FormatDuration(left) .. "|r", left end
+			return 2, hex("live") .. L["Should be up|r "] .. hex("faint") .. L["(killed "] .. ns.FormatDuration(since) .. L[" ago)|r"], since
 		end
-		return 3, hex("bad") .. "Killed " .. ns.FormatDuration(since) .. " ago|r", since
+		return 3, hex("bad") .. L["Killed "] .. ns.FormatDuration(since) .. L[" ago|r"], since
 	end
 	local seen = lastSeen(id)
 	if seen and now - seen < SEEN_RECENT then
-		return 4, hex("live") .. "Seen " .. ns.FormatDuration(now - seen) .. " ago|r", now - seen
+		return 4, hex("live") .. L["Seen "] .. ns.FormatDuration(now - seen) .. L[" ago|r"], now - seen
 	end
-	return 5, hex("faint") .. (seen and ("Seen " .. ns.FormatDuration(now - seen) .. " ago") or "No sightings yet") .. "|r", math.huge
+	return 5, hex("faint") .. (seen and (L["Seen "] .. ns.FormatDuration(now - seen) .. L[" ago"]) or L["No sightings yet"]) .. "|r", math.huge
 end
 
 local function entries()
@@ -63,7 +64,7 @@ local function entries()
 	for _, id in ipairs(ids) do
 		local rank, text, secs = status(id)
 		local info = ns:MobInfo(id)
-		list[#list + 1] = { id = id, rank = rank, text = text, secs = secs, name = info and info.name or ("NPC " .. id) }
+		list[#list + 1] = { id = id, rank = rank, text = text, secs = secs, name = info and info.name or (L["NPC "] .. id) }
 	end
 	table.sort(list, function(a, b)
 		if a.rank ~= b.rank then return a.rank < b.rank end
@@ -107,7 +108,7 @@ local function makeRow(i)
 		GameTooltip:AddLine(self.nameText or "")
 		local summary = ns.TimerSummary and ns:TimerSummary(self.id)
 		if summary then GameTooltip:AddLine(summary, 0.8, 0.8, 0.8, true) end
-		GameTooltip:AddLine("Click: details  -  Right-click: waypoint", 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Click: details  -  Right-click: waypoint"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -140,7 +141,7 @@ local function build()
 	T.Glass(panel, "window")
 	local title = T.Text(panel, 14, "title")
 	title:SetPoint("TOPLEFT", 10, -7)
-	title:SetText("Rare timers")
+	title:SetText(L["Rare timers"])
 	panel.more = T.Text(panel, 10, "muted")
 	panel.more:SetPoint("BOTTOMRIGHT", -10, 6)
 
@@ -152,7 +153,7 @@ local function build()
 	cx:SetText("x")
 	close:SetScript("OnClick", function()
 		ns.db.settings.timerPanel = false
-		ns:Print("Rare timer panel hidden. Turn it back on in Settings or with /fgs timers.")
+		ns:Print(L["Rare timer panel hidden. Turn it back on in Settings or with /fgs timers."])
 		ns:UpdateTimerPanel()
 	end)
 	local lock = CreateFrame("Button", nil, panel)
@@ -165,7 +166,7 @@ local function build()
 		ns:UpdateTimerPanel()
 	end)
 	panel.lock = lock
-	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(panel, "fgspotter:timers", "Spotter: rare timers") end
+	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(panel, "fgspotter:timers", L["Spotter: rare timers"]) end
 	panel:Hide()
 end
 
@@ -191,9 +192,9 @@ function ns:UpdateTimerPanel()
 		row:Show()
 	end
 	for i = n + 1, #rows do rows[i]:Hide() end
-	panel.more:SetText(#list > n and ("+" .. (#list - n) .. " more") or "")
+	panel.more:SetText(#list > n and ("+" .. (#list - n) .. L[" more"]) or "")
 	panel:SetHeight(32 + n * ROW_H + (#list > n and 12 or 4))
-	panel.lock.text:SetText(self.db.settings.timerLocked and "locked" or "lock")
+	panel.lock.text:SetText(self.db.settings.timerLocked and L["locked"] or L["lock"])
 	panel:Show()
 end
 

@@ -4,6 +4,7 @@
 --    each other sightings and kills of tracked mobs and rares, with alerts.
 
 local ADDON, ns = ...
+local L = ns.L
 local Share = {}
 ns.Share = Share
 
@@ -15,7 +16,8 @@ local OLD_PREFIX = "SPSC1;" -- codes made before the rename still import
 -- Export / import codes
 ---------------------------------------------------------------------------
 local function safeName(s)
-	return (tostring(s or ""):gsub("[=~:;|,%.\r\n]", " "))
+	-- spaces become "_": importing removes whitespace (codes get line breaks when pasted around)
+	return (tostring(s or ""):gsub("[=~:;|,%.\r\n_]", " "):gsub("%s", "_"))
 end
 
 -- which: "tracked" or "all"
@@ -51,7 +53,7 @@ end
 function Share.Import(code)
 	code = (code or ""):gsub("%s+", "")
 	if code:sub(1, #OLD_PREFIX) == OLD_PREFIX then code = CODE_PREFIX .. code:sub(#OLD_PREFIX + 1) end
-	if code:sub(1, #CODE_PREFIX) ~= CODE_PREFIX then return nil, "That isn't a Fantasy Glass Spotter code (it should start with FGS1;)." end
+	if code:sub(1, #CODE_PREFIX) ~= CODE_PREFIX then return nil, L["That isn't a Fantasy Glass Spotter code (it should start with FGS1;)."] end
 	local mobs, newPts, bad = 0, 0, 0
 	ns:Batch(function()
 		for block in code:sub(#CODE_PREFIX + 1):gmatch("[^;]+") do
@@ -71,6 +73,7 @@ function Share.Import(code)
 				id = tonumber(id)
 				if id then
 					mobs = mobs + 1
+					name = name:gsub("_", " ")
 					if name == "" then name = nil end
 					for mapPart in rest:gmatch("[^~]+") do
 						local mapID, pts = mapPart:match("^(%d+):(.+)$")
@@ -79,7 +82,7 @@ function Share.Import(code)
 							for px, py, n in pts:gmatch("(%d+)%.(%d+)%.(%d+)") do
 								px, py, n = tonumber(px), tonumber(py), tonumber(n)
 								if px and px <= 1000 and py <= 1000 and n and n > 0 then
-									if ns:AddSighting(id, mapID, px / 1000, py / 1000, { name = name, weight = math.min(n, 50) }) then
+									if ns:AddSighting(id, mapID, px / 1000, py / 1000, { name = name, weight = math.min(n, 50), fromOthers = true }) then
 										newPts = newPts + 1
 									end
 								else
@@ -94,7 +97,7 @@ function Share.Import(code)
 			end
 		end
 	end)
-	if mobs == 0 then return nil, "The code didn't contain any sightings." end
+	if mobs == 0 then return nil, L["The code didn't contain any sightings."] end
 	return mobs, newPts, bad
 end
 
@@ -105,15 +108,15 @@ local win, eb, status
 
 local function buildWindow()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterShareFrame", 540, 420, "Share sightings")
+	win = T.Window("FantasyGlassSpotterShareFrame", 540, 420, L["Share sightings"])
 	win:SetFrameStrata("DIALOG")
 
 	local help = T.Text(win, 12)
 	help:SetPoint("TOPLEFT", 16, -46)
 	help:SetPoint("RIGHT", -16, 0)
 	help:SetJustifyH("LEFT")
-	help:SetText("Export makes a code with your sightings: press Ctrl+C to copy it and send it to a friend."
-		.. " To import, paste a friend's code below (Ctrl+V) and press Import. Their points merge with yours.")
+	help:SetText(L["Export makes a code with your sightings: press Ctrl+C to copy it and send it to a friend."]
+		.. L[" To import, paste a friend's code below (Ctrl+V) and press Import. Their points merge with yours."])
 
 	local box = CreateFrame("Frame", nil, win)
 	box:SetPoint("TOPLEFT", 14, -92)
@@ -153,33 +156,33 @@ local function buildWindow()
 		local code, n = Share.Export(which)
 		if n == 0 then
 			eb:SetText("")
-			status:SetText(which == "tracked" and "None of your tracked mobs have recorded sightings yet." or "You haven't recorded any sightings yet.")
+			status:SetText(which == "tracked" and L["None of your tracked mobs have recorded sightings yet."] or L["You haven't recorded any sightings yet."])
 			return
 		end
 		eb:SetText(code)
 		eb:SetFocus()
 		eb:HighlightText()
-		status:SetText(string.format("Code for %d mob%s ready (%d characters). Press Ctrl+C to copy.", n, n == 1 and "" or "s", #code))
+		status:SetText(string.format(L["Code for %d mob%s ready (%d characters). Press Ctrl+C to copy."], n, n == 1 and "" or "s", #code))
 	end
-	local b1 = T.Button(win, "Export tracked", 130, 26)
+	local b1 = T.Button(win, L["Export tracked"], 130, 26)
 	b1:SetPoint("BOTTOMLEFT", 14, 14)
 	b1:SetScript("OnClick", function() export("tracked") end)
-	local b2 = T.Button(win, "Export everything", 140, 26)
+	local b2 = T.Button(win, L["Export everything"], 140, 26)
 	b2:SetPoint("LEFT", b1, "RIGHT", 8, 0)
 	b2:SetScript("OnClick", function() export("all") end)
-	local b3 = T.Button(win, "Import", 110, 26, "primary")
+	local b3 = T.Button(win, L["Import"], 110, 26, "primary")
 	b3:SetPoint("BOTTOMRIGHT", -14, 14)
 	b3:SetScript("OnClick", function()
 		local mobs, newPts, bad = Share.Import(eb:GetText())
 		if not mobs then
 			status:SetText(ns.Hex("bad") .. newPts .. "|r")
 		else
-			status:SetText(string.format("Imported %d mob%s, %d new spawn point%s%s.", mobs, mobs == 1 and "" or "s",
-				newPts, newPts == 1 and "" or "s", (bad and bad > 0) and (" (" .. bad .. " unreadable parts skipped)") or ""))
+			status:SetText(string.format(L["Imported %d mob%s, %d new spawn point%s%s."], mobs, mobs == 1 and "" or "s",
+				newPts, newPts == 1 and "" or "s", (bad and bad > 0) and (" (" .. bad .. L[" unreadable parts skipped)"]) or ""))
 			eb:SetText("")
 		end
 	end)
-	local b4 = T.Button(win, "Clear", 70, 26, "ghost")
+	local b4 = T.Button(win, L["Clear"], 70, 26, "ghost")
 	b4:SetPoint("RIGHT", b3, "LEFT", -8, 0)
 	b4:SetScript("OnClick", function() eb:SetText(""); status:SetText("") end)
 	win:Hide()
@@ -269,13 +272,13 @@ local function onMessage(text, channel, sender)
 		local name = (f ~= "" and f) or nil
 		-- only take their name for mobs we have no name for
 		local useName = (not ns:NpcName(npcID)) and name or nil
-		if s.acceptShared then ns:AddSighting(npcID, mapID, x, y, { name = useName }) end
+		if s.acceptShared then ns:AddSighting(npcID, mapID, x, y, { name = useName, fromOthers = true }) end
 		local info = ns:MobInfo(npcID)
-		local mobName = (info and info.name) or name or ("NPC " .. npcID)
+		local mobName = (info and info.name) or name or (L["NPC "] .. npcID)
 		local rare = ns:IsRareClass(class) or (info and ns:IsRareClass(info.class))
 		if ns.db.tracked[npcID] then
 			local key = "shared:" .. npcID .. ":" .. math.floor(GetTime() / 120)
-			ns:Alert(key, npcID, string.format("%s spotted %s in %s (%.1f, %.1f)", who, mobName, ns.GetMapName(mapID), x * 100, y * 100))
+			ns:Alert(key, npcID, string.format(L["%s spotted %s in %s (%.1f, %.1f)"], who, mobName, ns.GetMapName(mapID), x * 100, y * 100))
 		end
 		if rare and s.groupRareAlerts then
 			ns:RareSeen(npcID, mobName, mapID, x, y, nil, "party:" .. who)

@@ -3,6 +3,7 @@
 -- in the same Glass: Smoke look.
 
 local ADDON, ns = ...
+local L = ns.L
 local T = ns.Theme
 
 local function FG() return T.FGUI() end
@@ -39,12 +40,12 @@ end
 local function infoText()
 	if not ns.db then return nil end
 	for _, e in pairs(ns.liveRares or {}) do
-		return T.Hex("live") .. "Rare up:|r " .. e.name
+		return T.Hex("live") .. L["Rare up:|r "] .. e.name
 	end
 	local n = 0
 	for _ in pairs(ns.db.tracked) do n = n + 1 end
 	if n == 0 then return nil end
-	return T.Hex("accent") .. n .. "|r tracked"
+	return T.Hex("accent") .. n .. L["|r tracked"]
 end
 
 local f = CreateFrame("Frame")
@@ -63,16 +64,16 @@ f:SetScript("OnEvent", function()
 		end)
 	end
 	if api.RegisterToolWindow then
-		pcall(api.RegisterToolWindow, "Fantasy Glass Spotter", function() ns:ToggleWindow() end,
+		pcall(api.RegisterToolWindow, L["Fantasy Glass Spotter"], function() ns:ToggleWindow() end,
 			{ id = "fgspotter:window", category = "The world" })
 	end
 	if api.RegisterInfoPiece then
-		pcall(api.RegisterInfoPiece, "fgspotter:rares", "Spotter: rares", infoText)
+		pcall(api.RegisterInfoPiece, "fgspotter:rares", L["Spotter: rares"], infoText)
 	end
 	if api.RegisterGuideTopic then
 		pcall(api.RegisterGuideTopic, {
-			title = "Fantasy Glass Spotter",
-			text = "Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps. Open it with /fgs or its minimap button.",
+			title = L["Fantasy Glass Spotter"],
+			text = L["Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps. Open it with /fgs or its minimap button."],
 			keys = "spawn spawns mob mobs rare rares respawn farm farming route herb herbs ore mining herbalism chest track spotter",
 			command = "/fgs",
 		})

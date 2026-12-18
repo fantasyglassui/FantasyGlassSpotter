@@ -3,6 +3,7 @@
 -- without OpenMap, Fantasy Glass Spotter uses the standard world map.
 
 local ADDON, ns = ...
+local L = ns.L
 local OMx = {}
 ns.OpenMap = OMx
 
@@ -78,29 +79,29 @@ local function register()
 		local icon = ns.LOGO
 		pcall(OM.RegisterMenuToggle, "Fantasy Glass Spotter", {
 			id = "fgspotter_pins",
-			label = "Mob spawns",
+			label = L["Mob spawns"],
 			icon = icon,
-			section = "Fantasy Glass Spotter",
+			section = L["Fantasy Glass Spotter"],
 			get = function() return ns.db.settings.worldmap end,
 			set = function(on) ns.db.settings.worldmap = on and true or false; ns:Notify() end,
 			onRightClick = function() ns:ToggleWindow() end,
-			rightClickTip = "open Fantasy Glass Spotter",
+			rightClickTip = L["open Fantasy Glass Spotter"],
 		})
 		pcall(OM.RegisterMenuToggle, "Fantasy Glass Spotter", {
 			id = "fgspotter_search",
-			label = "Mob search bar",
+			label = L["Mob search bar"],
 			icon = "Interface\\Common\\UI-Searchbox-Icon",
-			section = "Fantasy Glass Spotter",
+			section = L["Fantasy Glass Spotter"],
 			get = function() return ns.db.settings.mapSearch end,
 			set = function(on) ns.db.settings.mapSearch = on and true or false; ns:Notify() end,
 			onRightClick = function() ns:ToggleWindow("search") end,
-			rightClickTip = "open Fantasy Glass Spotter's search",
+			rightClickTip = L["open Fantasy Glass Spotter's search"],
 		})
 		pcall(OM.RegisterMenuToggle, "Fantasy Glass Spotter", {
 			id = "fgspotter_all",
-			label = "All recorded mobs",
+			label = L["All recorded mobs"],
 			icon = ns.ICON_PATH .. 7,
-			section = "Fantasy Glass Spotter",
+			section = L["Fantasy Glass Spotter"],
 			get = function() return ns.db.settings.showAll end,
 			set = function(on) ns.db.settings.showAll = on and true or false; ns:Notify() end,
 		})

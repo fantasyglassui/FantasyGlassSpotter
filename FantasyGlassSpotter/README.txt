@@ -108,6 +108,17 @@ moved will be missing or off; your own sightings fill those gaps.
 Drop lists say which mobs drop an item, not how often (no rates in the source),
 and don't include skinning, mining or herb gathering.
 
+Key bindings
+------------
+Options > Key Bindings > AddOns > Fantasy Glass Spotter: open the window, track or watch
+your target, waypoint to the nearest tracked spawn, rare log, timer panel, farming route
+next / previous / stop, recording on/off.
+
+Contribute data
+---------------
+Settings > Contribute data (or /fgs contribute) makes a code with what your recordings add
+to the database. Paste it into the Spawn data form on GitHub. Nothing is sent automatically.
+
 Fantasy Glass UI
 ----------------
 With Fantasy Glass UI installed, Fantasy Glass Spotter uses your theme's colors and

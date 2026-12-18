@@ -4,6 +4,7 @@
 -- that moves to the next stop when you reach one.
 
 local ADDON, ns = ...
+local L = ns.L
 
 local RUN_SPEED = 7        -- yards per second on foot
 local MOUNT_SPEED = 11.2   -- 60% mount
@@ -130,7 +131,7 @@ function ns:StartRoute(pointsByMap, label, opts)
 	local mapID = opts.mapID or pickMap(pointsByMap, opts.kind)
 	local points = mapID and pointsByMap[mapID]
 	if not points or #points == 0 then
-		self:Print("No spawn points to make a route from.")
+		self:Print(L["No spawn points to make a route from."])
 		return
 	end
 	local dist = yardsFn(mapID)
@@ -146,7 +147,7 @@ function ns:StartRoute(pointsByMap, label, opts)
 	self:RouteWaypoint(true)
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.ShowRouteBar then self:ShowRouteBar() end
-	self:Print(string.format("Farming route for %s in %s: %d stops, %s.", label, self.GetMapName(mapID), #stops, self:RouteTimeText()))
+	self:Print(string.format(L["Farming route for %s in %s: %d stops, %s."], label, self.GetMapName(mapID), #stops, self:RouteTimeText()))
 	self:Notify()
 end
 
@@ -163,7 +164,7 @@ function ns:RouteForMob(npcID, mapID)
 	for m in pairs(self:MapsFor(npcID)) do byMap[m] = self:PointsFor(npcID, m) end
 	local info = self:MobInfo(npcID)
 	local est = self.RespawnEstimate and self:RespawnEstimate(npcID)
-	self:StartRoute(byMap, info and info.name or ("NPC " .. npcID), { mapID = mapID, respawn = est, kind = "mob" })
+	self:StartRoute(byMap, info and info.name or (L["NPC "] .. npcID), { mapID = mapID, respawn = est, kind = "mob" })
 end
 
 function ns:RouteForItem(itemID)
@@ -174,7 +175,7 @@ function ns:RouteForItem(itemID)
 			for _, p in ipairs(self:PointsFor(id, m)) do table.insert(byMap[m], p) end
 		end
 	end
-	self:StartRoute(byMap, (self:ItemName(itemID) or "item") .. " droppers", { kind = "item" })
+	self:StartRoute(byMap, (self:ItemName(itemID) or "item") .. L[" droppers"], { kind = "item" })
 end
 
 function ns:RouteForNode(name, mapID)
@@ -190,7 +191,7 @@ end
 function ns:RouteTimeText()
 	local R = self.route
 	if not R then return "" end
-	local text = string.format("loop %s yd, ~%s on foot, ~%s mounted", math.floor(R.length + 0.5),
+	local text = string.format(L["loop %s yd, ~%s on foot, ~%s mounted"], math.floor(R.length + 0.5),
 		self.FormatDuration(R.length / RUN_SPEED), self.FormatDuration(R.length / MOUNT_SPEED))
 	return text
 end
@@ -201,9 +202,9 @@ function ns:RouteAdvice()
 	if not R or not R.respawn then return nil end
 	local lap = R.length / MOUNT_SPEED
 	if lap >= R.respawn then
-		return "Respawn ~" .. self.FormatDuration(R.respawn) .. ": spawns should be back each lap."
+		return L["Respawn ~"] .. self.FormatDuration(R.respawn) .. L[": spawns should be back each lap."]
 	end
-	return "Respawn ~" .. self.FormatDuration(R.respawn) .. ": a mounted lap is faster, so expect to wait or add another spot."
+	return L["Respawn ~"] .. self.FormatDuration(R.respawn) .. L[": a mounted lap is faster, so expect to wait or add another spot."]
 end
 
 function ns:RouteWaypoint(quiet)
@@ -270,28 +271,28 @@ local function buildBar()
 	bar.advice:SetPoint("RIGHT", -10, 0)
 	bar.advice:SetJustifyH("LEFT")
 	bar.advice:SetWordWrap(false)
-	local stop = T.Button(bar, "Stop", 50, 18, "ghost")
+	local stop = T.Button(bar, L["Stop"], 50, 18, "ghost")
 	stop:SetPoint("BOTTOMRIGHT", -8, 6)
 	stop:SetScript("OnClick", function() ns:StopRoute() end)
-	local nextB = T.Button(bar, "Next >", 56, 18, "primary")
+	local nextB = T.Button(bar, L["Next >"], 56, 18, "primary")
 	nextB:SetPoint("RIGHT", stop, "LEFT", -4, 0)
 	nextB:SetScript("OnClick", function() ns:RouteStep(1) end)
-	local prevB = T.Button(bar, "< Prev", 56, 18)
+	local prevB = T.Button(bar, L["< Prev"], 56, 18)
 	prevB:SetPoint("RIGHT", nextB, "LEFT", -4, 0)
 	prevB:SetScript("OnClick", function() ns:RouteStep(-1) end)
 	bar.stopText = T.Text(bar, 11, "gold")
 	bar.stopText:SetPoint("BOTTOMLEFT", 10, 9)
-	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(bar, "fgspotter:route", "Spotter: farming route") end
+	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(bar, "fgspotter:route", L["Spotter: farming route"]) end
 	bar:Hide()
 end
 
 function ns:UpdateRouteBar()
 	local R = self.route
 	if not bar or not R then return end
-	bar.title:SetText("Farming: " .. R.label)
-	bar.info:SetText(string.format("%s  -  %d stops  -  %s", self.GetMapName(R.mapID), #R.stops, self:RouteTimeText()))
-	bar.advice:SetText(self:RouteAdvice() or (self.db.settings.routeAutoAdvance and "The waypoint moves on when you reach each stop." or "Use Next to move the waypoint."))
-	bar.stopText:SetText(string.format("Stop %d / %d%s", R.idx, #R.stops, R.laps and R.laps > 0 and ("  (lap " .. (R.laps + 1) .. ")") or ""))
+	bar.title:SetText(L["Farming: "] .. R.label)
+	bar.info:SetText(string.format(L["%s  -  %d stops  -  %s"], self.GetMapName(R.mapID), #R.stops, self:RouteTimeText()))
+	bar.advice:SetText(self:RouteAdvice() or (self.db.settings.routeAutoAdvance and L["The waypoint moves on when you reach each stop."] or L["Use Next to move the waypoint."]))
+	bar.stopText:SetText(string.format(L["Stop %d / %d%s"], R.idx, #R.stops, R.laps and R.laps > 0 and (L["  (lap "] .. (R.laps + 1) .. ")") or ""))
 end
 
 function ns:ShowRouteBar()

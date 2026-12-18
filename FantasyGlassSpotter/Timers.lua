@@ -1,6 +1,7 @@
 -- Fantasy Glass Spotter: kills, respawn timers, spawn age, and rare detection (vignettes)
 
 local ADDON, ns = ...
+local L = ns.L
 local clean = ns.clean
 local KILL_RADIUS = 80   -- yards: a kill this close to a spawn point counts for it
 local band = bit and bit.band
@@ -40,7 +41,7 @@ end
 
 function ns:AlertSuffix(guid)
 	local _, age = ns.SpawnTimeFromGUID(guid)
-	return age and (" (spawned " .. ns.FormatDuration(age) .. " ago)") or ""
+	return age and (L[" (spawned "] .. ns.FormatDuration(age) .. L[" ago)"]) or ""
 end
 
 local function dist(mapID, x1, y1, x2, y2)
@@ -92,7 +93,12 @@ end
 -- median measured respawn time, and how many measurements
 function ns:RespawnEstimate(npcID)
 	local samples = self.db.respawn[npcID]
-	if not samples or #samples == 0 then return nil, 0 end
+	if not samples or #samples == 0 then
+		-- players' measurements bundled with the data (Community.lua), when you have none of your own
+		local c = self.communityRespawn and self.communityRespawn[npcID]
+		if c then return c[1], c[2] end
+		return nil, 0
+	end
 	local s = {}
 	for i, v in ipairs(samples) do s[i] = v end
 	table.sort(s)
@@ -109,13 +115,13 @@ function ns:PointStatus(npcID, mapID, x, y)
 	local since = now() - k.t
 	if since > 86400 then return nil, false end
 	local est = self:RespawnEstimate(npcID)
-	local text = "Killed here " .. ns.FormatDuration(since) .. " ago"
+	local text = L["Killed here "] .. ns.FormatDuration(since) .. L[" ago"]
 	if est then
 		local left = est - since
 		if left > 0 then
-			return text .. ", back in ~" .. ns.FormatDuration(left), true
+			return text .. L[", back in ~"] .. ns.FormatDuration(left), true
 		end
-		return text .. ", should be back", false
+		return text .. L[", should be back"], false
 	end
 	return text, false
 end
@@ -124,9 +130,9 @@ end
 function ns:TimerSummary(npcID)
 	local parts = {}
 	local est, n = self:RespawnEstimate(npcID)
-	if est then parts[#parts + 1] = "Respawn ~" .. ns.FormatDuration(est) .. " (" .. n .. " measured)" end
+	if est then parts[#parts + 1] = L["Respawn ~"] .. ns.FormatDuration(est) .. " (" .. n .. L[" measured)"] end
 	local k = self:LastKill(npcID)
-	if k and now() - k.t < 86400 then parts[#parts + 1] = "last kill " .. ns.FormatDuration(now() - k.t) .. " ago" end
+	if k and now() - k.t < 86400 then parts[#parts + 1] = L["last kill "] .. ns.FormatDuration(now() - k.t) .. L[" ago"] end
 	if #parts == 0 then return nil end
 	return table.concat(parts, "  -  ")
 end
@@ -171,7 +177,7 @@ local LOG_MERGE = 120 -- seconds: the same rare seen again within this updates i
 -- source: "marker" (rare marker / vignette), "nameplate", or "party:<name>"
 function ns:RareSeen(npcID, name, mapID, x, y, guid, source)
 	local t = now()
-	name = name or self:NpcName(npcID) or ("NPC " .. npcID)
+	name = name or self:NpcName(npcID) or (L["NPC "] .. npcID)
 
 	-- rare log
 	local log = self.db.rareLog
@@ -196,8 +202,8 @@ function ns:RareSeen(npcID, name, mapID, x, y, guid, source)
 			self.db.rareAlerted[npcID] = t
 			local where = string.format("%s (%.1f, %.1f)", ns.GetMapName(mapID), x * 100, y * 100)
 			local by = source and source:match("^party:(.+)") 
-			local text = by and string.format("%s spotted rare %s in %s", by, name, where)
-				or string.format("Rare: %s in %s%s", name, where, guid and ns:AlertSuffix(guid) or "")
+			local text = by and string.format(L["%s spotted rare %s in %s"], by, name, where)
+				or string.format(L["Rare: %s in %s%s"], name, where, guid and ns:AlertSuffix(guid) or "")
 			self:Alert(nil, npcID, text)
 		end
 	end
@@ -208,8 +214,8 @@ function ns:ToggleWatch(npcID)
 	local w = self.db.watchlist
 	w[npcID] = not w[npcID] or nil
 	local info = self:MobInfo(npcID)
-	self:Print((w[npcID] and "Watching " or "Stopped watching ") .. (info and info.name or npcID)
-		.. ((w[npcID] and (self.db.settings.rareAlerts or "all") ~= "watchlist") and " (set rare alerts to Watchlist to only hear about watched rares)" or ""))
+	self:Print((w[npcID] and L["Watching "] or L["Stopped watching "]) .. (info and info.name or npcID)
+		.. ((w[npcID] and (self.db.settings.rareAlerts or "all") ~= "watchlist") and L[" (set rare alerts to Watchlist to only hear about watched rares)"] or ""))
 	self:Notify()
 end
 
@@ -249,7 +255,7 @@ local function scanVignettes()
 			x, y = clean(x), clean(y)
 			if x and y then
 				present[vg] = true
-				local name = clean(info.name) or ns:NpcName(npcID) or ("NPC " .. npcID)
+				local name = clean(info.name) or ns:NpcName(npcID) or (L["NPC "] .. npcID)
 				local e = live[vg]
 				if not e or e.x ~= x or e.y ~= y or e.m ~= mapID then
 					live[vg] = { id = npcID, name = name, m = mapID, x = x, y = y, atlas = clean(info.atlasName), t = now(), guid = guid }
@@ -264,7 +270,7 @@ local function scanVignettes()
 						ns:RunSightingHooks(npcID, guid, name, mapID, x, y, "rare-marker")
 					end
 					if ns.db.tracked[npcID] then
-						ns:Alert(guid, npcID, string.format("%s spotted at %.1f, %.1f!%s", name, x * 100, y * 100, ns:AlertSuffix(guid)))
+						ns:Alert(guid, npcID, string.format(L["%s spotted at %.1f, %.1f!%s"], name, x * 100, y * 100, ns:AlertSuffix(guid)))
 					end
 					ns:RareSeen(npcID, name, mapID, x, y, guid, "marker")
 				end

@@ -124,7 +124,7 @@ ToggleWorldMap = function() WorldMapFrame:Show() end
 UIParent = newObj()
 LOCALE = LOCALE_OVERRIDE
 local ns = {}
-local DATA = {"Spawns.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
+local DATA = {"Spawns.lua","Community.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
 C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then return "9.9.9" end end, LoadAddOn = function(name)
   LOADS = (LOADS or 0) + 1
   for _, f in ipairs(DATA) do
@@ -133,7 +133,7 @@ C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then
   end
   return true
 end }
-local MAIN = {"Core.lua","Gathering.lua","Theme.lua","FGUI.lua","OpenMap.lua","RouteDraw.lua","MapPins.lua","MinimapPins.lua","Route.lua","Timers.lua","TimerPanel.lua","Share.lua","Window.lua","RareLog.lua","MapSearch.lua","MinimapButton.lua","Diag.lua","Welcome.lua","Slash.lua"}
+local MAIN = TOC
 for _, f in ipairs(MAIN) do
   local p = "FantasyGlassSpotter/"..f
   local fn, err = load(FILES[p], "@"..f); assert(fn, err); fn("FantasyGlassSpotter", ns)
@@ -428,6 +428,71 @@ for _, f in ipairs(frames) do if f._st.text == ns.ISSUES_URL then hasLink = true
 check(hasLink, "report window shows the bug form link")
 local okD, eD = pcall(ns.RunDiagnostics, ns)
 check(okD, "diagnostics still print "..tostring(eD or ""))
+
+-- 19. key bindings
+for _, b in ipairs({ "TOGGLE", "TRACKTARGET", "WATCHTARGET", "WAYPOINT", "MAPSEARCH", "RARELOG", "TIMERS", "ROUTENEXT", "ROUTEPREV", "ROUTESTOP", "RECORD" }) do
+  check(type(_G["BINDING_NAME_FANTASYGLASSSPOTTER_" .. b]) == "string", "binding name for " .. b)
+end
+for _, fn in ipairs({ "Toggle", "TrackTarget", "WatchTarget", "Waypoint", "MapSearch", "RareLog", "Timers", "RouteNext", "RoutePrev", "RouteStop", "Record" }) do
+  check(type(_G["FantasyGlassSpotter_" .. fn]) == "function", "binding function " .. fn)
+end
+CUR_GUID = nil
+local okW, eW = pcall(FantasyGlassSpotter_Waypoint)
+check(okW, "waypoint key works with no target " .. tostring(eW or ""))
+ns:StopRoute()
+check(pcall(FantasyGlassSpotter_RouteNext), "route keys are safe with no route running")
+local rec = ns.db.settings.record
+FantasyGlassSpotter_Record()
+check(ns.db.settings.record == not rec, "record key toggles recording")
+FantasyGlassSpotter_Record()
+
+-- 20. contribute data
+ns:AddSighting(77777, 1429, 0.111, 0.222, { name = "Forever Newcomer", level = 12, class = "rare" })
+ns:AddSighting(77778, 1429, 0.333, 0.444, { name = "Friend's Find", fromOthers = true })
+local code, st = ns:ContributionCode()
+check(code and code:find("^FGSC1;v=9%.9%.9;loc=enUS;"), "contribution code has its header: " .. tostring(code and code:sub(1, 30)))
+check(code:find("77777=Forever_Newcomer^12^12^rare~1429:111.222.1", 1, true), "a mob the database lacks is contributed")
+check(not code:find("77778=", 1, true), "points from friends aren't contributed as yours")
+check(st.newMobs >= 1 and st.spots >= 1, "contribution stats: " .. st.mobs .. " mobs, " .. st.newMobs .. " new, " .. st.spots .. " spots")
+local inDB = ns:FindMobs("Hogger")[1]
+local b = ns.bundled[inDB]
+local mapID = next(b[7])
+ns:AddSighting(inDB, mapID, b[7][mapID][1] / 100, b[7][mapID][2] / 100, {})
+code = ns:ContributionCode()
+check(not code:find(string.format("%d:%d.%d", mapID, math.floor(b[7][mapID][1] * 10 + 0.5), math.floor(b[7][mapID][2] * 10 + 0.5)), 1, true), "a spot the database already has isn't contributed")
+SlashCmdList.FANTASYGLASSSPOTTER("contribute")
+local cw = FantasyGlassSpotterContributeFrame
+check(cw and cw:IsShown(), "/fgs contribute opens the window")
+local hasForm = false
+for _, f in ipairs(frames) do if f._st.text == ns.CONTRIBUTE_URL then hasForm = true end end
+check(hasForm, "contribute window shows the form link")
+
+-- 21. what's new after an update
+local realVersion = ns.version
+ns.version = ns.CHANGES[1].version
+ns.db.seenVersion = "1.0.0"
+fireAll("PLAYER_LOGIN")
+flush()
+local wn = FantasyGlassSpotterWhatsNew
+check(wn and wn:IsShown(), "what's new shows after an update")
+wn:Hide(); wn:Fire("OnHide")
+check(ns.db.seenVersion == ns.version, "closing it marks this version seen")
+fireAll("PLAYER_LOGIN")
+flush()
+check(not wn:IsShown(), "not shown again for the same version")
+SlashCmdList.FANTASYGLASSSPOTTER("news")
+check(wn:IsShown(), "/fgs news reopens it")
+ns.version = realVersion
+
+-- 22. accents too pale for white lettering get dark lettering
+local T = ns.Theme
+local saved = T.P.accent
+T.P.accent = { 0.92, 0.92, 0.95 }
+local r = T.Ink()
+check(r < 0.5, "pale accent: dark lettering on accent fills")
+T.P.accent = { 0.2, 0.5, 1.0 }
+check(T.Ink() == 1, "strong accent: white lettering")
+T.P.accent = saved
 
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")

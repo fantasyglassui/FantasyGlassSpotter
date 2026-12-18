@@ -1,5 +1,11 @@
 ## 1.1.0
 
+- **Key bindings** (Options > Key Bindings > AddOns > Fantasy Glass Spotter): open the window, track or watch your target, waypoint to the nearest tracked spawn, map search, rare log, timer panel, farming route next / previous / stop, and recording on/off.
+- **German interface** on German clients. Every text can now be translated; more languages can follow.
+- **Contribute data** (Settings, or `/fgs contribute`): makes a code with what your recordings add to the bundled database. Paste it into the Spawn data form on GitHub; spots several players report are added in later releases. Nothing is sent automatically.
+- **What's new**: after an update, a short list of the changes (`/fgs news`).
+- Toggle switches and filled buttons stay readable with pale or white theme accents, long words shrink to fit their buttons, and the settings steppers no longer cover their labels.
+- Mob names with spaces now survive sharing codes.
 - New look, in the style of Fantasy Glass UI's Glass themes: translucent panels with a fine rim, a light top edge and a soft shadow, an icon sidebar, toggle switches, filter chips and the Exo 2 lettering.
 - With **Fantasy Glass UI** installed, Fantasy Glass Spotter takes your theme's colors and lettering (and follows every change), is dressed by Fantasy Glass UI itself (Starcut included), shows its alerts as Fantasy Glass UI notices, has a button on the Tools tab and a piece for the info bar, and its timer panel and route bar move with `/fgui move`.
 - New: **Report a problem** (Settings, or `/fgs report`). It builds a report with your client, the add-on's state and any errors the add-on caught, ready to copy, plus a link to the bug form.

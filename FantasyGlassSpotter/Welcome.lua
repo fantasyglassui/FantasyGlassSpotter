@@ -1,35 +1,36 @@
 -- Fantasy Glass Spotter: welcome panel, shown once on a player's first login (/fgs welcome to see it again)
 
 local ADDON, ns = ...
+local L = ns.L
 local win
 
 local CARDS = {
 	{
 		icon = function() return ns.ICON_PATH .. 8 end,
-		title = "Track a mob",
-		text = "Search any mob, then shift-click it: pins on your maps, an alert when it's near, and an arrow on your minimap.",
-		button = "Search mobs",
+		title = L["Track a mob"],
+		text = L["Search any mob, then shift-click it: pins on your maps, an alert when it's near, and an arrow on your minimap."],
+		button = L["Search mobs"],
 		action = function() ns:ToggleWindow("search") end,
 	},
 	{
 		icon = function() return ns.ICON_PATH .. 1 end,
-		title = "Catch rares",
-		text = "Rares are spotted from their minimap markers, with live pins, alerts and a log of every rare you've seen.",
-		button = "Rare log",
+		title = L["Catch rares"],
+		text = L["Rares are spotted from their minimap markers, with live pins, alerts and a log of every rare you've seen."],
+		button = L["Rare log"],
 		action = function() ns:ToggleRareLog() end,
 	},
 	{
 		icon = function() return "Interface\\Icons\\INV_Misc_Flower_02" end,
-		title = "Herbs, ore and chests",
-		text = "Show any herb, ore vein or treasure chest on your world map and minimap.",
-		button = "Gathering",
+		title = L["Herbs, ore and chests"],
+		text = L["Show any herb, ore vein or treasure chest on your world map and minimap."],
+		button = L["Gathering"],
 		action = function() ns:ToggleWindow("gathering") end,
 	},
 	{
 		icon = function() return ns.LOGO end,
-		title = "Farm a route",
-		text = "Pick a mob or a herb and get a short loop through its spawns, with a waypoint that moves on as you go.",
-		button = "This zone",
+		title = L["Farm a route"],
+		text = L["Pick a mob or a herb and get a short loop through its spawns, with a waypoint that moves on as you go."],
+		button = L["This zone"],
 		action = function() ns:ToggleWindow("nearby") end,
 	},
 }
@@ -41,14 +42,14 @@ end
 
 local function build()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterWelcome", 540, 470, "Welcome to Fantasy Glass Spotter")
+	win = T.Window("FantasyGlassSpotterWelcome", 540, 470, L["Welcome to Fantasy Glass Spotter"])
 	win:SetFrameStrata("DIALOG")
 
 	local intro = T.Text(win, 12)
 	intro:SetPoint("TOPLEFT", 16, -48)
 	intro:SetPoint("RIGHT", -16, 0)
 	intro:SetJustifyH("LEFT")
-	intro:SetText("Mob spawns, rares, patrol routes, herbs and ore on your maps. Here are four things to try:")
+	intro:SetText(L["Mob spawns, rares, patrol routes, herbs and ore on your maps. Here are four things to try:"])
 
 	local y = -76
 	for _, card in ipairs(CARDS) do
@@ -82,8 +83,8 @@ local function build()
 	hint:SetPoint("BOTTOMLEFT", 16, 18)
 	hint:SetPoint("RIGHT", -150, 0)
 	hint:SetJustifyH("LEFT")
-	hint:SetText("Open it any time with the minimap button or /fgs. /fgs help lists every command; /fgs welcome shows this again.")
-	local go = T.Button(win, "Get started", 120, 28, "primary")
+	hint:SetText(L["Open it any time with the minimap button or /fgs. /fgs help lists every command; /fgs welcome shows this again."])
+	local go = T.Button(win, L["Get started"], 120, 28, "primary")
 	go:SetPoint("BOTTOMRIGHT", -14, 12)
 	go:SetScript("OnClick", close)
 	-- closing with the x or Escape also counts as seen

@@ -2,6 +2,7 @@
 -- Type a mob's name, pick it, and the map jumps (or with OpenMap, glides) to its spawns.
 
 local ADDON, ns = ...
+local L = ns.L
 local bar, results
 local rows = {}
 local MAX_RESULTS = 8
@@ -9,7 +10,7 @@ local ROW_H = 34
 local current = {}   -- npcIDs shown
 local sel = 1
 
-local RANK = { elite = "Elite", rareelite = "Rare Elite", rare = "Rare", worldboss = "Boss" }
+local RANK = { elite = L["Elite"], rareelite = L["Rare Elite"], rare = L["Rare"], worldboss = L["Boss"] }
 local RANK_COLOR = { elite = "f2c76b", rareelite = "9fc4ff", rare = "d0d4dc", worldboss = "ff9a4a" }
 
 local function bestZone(id)
@@ -98,8 +99,8 @@ local function makeRow(i)
 	row:SetScript("OnEnter", function(self)
 		sel = i; paintSelection()
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:AddLine("Click: show on the map", 0.4, 0.8, 1)
-		GameTooltip:AddLine("Shift- or right-click: track / untrack", 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Click: show on the map"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Shift- or right-click: track / untrack"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -129,8 +130,8 @@ local function update()
 			row.npcID = id
 			row.icon:SetTexture(ns.ItemIcon and ns.ItemIcon(id.item) or "Interface\\Icons\\INV_Misc_Bag_10")
 			row.icon:SetAlpha(1)
-			row.name:SetText((ns.ItemColoredName and ns.ItemColoredName(id.item) or ns:ItemName(id.item)) .. "  " .. ns.Hex("faint") .. "(item)|r")
-			row.sub:SetText("Dropped by " .. #ns:DroppersOf(id.item) .. " mobs - click to show them all")
+			row.name:SetText((ns.ItemColoredName and ns.ItemColoredName(id.item) or ns:ItemName(id.item)) .. "  " .. ns.Hex("faint") .. L["(item)|r"])
+			row.sub:SetText(L["Dropped by "] .. #ns:DroppersOf(id.item) .. L[" mobs - click to show them all"])
 			row:Show()
 		elseif id then
 			row = row or makeRow(i)
@@ -144,10 +145,10 @@ local function update()
 			local zone, count = bestZone(id)
 			local parts = {}
 			if info.minLevel then
-				parts[#parts + 1] = "Lv " .. (info.minLevel == info.maxLevel and info.minLevel or (info.minLevel .. "-" .. info.maxLevel))
+				parts[#parts + 1] = L["Lv "] .. (info.minLevel == info.maxLevel and info.minLevel or (info.minLevel .. "-" .. info.maxLevel))
 			end
 			if RANK[info.class] then parts[#parts + 1] = RANK[info.class] end
-			parts[#parts + 1] = zone and (ns.GetMapName(zone) .. " (" .. count .. ")") or "no spawns known"
+			parts[#parts + 1] = zone and (ns.GetMapName(zone) .. " (" .. count .. ")") or L["no spawns known"]
 			row.sub:SetText(table.concat(parts, "  -  "))
 			row:Show()
 		elseif row then
@@ -169,7 +170,7 @@ local function build()
 	if bar or not WorldMapFrame then return end
 	local T = ns.Theme
 	local host = WorldMapFrame.ScrollContainer or WorldMapFrame
-	bar = T.SearchBox(WorldMapFrame, 230, 26, "Find a mob...")
+	bar = T.SearchBox(WorldMapFrame, 230, 26, L["Find a mob..."])
 	bar:SetFrameStrata("DIALOG")
 	bar:SetPoint("TOPRIGHT", host, "TOPRIGHT", -14, -14)
 	-- a gold rim so it reads as part of the map's frame
@@ -186,7 +187,7 @@ local function build()
 	T.Glass(results, "window")
 	results.none = T.Text(results, 12, "muted")
 	results.none:SetPoint("CENTER")
-	results.none:SetText("No mob by that name")
+	results.none:SetText(L["No mob by that name"])
 	results:Hide()
 
 	bar:HookScript("OnTextChanged", update)

@@ -5,7 +5,31 @@
 	<Binding name="FANTASYGLASSSPOTTER_TRACKTARGET" category="ADDONS">
 		FantasyGlassSpotter_TrackTarget()
 	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_WATCHTARGET" category="ADDONS">
+		FantasyGlassSpotter_WatchTarget()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_WAYPOINT" category="ADDONS">
+		FantasyGlassSpotter_Waypoint()
+	</Binding>
 	<Binding name="FANTASYGLASSSPOTTER_MAPSEARCH" category="ADDONS">
 		FantasyGlassSpotter_MapSearch()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_RARELOG" category="ADDONS">
+		FantasyGlassSpotter_RareLog()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_TIMERS" category="ADDONS">
+		FantasyGlassSpotter_Timers()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_ROUTENEXT" category="ADDONS">
+		FantasyGlassSpotter_RouteNext()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_ROUTEPREV" category="ADDONS">
+		FantasyGlassSpotter_RoutePrev()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_ROUTESTOP" category="ADDONS">
+		FantasyGlassSpotter_RouteStop()
+	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_RECORD" category="ADDONS">
+		FantasyGlassSpotter_Record()
 	</Binding>
 </Bindings>
