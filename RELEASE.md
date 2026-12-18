@@ -13,6 +13,7 @@
   - Switching tabs no longer leaves another list's mob in the details.
   - **Settings in sections**: Recording, Rares, Sharing, Map & minimap, Alerts, Farm routes, Window and Data.
   - **Compact window** (the button by the close button, or `/fgs compact`): an icon sidebar and just the list.
+- **A new logo** in the Fantasy Glass family's style: a spyglass with a cut-gem lens over a spawn route. It's the add-on list icon, the window's, and (the spyglass alone) the minimap button's.
 - **Data seen on WoW: Forever** (the WoW Forever Community Data Pack by WowAddons, CC BY 4.0, pack 29 of 2026-12-18):
   - 840 creatures the database didn't have (Riverglades included) and 3,470 more spots where players saw known ones.
   - Forever's ranks and levels where they differ from Classic (e.g. Mother Fang is elite on Forever).

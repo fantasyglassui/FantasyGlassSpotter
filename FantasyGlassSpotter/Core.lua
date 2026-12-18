@@ -10,6 +10,7 @@ _G.FantasyGlassSpotter = ns
 
 ns.ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
 ns.LOGO = "Interface\\AddOns\\FantasyGlassSpotter\\Media\\icon"
+ns.MINIMAP_ICON = "Interface\\AddOns\\FantasyGlassSpotter\\Media\\minimap" -- the spyglass alone, for round buttons
 ns.ISSUES_URL = "https://github.com/fantasyglassui/FantasyGlassSpotter/issues/new?template=bug_report.yml"
 do
 	local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata

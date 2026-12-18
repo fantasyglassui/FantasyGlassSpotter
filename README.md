@@ -64,7 +64,7 @@ Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
 | `FantasyGlassSpotter/` | The add-on |
 | `FantasyGlassSpotter_Data/` | The spawn, route, loot, node and name data, loaded when first needed |
 | `tests/` | The test suite: the add-on runs against a mock of the game's API (`npm install && npm test`) |
-| `tools/` | Builds the data from QuestieDB, imports the WoW Forever data pack, merges players' contributions, makes the logo |
+| `tools/` | Builds the data from QuestieDB, imports the WoW Forever data pack, merges players' contributions, draws the logo (`logo.py`) |
 | `contributions/` | Players' spawn data codes, merged into `FantasyGlassSpotter_Data/Community.lua` |
 | `media/` | The logo and screenshots |
 
