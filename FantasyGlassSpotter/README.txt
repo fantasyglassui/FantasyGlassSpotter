@@ -108,8 +108,9 @@ moved will be missing or off; your own sightings fill those gaps.
 
 WoW Forever Community Data Pack by WowAddons (https://wowaddons.gg/data) and
 its contributors, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
-creatures, spots, ranks and levels players saw on WoW: Forever, and drop chances
-from what they looted. Full data: https://wowaddons.gg/data
+creatures, spots, ranks and levels players saw on WoW: Forever, and drop and
+skinning chances from what they looted. Full data: https://wowaddons.gg/data
+The pack's full license: FantasyGlassSpotter_Data/ForeverPackLicense.txt
 
 Key bindings
 ------------

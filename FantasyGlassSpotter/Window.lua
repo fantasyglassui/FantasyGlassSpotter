@@ -443,19 +443,26 @@ local function updateDetail()
 	local routes = ns:RoutesFor(id)
 	det.timers:SetText((timers or ns.Hex("faint") .. L["No kills recorded yet|r"]) .. (routes and "  " .. ns.Hex("accent") .. L["- patrols|r"] or ""))
 
-	-- what it drops
+	-- what it drops (and what skinning it gives); one line, so fewer drops when it's skinnable
 	local drops = ns:DropsOf(id)
+	local skins = ns:SkinsOf(id)
 	det.dropIDs = drops
+	local shown = #skins > 0 and 2 or 3
+	local text
 	if #drops > 0 then
 		local names = {}
-		for i = 1, math.min(3, #drops) do
+		for i = 1, math.min(shown, #drops) do
 			local chance, _, kills = ns:DropRate(drops[i], id)
 			names[i] = itemColoredName(drops[i]) .. (chance and (ns.Hex("faint") .. " " .. ns.ChanceText(chance, kills) .. "|r") or "")
 		end
-		det.drops:SetText(L["Drops: "] .. table.concat(names, ", ") .. (#drops > 3 and ("  " .. ns.Hex("faint") .. "+" .. (#drops - 3) .. L[" more|r"]) or ""))
+		text = L["Drops: "] .. table.concat(names, ", ") .. (#drops > shown and ("  " .. ns.Hex("faint") .. "+" .. (#drops - shown) .. L[" more|r"]) or "")
 	else
-		det.drops:SetText(ns.Hex("faint") .. L["No known drops|r"])
+		text = ns.Hex("faint") .. L["No known drops|r"]
 	end
+	if #skins > 0 then
+		text = text .. "   " .. L["Skinning: "] .. itemColoredName(skins[1][1]) .. ns.Hex("faint") .. " " .. ns.ChanceText(skins[1][2], skins[1][3]) .. "|r"
+	end
+	det.drops:SetText(text)
 
 	-- maps this mob is on, most points first
 	local counts = {}
@@ -845,6 +852,16 @@ ns:OnChange(function()
 	if not win or not win:IsShown() or pending then return end
 	pending = true
 	C_Timer.After(0.3, function() pending = false; Refresh() end)
+end)
+
+-- items the game named late (their names come from the game): redraw the details once they load
+local itemWait = CreateFrame("Frame")
+itemWait:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+local itemPending = false
+itemWait:SetScript("OnEvent", function()
+	if not win or not win:IsShown() or not state.selected or itemPending then return end
+	itemPending = true
+	C_Timer.After(0.5, function() itemPending = false; if win:IsShown() then updateDetail() end end)
 end)
 
 local function setTab(key)
@@ -1432,16 +1449,26 @@ local function build()
 	dropsHit:SetAllPoints(det.drops)
 	dropsHit:EnableMouse(true)
 	dropsHit:SetScript("OnEnter", function(self)
-		local ids = det.dropIDs
-		if not ids or #ids == 0 then return end
+		local ids = det.dropIDs or {}
+		local skins = state.selected and ns:SkinsOf(state.selected) or {}
+		if #ids == 0 and #skins == 0 then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(L["Drops"])
-		local any = false
+		local any = #skins > 0
 		for i = 1, math.min(#ids, 25) do
 			local chance, _, kills = ns:DropRate(ids[i], state.selected)
 			if chance then any = true end
 			GameTooltip:AddDoubleLine("|T" .. itemIcon(ids[i]) .. ":0|t " .. itemColoredName(ids[i]),
 				chance and (ns.ChanceText(chance, kills) .. ns.Hex("faint") .. " / " .. kills .. "|r") or "", 1, 1, 1, 1, 1, 1)
+		end
+		if #skins > 0 then
+			GameTooltip:AddLine(" ")
+			GameTooltip:AddLine(L["Skinning"])
+			for i = 1, math.min(#skins, 10) do
+				local sk = skins[i]
+				GameTooltip:AddDoubleLine("|T" .. itemIcon(sk[1]) .. ":0|t " .. itemColoredName(sk[1]),
+					ns.ChanceText(sk[2], sk[3]) .. ns.Hex("faint") .. " / " .. sk[3] .. "|r", 1, 1, 1, 1, 1, 1)
+			end
 		end
 		if any then GameTooltip:AddLine(L["Chance / kills counted by players (WoW Forever data pack). ~ = few kills, rough."], 0.6, 0.6, 0.6, true) end
 		if #ids > 25 then GameTooltip:AddLine("+" .. (#ids - 25) .. L[" more"], 0.6, 0.6, 0.6) end

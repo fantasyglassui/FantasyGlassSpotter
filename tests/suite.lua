@@ -877,6 +877,25 @@ do
   local first = rowsShown()[1]
   check(first and first.item.right and first.item.right:find("%%"), "droppers show their chance: " .. tostring(first and first.item.right))
   check(FGS.GetDropRate(159, 6) == chance, "drop chances through the API")
+  -- skinning chances
+  local skins = ns:SkinsOf(3100)
+  local leather
+  for _, sk in ipairs(skins) do if sk[1] == 2318 then leather = sk end end
+  check(leather and math.abs(leather[2] - 16 / 33) < 1e-9 and leather[3] == 33, "skinning chances from what players skinned")
+  check(#FGS.GetSkinning(3100) == #skins and FGS.GetSkinning(3100)[1].itemID == skins[1][1], "skinning through the API")
+  -- an item only the game names: the game's name, asked for when not loaded yet
+  local unnamed
+  for id, it in pairs(ns.items) do if not it[1] and not (ns.itemNames and ns.itemNames[id]) then unnamed = id; break end end
+  check(unnamed ~= nil, "items only the game names come without a bundled name")
+  local asked
+  C_Item = { GetItemNameByID = function(i) return i == unnamed and "Game Name" or nil end,
+             RequestLoadItemDataByID = function(i) asked = i end }
+  check(ns:ItemName(unnamed) == "Game Name", "the game names those items")
+  check(ns:ItemName(-5) == nil and asked == -5, "an item the game hasn't loaded is asked for")
+  local found = ns:FindItems("game name")
+  check(#found >= 1, "items the game named can be searched")
+  C_Item = nil
+  check(type(ns:FindItems("linen")) == "table", "searching copes with unnamed items")
 end
 
 -- 18. nothing the client forbids add-ons

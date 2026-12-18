@@ -129,6 +129,17 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   ok(JSON.stringify(simplify([0, 0, 0, 0, 5, 0.05, 10, 0, 10, 10])) === '[0,0,10,0,10,10]', 'patrol paths drop points that add nothing');
 }
 
+// the WoW Forever pack importer (Python), on a tiny made-up pack
+{
+  const { spawnSync } = require('child_process');
+  const r = spawnSync('python3', ['-I', path.join('tests', 'test_import.py')], { encoding: 'utf8', timeout: 180000 });
+  if (r.error) { console.log('FAIL the pack importer test needs python3: ' + r.error.message); failed = true; }
+  else {
+    process.stdout.write(r.stdout);
+    if (r.status !== 0) { console.log('FAIL the pack importer test: ' + (r.stderr || '').slice(-300)); failed = true; }
+  }
+}
+
 // 2. suites
 function runSuite(file) {
   const L = lauxlib.luaL_newstate();
@@ -157,7 +168,7 @@ function runSuite(file) {
   return true;
 }
 // (checks above printed before the capture started)
-const EARLY_PASSES = 11;
+const EARLY_PASSES = 24;
 // capture the Lua print output to find failures
 const realWrite = process.stdout.write.bind(process.stdout);
 let buffer = '';

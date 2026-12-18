@@ -15,10 +15,12 @@
   - **Compact window** (the button by the close button, or `/fgs compact`): an icon sidebar and just the list.
 - **A new logo** in the Fantasy Glass family's style: a spyglass with a cut-gem lens over a spawn route. It's the add-on list icon, the window's, and (the spyglass alone) the minimap button's.
 - **Data seen on WoW: Forever** (the WoW Forever Community Data Pack by WowAddons, CC BY 4.0, pack 29 of 2026-12-18):
-  - 840 creatures the database didn't have (Riverglades included) and 3,470 more spots where players saw known ones.
+  - 746 creatures the database didn't have (Riverglades included) and 3,334 more spots where players saw known ones. Vendors, trainers and flight masters are left out.
   - Forever's ranks and levels where they differ from Classic (e.g. Mother Fang is elite on Forever).
   - 231 more herb, ore and chest spots.
-  - **Drop chances**: how often each mob drops an item, from what players looted. A mob's drops are listed most likely first with their chance, an item's droppers are sorted by chance, and droppers the database lacked were added.
+  - **Drop chances**: how often each mob drops an item, from what players looted. A mob's drops are listed most likely first with their chance, an item's droppers are sorted by chance, and droppers the database lacked were added. Quest items are left out.
+  - **Skinning chances**: what skinning a mob gives and how often, in its details and the drops tooltip.
+  - The pack's full license is included (`FantasyGlassSpotter_Data/ForeverPackLicense.txt`). Only item names players observed are bundled from it; the game names every other item.
 - Fixed: patrols from players' contributions were overwritten by the database's when the data loaded.
 - Uses Forever's own chat filter function (the older name is deprecated in Forever).
 - **Better spawns and patrols, learned from play**:

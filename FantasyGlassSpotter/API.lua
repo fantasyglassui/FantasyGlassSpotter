@@ -110,6 +110,15 @@ public("GetDropRate", function(itemID, npcID)
 	return ns:DropRate(itemID, npcID)
 end)
 
+-- What skinning a mob gives, from what players skinned: list of { itemID, chance (0-1), skinned }
+public("GetSkinning", function(npcID)
+	npcID = id(npcID)
+	if not npcID then return nil, "npcID must be a whole number" end
+	local out = {}
+	for i, sk in ipairs(ns:SkinsOf(npcID)) do out[i] = { itemID = sk[1], chance = sk[2], skinned = sk[3] } end
+	return out
+end)
+
 -- Rares whose marker is up right now: list of { npcID, name, mapID, x, y }
 public("GetLiveRares", function()
 	local out = {}

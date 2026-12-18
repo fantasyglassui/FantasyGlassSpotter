@@ -106,7 +106,19 @@ coordinates by the QuestieDB team.
 Creatures, spots, ranks, levels and drop chances seen on WoW: Forever come from the
 **WoW Forever Community Data Pack by [WowAddons](https://wowaddons.gg/data) and its contributors**, under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (`FantasyGlassSpotter_Data/Forever.lua`, made
-by `tools/import_wowforever.py`). For the full data, go to https://wowaddons.gg/data.
+by `tools/import_wowforever.py`). For the full data, go to https://wowaddons.gg/data. The pack's full license,
+with its three parts, is in `FantasyGlassSpotter_Data/ForeverPackLicense.txt`:
+
+- Players' observations (creatures, objects, positions, loot, and the names of items the game's files lack)
+  are CC BY 4.0. These are all Spotter takes from the pack.
+- The pack's Blizzard client data (zones, spells, client item names and so on) is not CC BY and grants no
+  rights: Spotter doesn't bundle it. Items the game names are named in game (`C_Item.GetItemNameByID`).
+- Its add-on templates (MIT) aren't used.
+
+Updating from a new pack: `python3 -I tools/import_wowforever.py <pack .zip> FantasyGlassSpotter_Data <QuestieDB checkout>`.
+It checks the zip (one LICENSE.txt, README.md and wowforever.sqlite, size limits), opens the database
+read-only with `trusted_schema` off after an integrity check, refreshes `Forever.lua` and copies the pack's
+license. Review the change with `git diff` before committing.
 
 Your own sightings, the Spotter network and players' contributions fill the remaining gaps.
 

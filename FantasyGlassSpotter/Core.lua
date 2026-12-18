@@ -687,9 +687,18 @@ end
 ---------------------------------------------------------------------------
 -- Loot (which mobs drop an item; from the bundled database, no drop rates)
 ---------------------------------------------------------------------------
+-- the bundled name, else the game's (items only the game names come without one: their names are
+-- Blizzard's); nil until the game has loaded the item, which is then asked for
 function ns:ItemName(itemID)
 	local it = self.items and self.items[itemID]
-	return (self.itemNames and self.itemNames[itemID]) or (it and it[1]) or nil
+	local name = (self.itemNames and self.itemNames[itemID]) or (it and it[1]) or nil
+	if name then return name end
+	if C_Item and C_Item.GetItemNameByID then
+		local ok, n = pcall(C_Item.GetItemNameByID, itemID)
+		if ok and type(n) == "string" and n ~= "" then return n end
+		if C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
+	end
+	return nil
 end
 
 function ns:FindItems(query, limit)
@@ -698,12 +707,12 @@ function ns:FindItems(query, limit)
 	local q = query:lower()
 	local loc = self.itemNames
 	for id, it in pairs(self.items) do
-		local n = it[1]:lower()
+		local n = (it[1] or self:ItemName(id) or ""):lower()
 		local ln = loc and loc[id] and loc[id]:lower()
 		local score = (n == q or ln == q) and 0
 			or ((n:sub(1, #q) == q or (ln and ln:sub(1, #q) == q)) and 1)
 			or ((n:find(q, 1, true) or (ln and ln:find(q, 1, true))) and 2)
-		if score then out[#out + 1] = { id = id, score = score, name = self:ItemName(id) } end
+		if score and n ~= "" then out[#out + 1] = { id = id, score = score, name = self:ItemName(id) or n } end
 	end
 	table.sort(out, function(a, b)
 		if a.score ~= b.score then return a.score < b.score end
@@ -736,6 +745,29 @@ function ns:DropRate(itemID, npcID)
 	local r = self.rateIndex[itemID] and self.rateIndex[itemID][npcID]
 	if not r or r[2] <= 0 then return nil end
 	return r[1] / r[2], r[1], r[2]
+end
+
+-- what skinning a mob gives, from what players skinned (the WoW Forever data pack), most likely
+-- first: { { itemID, chance, skinned }, ... }
+function ns:SkinsOf(npcID)
+	if not self:EnsureData() or not self.skinRates then return {} end
+	if not self.skinIndex then
+		local idx = {}
+		for item, list in pairs(self.skinRates) do
+			for i = 1, #list - 2, 3 do
+				if list[i + 2] > 0 then
+					local t = idx[list[i]] or {}
+					idx[list[i]] = t
+					t[#t + 1] = { item, list[i + 1] / list[i + 2], list[i + 2] }
+				end
+			end
+		end
+		for _, t in pairs(idx) do
+			table.sort(t, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+		end
+		self.skinIndex = idx
+	end
+	return self.skinIndex[npcID] or {}
 end
 
 -- "31%" (or "~31%" when few kills were counted)
