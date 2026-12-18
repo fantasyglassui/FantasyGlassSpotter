@@ -122,6 +122,16 @@ table.insert(ns.sightingHooks, function(npcID, guid, name, mapID, x, y, class)
 		mob and mob.minLevel or 0, mob and mob.maxLevel or 0, (class or ""):gsub("[|]", ""), ns.Share.SafeName(name or "")))
 end)
 
+-- a patrol you walked (P|npcID|mapID|x.y,x.y,...), at most 24 points
+function Net.SharePatrol(npcID, mapID, flat)
+	if not Net.channelID then return end
+	local pts, step = {}, math.max(1, math.ceil((#flat / 2) / 24))
+	for i = 1, #flat / 2, step do pts[#pts + 1] = coord(flat[2 * i - 1]) .. "." .. coord(flat[2 * i]) end
+	local n = #flat / 2
+	if (n - 1) % step ~= 0 then pts[#pts + 1] = coord(flat[2 * n - 1]) .. "." .. coord(flat[2 * n]) end
+	Net.Send(string.format("P|%d|%d|%s", npcID, mapID, table.concat(pts, ",")))
+end
+
 -- your measured respawn times (R|npcID|seconds|measurements), at most once an hour per mob
 function Net.ShareRespawn(npcID)
 	if not Net.channelID then return end
@@ -220,6 +230,19 @@ function Net.OnMessage(text, sender)
 	local npcID = tonumber(a)
 	if not npcID or npcID <= 0 or npcID > 10000000 then return end
 	local who = Ambiguate and Ambiguate(sender, "short") or sender
+	if kind == "P" then
+		local mapID = tonumber(b)
+		if not mapID or mapID <= 0 or type(c) ~= "string" or not ns.db.settings.acceptShared then return end
+		local flat = {}
+		for px, py in c:gmatch("(%d+)%.(%d+)") do
+			px, py = tonumber(px), tonumber(py)
+			if px > 1000 or py > 1000 then return end
+			flat[#flat + 1], flat[#flat + 2] = px / 1000, py / 1000
+			if #flat > 60 then return end
+		end
+		if #flat >= 4 then ns:AddPatrol(npcID, mapID, flat, { others = true }) end
+		return
+	end
 	if kind == "R" then
 		local secs, count = tonumber(b), tonumber(c)
 		if secs and count then receiveRespawn(who, npcID, secs, count) end

@@ -18,7 +18,7 @@ end
 function ns:ContributionCode()
 	self:EnsureData()
 	local parts = { CODE, "v=" .. tostring(self.version), "loc=" .. tostring(GetLocale and GetLocale() or "?") }
-	local stats = { mobs = 0, newMobs = 0, spots = 0, respawns = 0 }
+	local stats = { mobs = 0, newMobs = 0, spots = 0, respawns = 0, patrols = 0, moved = 0 }
 	local ids = {}
 	for id in pairs(self.db.mobs) do ids[#ids + 1] = id end
 	table.sort(ids)
@@ -47,13 +47,33 @@ function ns:ContributionCode()
 			if not known then stats.newMobs = stats.newMobs + 1 end
 		end
 	end
+	-- patrols you walked (and ones the network passed on): P<npcID>=<mapID>:x.y,x.y,...
+	for id, maps in pairs(self.db.patrols) do
+		for mapID, list in pairs(maps) do
+			for _, e in ipairs(list) do
+				local pts = {}
+				for i = 1, #e.p - 1, 2 do pts[#pts + 1] = math.floor(e.p[i] * 1000 + 0.5) .. "." .. math.floor(e.p[i + 1] * 1000 + 0.5) end
+				parts[#parts + 1] = "P" .. id .. "=" .. mapID .. ":" .. table.concat(pts, ",")
+				stats.patrols = stats.patrols + 1
+			end
+		end
+	end
+	-- database spots you keep finding empty: X<npcID>=<mapID>:x.y,x.y,...
+	for id, maps in pairs(self:MovedSpots()) do
+		for mapID, flat in pairs(maps) do
+			local pts = {}
+			for i = 1, #flat - 1, 2 do pts[#pts + 1] = math.floor(flat[i] * 1000 + 0.5) .. "." .. math.floor(flat[i + 1] * 1000 + 0.5) end
+			parts[#parts + 1] = "X" .. id .. "=" .. mapID .. ":" .. table.concat(pts, ",")
+			stats.moved = stats.moved + #pts
+		end
+	end
 	for id, samples in pairs(self.db.respawn) do
 		if #samples > 0 then
 			parts[#parts + 1] = "R" .. id .. "=" .. table.concat(samples, ",")
 			stats.respawns = stats.respawns + 1
 		end
 	end
-	if stats.mobs == 0 and stats.respawns == 0 then return nil, stats end
+	if stats.mobs == 0 and stats.respawns == 0 and stats.patrols == 0 and stats.moved == 0 then return nil, stats end
 	return table.concat(parts, ";"), stats
 end
 
@@ -73,7 +93,8 @@ local function make()
 	end
 	box:SetText(code)
 	summary:SetText(string.format(L["%d mobs (%d the database doesn't know), %d new spawn spots, respawn times for %d mobs."],
-		st.mobs, st.newMobs, st.spots, st.respawns))
+		st.mobs, st.newMobs, st.spots, st.respawns)
+		.. " " .. string.format(L["%d patrols, %d spots that look moved."], st.patrols, st.moved))
 	selectAll(box)
 	status:SetText(L["Code selected: press Ctrl+C (Cmd+C on a Mac) to copy it."])
 end

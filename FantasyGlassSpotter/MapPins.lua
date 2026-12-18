@@ -30,6 +30,11 @@ local function onEnter(self)
 		GameTooltip:AddLine(string.format(L["Spawn point from %s"], p.from), 0.6, 0.8, 1)
 	elseif p.db then
 		GameTooltip:AddLine(L["Spawn point from the bundled database"], 0.6, 0.8, 1)
+		local moved, visits = false, 0
+		if ns.SpotLooksMoved and self.srcMap then moved, visits = ns:SpotLooksMoved(self.npcID, self.srcMap, p.x, p.y) end
+		if moved then
+			GameTooltip:AddLine(string.format(L["Probably moved: you've been here %d times and never seen it"], visits), 1, 0.6, 0.4, true)
+		end
 	else
 		GameTooltip:AddLine(string.format(L["You've seen it here %d time%s"], p.n, p.n == 1 and "" or "s"), 0.4, 1, 0.4)
 	end
@@ -283,6 +288,8 @@ function ns:RefreshWorldMap()
 						pin:SetFrameLevel(level)
 						pin.tex:SetTexture(ns.ICON_PATH .. (icon or 8))
 						local a = strong and (p.db and 0.85 or 1) or 0.55
+						-- a database spot you keep finding empty: faded
+						if p.db and not p.from and ns.SpotLooksMoved and ns:SpotLooksMoved(npcID, srcMap, p.x, p.y) then a = math.min(a, 0.3) end
 						-- probably still dead (killed recently, respawn not due): dim it
 						if strong and ns.PointStatus then
 							local _, down = ns:PointStatus(npcID, srcMap, p.x, p.y)

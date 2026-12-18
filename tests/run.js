@@ -87,8 +87,8 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsc-'));
   // two players saw the same new spot; one saw a lone spot once (dropped); one saw another spot 6 times (kept)
   fs.writeFileSync(path.join(tmp, 'issue-1.txt'), 'Code:\n```\nFGSC1;v=1.1.0;loc=enUS;77777=Forever_Newcomer^12^13^rare~1429:111.222.1,800.800.1;R77777=300,320\n```');
-  fs.writeFileSync(path.join(tmp, 'issue-2.txt'), 'FGSC1;v=1.1.0;loc=deDE;77777=Forever_Newcomer^12^12^rare~1429:115.225.2;6500=Tyrant_Devilsaur^56^56^elite~1449:500.500.6;R77777=310');
-  fs.writeFileSync(path.join(tmp, 'issue-3.txt'), 'FGSC1;v=1.1.0;loc=deDE;77777=Forever_Newcomer^12^12^rare~1429:115.225.2'); 
+  fs.writeFileSync(path.join(tmp, 'issue-2.txt'), 'FGSC1;v=1.1.0;loc=deDE;77777=Forever_Newcomer^12^12^rare~1429:115.225.2;6500=Tyrant_Devilsaur^56^56^elite~1449:500.500.6;R77777=310;P6500=1449:400.400,450.400,500.420;X6500=1449:100.100');
+  fs.writeFileSync(path.join(tmp, 'issue-3.txt'), 'FGSC1;v=1.1.0;loc=deDE;77777=Forever_Newcomer^12^12^rare~1429:115.225.2;P6500=1449:401.401,452.401,499.421;X6500=1449:101.101'); 
   const out = path.join(tmp, 'Community.lua');
   execFileSync('node', ['tools/merge_contributions.js', tmp, out]);
   const gen = fs.readFileSync(out, 'utf8');
@@ -97,16 +97,27 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   ok(/\[77777\]=\{"Forever Newcomer",12,12,4,\{\[1429\]=\{11\.\d,22\.\d\}\}\}/.test(gen), 'a spot several players saw is kept, a lone single sighting is dropped');
   ok(/\[6500\]=\{"Tyrant Devilsaur",56,56,1,\{\[1449\]=\{50,50\}\}\}/.test(gen), 'a spot one player saw many times is kept');
   ok(/\[77777\]=\{310,3\}/.test(gen), 'respawn time is the median of everyone\'s measurements');
+  ok(/\[6500\]=\{\[1449\]=\{\{40,40,45,40,50,42\}\}\}/.test(gen), 'a patrol two players walked is kept');
+  ok(/\[6500\]=\{\[1449\]=\{10,10\}\}/.test(gen), 'a spot two players found empty is removed');
   // and the game side: Community.lua adds its spots to the database when it loads
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
-  const prog = 'FantasyGlassSpotter = { bundled = { [6500] = { "Tyrant Devilsaur", 56, 56, 1, nil, nil, { [1449] = { 10, 10 } } } } }\n'
+  const prog = 'FantasyGlassSpotter = { bundled = { [6500] = { "Tyrant Devilsaur", 56, 56, 1, nil, nil, { [1449] = { 10, 10, 30, 30 } } } } }\n'
     + gen + '\nlocal ns = FantasyGlassSpotter\n'
     + 'assert(ns.bundled[77777] and ns.bundled[77777][1] == "Forever Newcomer" and #ns.bundled[77777][7][1429] == 2, "new mob added")\n'
-    + 'assert(#ns.bundled[6500][7][1449] == 4, "spot appended to a known mob")\n'
+    + 'assert(#ns.bundled[6500][7][1449] == 4, "spot appended to a known mob: " .. #ns.bundled[6500][7][1449])\n'
+    + 'assert(ns.routes[6500][1449][1][1] == 40, "patrol added")\n'
     + 'assert(ns.communityRespawn[77777][1] == 310, "respawn")';
   const st = lauxlib.luaL_dostring(L, to_luastring(prog));
   ok(st === 0, 'Community.lua merges into the database in game' + (st ? ': ' + lua.lua_tojsstring(L, -1) : ''));
+  // the review page for the same codes
+  const { build } = require('../tools/review_contributions');
+  const html = path.join(tmp, 'review.html');
+  const sum = build(tmp, html, {}, 'FantasyGlassSpotter_Data');
+  const page = fs.readFileSync(html, 'utf8');
+  ok(sum.codes === 3 && sum.patrols[0] === 1 && page.includes("Un'Goro Crater") && page.includes('Tyrant Devilsaur'), 'review page lists what would be merged');
+  try { new Function(page.split('<script>')[1].split('</script>')[0]); ok(true, 'review page script is valid'); }
+  catch (e) { ok(false, 'review page script is valid: ' + e.message); }
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
@@ -146,7 +157,7 @@ function runSuite(file) {
   return true;
 }
 // (checks above printed before the capture started)
-const EARLY_PASSES = 7;
+const EARLY_PASSES = 11;
 // capture the Lua print output to find failures
 const realWrite = process.stdout.write.bind(process.stdout);
 let buffer = '';

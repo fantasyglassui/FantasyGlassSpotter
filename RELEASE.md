@@ -13,6 +13,11 @@
   - Switching tabs no longer leaves another list's mob in the details.
   - **Settings in sections**: Recording, Rares, Sharing, Map & minimap, Alerts, Farm routes, Window and Data.
   - **Compact window** (the button by the close button, or `/fgs compact`): an icon sidebar and just the list.
+- **Better spawns and patrols, learned from play**:
+  - Spots are more accurate: Spotter estimates how close a mob is (within 10 yards, 28, or only on its nameplate), and close looks and exact rare markers pull a spot's centre hardest. Seeing the same mob again from closer sharpens its spot without counting it twice.
+  - Patrols: a mob you walk beside out of combat that covers 60+ yards becomes a patrol line, drawn with the database's, shared with the Spotter network and sent in Contribute data.
+  - Spots that look wrong: a database spot you've stood at 4 times (10+ minutes apart, nameplates on) without its mob ever being there fades on your maps as "probably moved" and goes into Contribute data. Rares, bosses and friendly NPCs are left out, since they're often away.
+  - For the author: `tools/review_contributions.js` draws players' contributions on each zone before merging, the merge tool adds patrols and removes spots several players found empty, and a monthly GitHub job rebuilds the data from the newest QuestieDB.
 - **The Spotter network** (on by default; Settings > Sharing): everyone running Fantasy Glass Spotter shares over a hidden add-on channel (nothing shows in chat).
   - Rare sightings and kills: timers and the rare log fill in, and you're alerted to rares in your zone.
   - New spawn spots: where a player sees a mob the database has no spot for, the spot appears on everyone's maps and in their Contribute data codes, so it can go into the next release.

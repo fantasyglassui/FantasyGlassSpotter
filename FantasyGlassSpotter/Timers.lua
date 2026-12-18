@@ -278,7 +278,7 @@ local function scanVignettes()
 					if not ns:SeenGUID(guid) then
 						ns:MarkSeen(guid)
 						-- marker positions are the mob's real position, better than ours
-						if ns.db.settings.record then ns:AddSighting(npcID, mapID, x, y, { name = name }) end
+						if ns.db.settings.record then ns:AddSighting(npcID, mapID, x, y, { name = name, q = 2 }) end
 						ns:RunSightingHooks(npcID, guid, name, mapID, x, y, "rare-marker")
 					end
 					if ns.db.tracked[npcID] then

@@ -505,3 +505,7 @@ L["Spotter network|r: the game doesn't allow it here"] = "Spotter-Netzwerk|r: da
 L["Spotter network: connecting..."] = "Spotter-Netzwerk: verbinde ..."
 L["The Spotter network"] = "Das Spotter-Netzwerk"
 L["Rares and new spawn spots are shared with everyone running Fantasy Glass Spotter, so everyone's maps keep improving. Turn it off in Settings > Sharing."] = "Rares und neue Spawnorte werden mit allen geteilt, die Fantasy Glass Spotter nutzen, damit die Karten aller immer besser werden. Ausschalten unter Einstellungen > Teilen."
+L["Probably moved: you've been here %d times and never seen it"] = "Wahrscheinlich verschoben: Du warst %d-mal hier und hast ihn nie gesehen"
+L["%d patrols, %d spots that look moved."] = "%d Patrouillen, %d Orte, die verschoben wirken."
+L["Learns from play"] = "Lernt beim Spielen"
+L["Spots sharpen as you get closer, patrols you walk beside are recorded, and database spots that are always empty fade. All of it is shared and can go into the next release."] = "Orte werden genauer, je näher du kommst, Patrouillen, neben denen du gehst, werden aufgezeichnet, und Datenbankorte, die immer leer sind, verblassen. Alles wird geteilt und kann in die nächste Version kommen."

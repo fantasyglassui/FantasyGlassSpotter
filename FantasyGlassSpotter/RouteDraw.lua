@@ -16,10 +16,29 @@ function ns:RouteColor(npcID)
 end
 
 -- patrol paths for a mob: { [uiMapID] = { {x1,y1,x2,y2,...}, ... } }, coords 0-100
+-- the database's, plus patrols learned from play (yours and other players')
 function ns:RoutesFor(npcID)
-	if not self.db.settings.routes or not self.db.settings.bundled then return nil end
-	if not self:EnsureData() or not self.routes then return nil end
-	return self.routes[npcID]
+	if not self.db.settings.routes then return nil end
+	local base = self.db.settings.bundled and self:EnsureData() and self.routes and self.routes[npcID]
+	local learned = self.db.patrols[npcID]
+	if not learned then return base end
+	local out = {}
+	if base then
+		for m, paths in pairs(base) do
+			local copy = {}
+			for i, path in ipairs(paths) do copy[i] = path end
+			out[m] = copy
+		end
+	end
+	for m, list in pairs(learned) do
+		out[m] = out[m] or {}
+		for _, e in ipairs(list) do
+			local flat = {}
+			for i, v in ipairs(e.p) do flat[i] = v * 100 end
+			table.insert(out[m], flat)
+		end
+	end
+	return out
 end
 
 -- Pools of Line objects on one parent frame: a dark "halo" layer under a colored "core" layer

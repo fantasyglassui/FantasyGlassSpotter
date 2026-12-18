@@ -29,6 +29,7 @@ Timers.lua
 TimerPanel.lua
 Share.lua
 Network.lua
+Learn.lua
 Window.lua
 RareLog.lua
 MapSearch.lua

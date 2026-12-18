@@ -40,6 +40,8 @@ local defaults = {
 	watchlist = {},   -- [npcID] = true: rares to alert for in "watchlist" mode
 	rareAlerted = {}, -- [npcID] = last alert time (cooldown)
 	recentSearches = {}, -- the window's last searches, newest first
+	patrols = {},        -- learned patrols: [npcID][mapID] = { { p = {x,y,...}, n, t, mine, others }, ... } (Learn.lua)
+	absent = {},         -- database spots you visited without the mob: ["npc:map:x:y"] = { v, t, ok } (Learn.lua)
 	settings = {
 		record = true,    -- record mobs you see (turn off for a read-only viewer)
 		bundled = true,   -- use the bundled spawn database (Data.lua)
@@ -173,18 +175,24 @@ end
 ns.MapYards = mapYards
 
 -- fromOthers: the point came from a friend's code or a group member (it isn't contributed as yours)
-local function addPoint(mob, mapID, x, y, weight, fromOthers, net)
-	weight = weight or 1
+-- o: weight (sightings this counts as; 0 = only sharpens the position), q (how precise: 2 = exact
+-- rare marker, 1 = within 10 yards, 0.5 = within 28, 0.15 = only on a far nameplate), fromOthers, net
+local function addPoint(mob, mapID, x, y, o)
+	local weight = o.weight or 1
+	local q = o.q or 0.5
+	local fromOthers, net = o.fromOthers, o.net
 	mob.maps[mapID] = mob.maps[mapID] or {}
 	local pts = mob.maps[mapID]
 	local w, h = mapYards(mapID)
+	-- a far sighting may be off by a nameplate's range, so it joins a spot from further away
+	local radius = MERGE_YARDS + (q < 0.4 and 15 or 0)
 	local best, bestDist
 	for _, p in ipairs(pts) do
 		local dx, dy = p.x - x, p.y - y
 		local d
 		if w then
 			d = math.sqrt((dx * w) ^ 2 + (dy * h) ^ 2)
-			if d <= MERGE_YARDS and (not bestDist or d < bestDist) then best, bestDist = p, d end
+			if d <= radius and (not bestDist or d < bestDist) then best, bestDist = p, d end
 		else
 			d = math.sqrt(dx * dx + dy * dy)
 			if d <= MERGE_FALLBACK and (not bestDist or d < bestDist) then best, bestDist = p, d end
@@ -192,15 +200,19 @@ local function addPoint(mob, mapID, x, y, weight, fromOthers, net)
 	end
 	local now = time()
 	if best then
-		best.x = (best.x * best.n + x * weight) / (best.n + weight)
-		best.y = (best.y * best.n + y * weight) / (best.n + weight)
+		-- the centre is weighted by precision: close and exact sightings pull hardest
+		local Q = best.q or (best.n * 0.3)
+		best.x = (best.x * Q + x * q) / (Q + q)
+		best.y = (best.y * Q + y * q) / (Q + q)
+		best.q = math.min(Q + q, 200)
 		best.n = best.n + weight
 		best.t = now
 		if not fromOthers then best.mine = true end
 		if net then best.net = math.max(best.net or 0, net) end
 		return false
 	end
-	table.insert(pts, { x = x, y = y, n = weight, t = now, mine = (not fromOthers) or nil, others = fromOthers or nil, net = net })
+	if weight == 0 then weight = 1 end
+	table.insert(pts, { x = x, y = y, n = weight, q = q, t = now, mine = (not fromOthers) or nil, others = fromOthers or nil, net = net })
 	if #pts > MAX_POINTS then
 		-- drop the least-confirmed, oldest point
 		local worst = 1
@@ -218,6 +230,24 @@ end
 ---------------------------------------------------------------------------
 local seenGUID = {}    -- one sighting per spawned mob instance per session
 local alertedGUID = {}
+-- how precisely your position stands for a unit's: within 10 yards, within 28, or further (nameplate range)
+function ns.UnitPrecision(unit)
+	if CheckInteractDistance then
+		local ok, near = pcall(CheckInteractDistance, unit, 3)
+		if ok and near then return 1 end
+		local ok2, mid = pcall(CheckInteractDistance, unit, 4)
+		if ok2 and mid then return 0.5 end
+	end
+	return 0.15
+end
+
+ns.observeHooks = {}   -- fn(unit, guid, npcID, q, mapID, x, y) every time a mob is seen (Learn.lua)
+function ns:RunObserveHooks(unit, guid, npcID, q, mapID, x, y)
+	for _, fn in ipairs(self.observeHooks) do
+		local ok, err = pcall(fn, unit, guid, npcID, q, mapID, x, y)
+		if not ok then self:LogError("observe", err) end
+	end
+end
 ns.sightingHooks = {}  -- fn(npcID, guid, name, mapID, x, y, class) after a new mob instance is seen
 
 -- Show an alert (chat, raid warning banner, sound). key de-duplicates.
@@ -264,7 +294,8 @@ function ns:AddSighting(npcID, mapID, x, y, opts)
 		mob.maxLevel = math.max(mob.maxLevel or level, level)
 	end
 	if opts.class then mob.class = opts.class end
-	local isNew = addPoint(mob, mapID, x, y, opts.weight, opts.fromOthers, opts.net)
+	local isNew = addPoint(mob, mapID, x, y, { weight = opts.weight, q = opts.q or (opts.fromOthers and 0.3 or 0.5),
+		fromOthers = opts.fromOthers, net = opts.net })
 	if self.FireAPI then self:FireAPI("SIGHTING", npcID, mapID, x, y, opts.fromOthers and "shared" or "mine") end
 	self:Notify()
 	return isNew
@@ -272,7 +303,7 @@ end
 
 -- a unit counts as "seen" once per spawned instance (GUID)
 function ns:SeenGUID(guid) return seenGUID[guid] end
-function ns:MarkSeen(guid) seenGUID[guid] = true end
+function ns:MarkSeen(guid) seenGUID[guid] = seenGUID[guid] or { q = 2, m = 0 } end -- (an exact marker sighting)
 
 local function recordUnit(unit)
 	if not UnitExists(unit) then return end
@@ -282,7 +313,19 @@ local function recordUnit(unit)
 
 	local name = clean(UnitName(unit))
 	if ns.db.tracked[npcID] then alertTracked(npcID, name, guid) end
-	if seenGUID[guid] then return end
+	local seen = seenGUID[guid]
+	if seen then
+		-- seen again, maybe closer: sharpen its spot (it isn't counted again), and let the learners look
+		local mapID, x, y = ns.PlayerMapPos()
+		if not mapID then return end
+		local q = ns.UnitPrecision(unit)
+		if q >= seen.q + 0.3 and mapID == seen.m and ns.db.settings.record then
+			seen.q = q
+			ns:AddSighting(npcID, mapID, x, y, { weight = 0, q = q })
+		end
+		ns:RunObserveHooks(unit, guid, npcID, q, mapID, x, y)
+		return
+	end
 
 	if ns.db.settings.ignoreCritters then
 		local ctype = clean(UnitCreatureType(unit))
@@ -291,14 +334,16 @@ local function recordUnit(unit)
 
 	local mapID, x, y = ns.PlayerMapPos()
 	if not mapID then return end -- e.g. inside instances with no map position
-	seenGUID[guid] = true
+	local q = ns.UnitPrecision(unit)
+	seenGUID[guid] = { q = q, m = mapID }
 
 	local level = clean(UnitLevel(unit))
 	local class = clean(UnitClassification(unit))
 	if ns.db.settings.record then
-		ns:AddSighting(npcID, mapID, x, y, { name = name, level = level, class = class })
+		ns:AddSighting(npcID, mapID, x, y, { name = name, level = level, class = class, q = q })
 	end
 	ns:RunSightingHooks(npcID, guid, name, mapID, x, y, class)
+	ns:RunObserveHooks(unit, guid, npcID, q, mapID, x, y)
 end
 
 function ns:RunSightingHooks(...)

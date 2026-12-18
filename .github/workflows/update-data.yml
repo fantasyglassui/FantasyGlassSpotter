@@ -1,0 +1,48 @@
+name: Update data from QuestieDB
+
+# Once a month (and on demand): rebuild the spawn, patrol, loot, node and name data from the newest
+# QuestieDB Forever data. If anything changed, the result goes to the "data-update" branch and a pull
+# request is opened for you to look over (Settings > Actions > General must allow Actions to create pull
+# requests; otherwise open one from the branch yourself).
+on:
+  schedule:
+    - cron: "17 6 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Get QuestieDB (Forever data only)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Questie/QuestieDB.git /tmp/QuestieDB
+          git -C /tmp/QuestieDB sparse-checkout set data/Forever support/Forever l10n/Forever
+          echo "QDB=$(git -C /tmp/QuestieDB log -1 --format='%h %cs')" >> "$GITHUB_ENV"
+      - name: Rebuild
+        run: |
+          npm install --no-save luaparse fengari
+          node tools/build_data.js /tmp/QuestieDB FantasyGlassSpotter_Data
+          node tools/build_nodes.js /tmp/QuestieDB FantasyGlassSpotter_Data
+          npm test
+      - name: Open a pull request if the data changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- FantasyGlassSpotter_Data; then echo "Data is up to date with QuestieDB $QDB"; exit 0; fi
+          git config user.name "DustyMouse"
+          git config user.email "fantasyglassui@users.noreply.github.com"
+          git checkout -B data-update
+          git add FantasyGlassSpotter_Data
+          git commit -m "Update data from QuestieDB $QDB"
+          git push -f origin data-update
+          gh pr create --base main --head data-update --title "Update data from QuestieDB $QDB" \
+            --body "Spawn, patrol, loot, node and name data rebuilt from QuestieDB $QDB. Tests passed." || \
+            echo "Couldn't open the pull request; the branch data-update has the new data."

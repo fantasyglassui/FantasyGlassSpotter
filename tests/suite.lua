@@ -777,6 +777,87 @@ fireAll("ADDON_ACTION_FORBIDDEN", "FantasyGlassSpotter", "JoinTemporaryChannel()
 check(ns.db.settings.network == false and ns.db.net.blocked and not Net.Active(), "a refusal turns the network off for good")
 ns.db.net.blocked = nil; ns.db.settings.network = true
 
+-- 28. learning from play: sharper spots, patrols, spots that look moved
+do
+  -- a far nameplate sighting, then the same mob up close: the spot moves to the close one
+  CheckInteractDistance = function() return false end
+  PX, PY = 0.50, 0.50
+  CUR_NAME = "Sharp Wolf"; CUR_GUID = hexGUID(99500, NOW - 10)
+  ns:RecordUnit("target")
+  local p = ns.db.mobs[99500].maps[1429][1]
+  check(p and p.q == 0.15 and p.n == 1, "a far sighting is recorded as imprecise")
+  CheckInteractDistance = function(_, i) return i == 3 end
+  PX, PY = 0.505, 0.502
+  ns:RecordUnit("target")
+  p = ns.db.mobs[99500].maps[1429][1]
+  check(#ns.db.mobs[99500].maps[1429] == 1 and p.n == 1 and p.x > 0.503, string.format("a close look sharpens the spot without counting twice (%.4f)", p.x))
+
+  -- walking beside a mob out of combat records its patrol
+  UnitAffectingCombat = function() return false end
+  CUR_NAME = "Patrol Guard"; CUR_GUID = hexGUID(99501, NOW - 10)
+  for i = 0, 9 do PX, PY = 0.40 + i * 0.006, 0.60; ns:RecordUnit("target") end
+  NOW = NOW + 120
+  ns.Learn.FinishTracks(true)
+  local pat = ns.db.patrols[99501] and ns.db.patrols[99501][1429]
+  check(pat and #pat == 1 and #pat[1].p >= 4, "a mob you walk beside becomes a patrol")
+  local r = ns:RoutesFor(99501)
+  check(r and r[1429] and #r[1429] == 1 and r[1429][1][1] > 30, "learned patrols are drawn like the database's")
+  -- the same walk again is the same patrol
+  CUR_GUID = hexGUID(99501, NOW - 5)
+  for i = 0, 9 do PX, PY = 0.40 + i * 0.006, 0.601; ns:RecordUnit("target") end
+  ns.Learn.FinishTracks(true)
+  check(#ns.db.patrols[99501][1429] == 1 and ns.db.patrols[99501][1429][1].n == 2, "walking it again confirms it, no second line")
+  -- a mob chasing you isn't patrolling
+  UnitAffectingCombat = function() return true end
+  CUR_NAME = "Angry Boar"; CUR_GUID = hexGUID(99502, NOW - 10)
+  for i = 0, 9 do PX, PY = 0.20 + i * 0.006, 0.30; ns:RecordUnit("target") end
+  ns.Learn.FinishTracks(true)
+  check(not ns.db.patrols[99502], "a mob in combat isn't a patrol")
+  UnitAffectingCombat = function() return false end
+  -- patrols reach the network and contribution codes, and come in from the network
+  ns.Network.Join(); flush()
+  SENT = {}
+  ns:AddPatrol(99503, 1429, { 0.1, 0.1, 0.2, 0.1, 0.3, 0.12 }, { mine = true })
+  for _ = 1, 4 do for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, 2.5) end end end
+  local sentP
+  for _, m in ipairs(SENT) do if m[1]:find("^P|99503|1429|") then sentP = m[1] end end
+  check(sentP == "P|99503|1429|100.100,200.100,300.120", "a patrol you walk is shared: " .. tostring(sentP))
+  fireAll("CHAT_MSG_ADDON", "FGSpotter", "P|99504|1429|500.500,550.500,600.520", "CHANNEL", "Walker-Realm")
+  check(ns.db.patrols[99504] and ns.db.patrols[99504][1429][1].others, "a patrol from the network is kept")
+  local code = ns:ContributionCode()
+  check(code and code:find("P99501=1429:", 1, true), "patrols go into contribution codes")
+
+  -- spots that look moved: a normal mob's database spot visited 4 times, 10+ minutes apart, never there
+  CheckInteractDistance = function() return false end
+  GetCVar = function(k) return k == "nameplateShowEnemies" and "1" or "0" end
+  local spotID, sx, sy
+  for id, b in pairs(ns.bundled) do
+    local f = b[7][1429]
+    if f and not b[5] and (b[4] == 0 or b[4] == 1) and not ns.db.mobs[id] then spotID, sx, sy = id, f[1] / 100, f[2] / 100; break end
+  end
+  PX, PY = sx, sy
+  for v = 1, 4 do
+    ns.Learn.Visit()
+    NOW = NOW + 30
+    ns.Learn.Settle()
+    NOW = NOW + 700
+  end
+  local moved, visits = ns:SpotLooksMoved(spotID, 1429, sx, sy)
+  check(moved and visits == 4, "a spot you keep finding empty looks moved (" .. tostring(visits) .. " visits)")
+  local code2 = ns:ContributionCode()
+  check(code2 and code2:find("X" .. spotID .. "=1429:", 1, true), "moved spots go into contribution codes")
+  -- seeing the mob there clears it
+  CUR_NAME = "Spot Owner"; CUR_GUID = hexGUID(spotID, NOW - 10)
+  ns:RecordUnit("target")
+  check(not ns:SpotLooksMoved(spotID, 1429, sx, sy), "seeing the mob there confirms the spot")
+  -- nameplates off: you couldn't have seen it, so nothing counts
+  GetCVar = function() return "0" end
+  local before = ns.db.absent[ns.Learn.SpotKey(spotID, 1429, sx, sy)].v
+  ns.Learn.Visit(); NOW = NOW + 700; ns.Learn.Settle()
+  check(ns.db.absent[ns.Learn.SpotKey(spotID, 1429, sx, sy)].v == before, "with nameplates off, visits don't count")
+  CheckInteractDistance = nil
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

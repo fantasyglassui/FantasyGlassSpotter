@@ -82,8 +82,11 @@ Every text goes through `L["English text"]`. A language is one file in `FantasyG
 
 ## Adding contributed data
 
-Save each **Spawn data** issue's text in `contributions/`, run
+Save each **Spawn data** issue's text in `contributions/`, look it over with
+`node tools/review_contributions.js contributions review.html` (a page per zone, in your browser), run
 `node tools/merge_contributions.js contributions FantasyGlassSpotter_Data/Community.lua`, and release.
+The data from QuestieDB is rebuilt once a month by a GitHub job (Actions > Update data from QuestieDB),
+which opens a pull request when anything changed.
 See `contributions/README.md`.
 
 ## Reporting problems
