@@ -147,7 +147,7 @@ ToggleWorldMap = function() WorldMapFrame:Show() end
 UIParent = newObj()
 LOCALE = LOCALE_OVERRIDE
 local ns = {}
-local DATA = {"Spawns.lua","Community.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
+local DATA = {"Spawns.lua","Routes.lua","Loot.lua","Nodes.lua","Forever.lua","Community.lua","Names_deDE.lua"}
 C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then return "9.9.9" end end, LoadAddOn = function(name)
   LOADS = (LOADS or 0) + 1
   for _, f in ipairs(DATA) do

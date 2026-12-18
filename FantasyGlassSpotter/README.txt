@@ -105,8 +105,11 @@ QuestieDB (https://github.com/Questie/QuestieDB): Classic Era spawns, patrol
 routes, drop lists and translated names, converted to WoW: Forever map
 coordinates by the QuestieDB team. Forever-only mobs and anything Blizzard
 moved will be missing or off; your own sightings fill those gaps.
-Drop lists say which mobs drop an item, not how often (no rates in the source),
-and don't include skinning, mining or herb gathering.
+
+WoW Forever Community Data Pack by WowAddons (https://wowaddons.gg/data) and
+its contributors, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+creatures, spots, ranks and levels players saw on WoW: Forever, and drop chances
+from what they looted. Full data: https://wowaddons.gg/data
 
 Key bindings
 ------------
@@ -130,6 +133,8 @@ License
 -------
 The data is used under the GNU GPL v3, which QuestieDB's maintainers allow,
 so Fantasy Glass Spotter is distributed under the GNU GPL v3 (LICENSE.txt).
+The WoW Forever Community Data Pack's observations (FantasyGlassSpotter_Data/Forever.lua)
+are under CC BY 4.0, credited above.
 The Exo 2 font in Media/Fonts is under the SIL Open Font License (Exo2-OFL.txt).
 OpenMap support uses OpenMap's public API (OpenMap is MIT licensed); none of
 its code is included.

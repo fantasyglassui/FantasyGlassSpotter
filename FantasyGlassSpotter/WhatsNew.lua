@@ -10,6 +10,7 @@ ns.CHANGES = {
 		{ L["A new look"], L["Glass panels in the style of Fantasy Glass UI. With Fantasy Glass UI installed, Spotter follows your theme and fonts and joins its Tools tab, info bar and notices."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
 		{ L["Key bindings"], L["Open the window, track or watch your target, set a waypoint, step through a farming route and more. Options > Key Bindings > AddOns."], "Interface\\Icons\\INV_Misc_Key_03" },
 		{ L["Map search, out of the way"], L["The world map's search is a small button now. Click it to search, drag it anywhere on the map."], "Interface\\Icons\\INV_Misc_Spyglass_03" },
+		{ L["Data from WoW: Forever"], L["840 more creatures, thousands more spots and drop chances from what players looted on Forever (WoW Forever Community Data Pack by WowAddons)."], "Interface\\Icons\\INV_Misc_Bag_10" },
 		{ L["Learns from play"], L["Spots sharpen as you get closer, patrols you walk beside are recorded, and database spots that are always empty fade. All of it is shared and can go into the next release."], "Interface\\Icons\\INV_Misc_Book_11" },
 		{ L["The Spotter network"], L["Rares and new spawn spots are shared with everyone running Fantasy Glass Spotter, so everyone's maps keep improving. Turn it off in Settings > Sharing."], "Interface\\Icons\\Spell_Holy_PrayerOfSpirit" },
 		{ L["Easier to use"], L["A track pin on every row, right-click menus everywhere, one search for mobs, items, herbs and zones, clearer details and a compact window."], "Interface\\Icons\\INV_Misc_Spyglass_03" },

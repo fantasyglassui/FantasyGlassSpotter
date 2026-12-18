@@ -64,7 +64,7 @@ Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
 | `FantasyGlassSpotter/` | The add-on |
 | `FantasyGlassSpotter_Data/` | The spawn, route, loot, node and name data, loaded when first needed |
 | `tests/` | The test suite: the add-on runs against a mock of the game's API (`npm install && npm test`) |
-| `tools/` | Builds the data from QuestieDB, merges players' contributions, makes the logo |
+| `tools/` | Builds the data from QuestieDB, imports the WoW Forever data pack, merges players' contributions, makes the logo |
 | `contributions/` | Players' spawn data codes, merged into `FantasyGlassSpotter_Data/Community.lua` |
 | `media/` | The logo and screenshots |
 
@@ -86,7 +86,10 @@ Save each **Spawn data** issue's text in `contributions/`, look it over with
 `node tools/review_contributions.js contributions review.html` (a page per zone, in your browser), run
 `node tools/merge_contributions.js contributions FantasyGlassSpotter_Data/Community.lua`, and release.
 The data from QuestieDB is rebuilt once a month by a GitHub job (Actions > Update data from QuestieDB),
-which opens a pull request when anything changed.
+which opens a pull request when anything changed. To take in a newer WoW Forever data pack (one comes out
+each night at https://wowaddons.gg/petit-oeil), unzip it and run
+`python3 tools/import_wowforever.py <pack>/wowforever.sqlite FantasyGlassSpotter_Data <QuestieDB checkout>`
+(the QuestieDB checkout tells which object is which herb or vein; without it, nodes are skipped).
 See `contributions/README.md`.
 
 ## Reporting problems
@@ -98,8 +101,14 @@ builds a report you can copy straight into it.
 
 The spawn, route, loot, node and name data comes from
 [QuestieDB](https://github.com/Questie/QuestieDB): Classic Era data converted to WoW Forever
-coordinates by the QuestieDB team. Mobs and nodes that are new or moved in Forever are missing or off;
-your own sightings fill those gaps. Drop lists say which mobs drop an item, not how often.
+coordinates by the QuestieDB team.
+
+Creatures, spots, ranks, levels and drop chances seen on WoW: Forever come from the
+**WoW Forever Community Data Pack by [WowAddons](https://wowaddons.gg/data) and its contributors**, under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (`FantasyGlassSpotter_Data/Forever.lua`, made
+by `tools/import_wowforever.py`). For the full data, go to https://wowaddons.gg/data.
+
+Your own sightings, the Spotter network and players' contributions fill the remaining gaps.
 
 The data is used under the GNU GPL v3, as QuestieDB's maintainers allow, so Fantasy Glass Spotter is
 licensed under the **GNU General Public License v3**: see [LICENSE](LICENSE).

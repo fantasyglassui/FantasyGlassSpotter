@@ -448,7 +448,10 @@ local function updateDetail()
 	det.dropIDs = drops
 	if #drops > 0 then
 		local names = {}
-		for i = 1, math.min(3, #drops) do names[i] = itemColoredName(drops[i]) end
+		for i = 1, math.min(3, #drops) do
+			local chance, _, kills = ns:DropRate(drops[i], id)
+			names[i] = itemColoredName(drops[i]) .. (chance and (ns.Hex("faint") .. " " .. ns.ChanceText(chance, kills) .. "|r") or "")
+		end
 		det.drops:SetText(L["Drops: "] .. table.concat(names, ", ") .. (#drops > 3 and ("  " .. ns.Hex("faint") .. "+" .. (#drops - 3) .. L[" more|r"]) or ""))
 	else
 		det.drops:SetText(ns.Hex("faint") .. L["No known drops|r"])
@@ -628,7 +631,17 @@ local function buildItems()
 			-- mobs that drop the chosen item
 			mid.header:SetText(itemColoredName(state.item))
 			local items = mobItems(ns:DroppersOf(state.item), nil, true)
-			table.sort(items, byLevel)
+			-- most likely droppers first, with their chance where players counted it
+			local item = state.item
+			for _, it in ipairs(items) do
+				local chance, _, kills = ns:DropRate(item, it.npcID)
+				it.chance = chance or -1
+				if chance then it.right = ns.ChanceText(chance, kills) end
+			end
+			table.sort(items, function(a, b)
+				if a.chance ~= b.chance then return a.chance > b.chance end
+				return byLevel(a, b)
+			end)
 			if #items == 0 then return message(L["No droppers match the filters."]) end
 			return items
 		end
@@ -790,6 +803,8 @@ Refresh = function(resetScroll)
 		left, right, rightTip = L["Zone"], L["Mobs"], L["How many kinds of mobs spawn there"]
 	elseif search and not droppers then
 		left, right, rightTip, mobs = L["Results"], L["Spots"], L["How many spawn spots are known"], true
+	elseif droppers then
+		left, right, rightTip, mobs = L["Mob [level]"], L["Chance"], L["How often it drops, from kills players counted (~ = few kills). Mobs without a chance: nobody counted yet."], true
 	else
 		left, right, mobs = L["Mob [level]"], L["Spots"], true
 		rightTip = (state.tab == "nearby" or state.tab == "zones") and L["How many spawn spots it has in this zone"] or L["How many spawn spots are known"]
@@ -1041,7 +1056,9 @@ local function buildSettings(parent)
 	local credit = T.Text(c, 11, "muted")
 	credit:SetWidth(530)
 	credit:SetJustifyH("LEFT")
-	credit:SetText(L["Spawn, route, loot and name data: QuestieDB (GPLv3), Classic data converted to WoW: Forever maps. Forever-only or moved mobs may be missing."])
+	credit:SetText(L["Spawn, route, loot and name data: QuestieDB (GPLv3), Classic data converted to WoW: Forever maps."] .. "\n"
+		.. L["Forever creatures, spots and drop chances: WoW Forever Community Data Pack by WowAddons (wowaddons.gg/data) and its contributors, CC BY 4.0."]
+		.. (ns.foreverPack and (" " .. string.format(L["Pack %s of %s."], ns.foreverPack.version, ns.foreverPack.date)) or ""))
 
 	-- places the buttons and credit under the stats (which change length) and sizes the scroll area
 	local function num(v, d) return type(v) == "number" and v or d end
@@ -1418,10 +1435,15 @@ local function build()
 		local ids = det.dropIDs
 		if not ids or #ids == 0 then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(L["Drops (from the database, no rates)"])
+		GameTooltip:AddLine(L["Drops"])
+		local any = false
 		for i = 1, math.min(#ids, 25) do
-			GameTooltip:AddLine("|T" .. itemIcon(ids[i]) .. ":0|t " .. itemColoredName(ids[i]))
+			local chance, _, kills = ns:DropRate(ids[i], state.selected)
+			if chance then any = true end
+			GameTooltip:AddDoubleLine("|T" .. itemIcon(ids[i]) .. ":0|t " .. itemColoredName(ids[i]),
+				chance and (ns.ChanceText(chance, kills) .. ns.Hex("faint") .. " / " .. kills .. "|r") or "", 1, 1, 1, 1, 1, 1)
 		end
+		if any then GameTooltip:AddLine(L["Chance / kills counted by players (WoW Forever data pack). ~ = few kills, rough."], 0.6, 0.6, 0.6, true) end
 		if #ids > 25 then GameTooltip:AddLine("+" .. (#ids - 25) .. L[" more"], 0.6, 0.6, 0.6) end
 		GameTooltip:Show()
 	end)

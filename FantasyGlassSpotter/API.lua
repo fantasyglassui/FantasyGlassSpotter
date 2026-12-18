@@ -103,6 +103,13 @@ public("FindMobs", function(text, limit)
 	return out
 end)
 
+-- How often a mob drops an item (players' counts): chance 0-1, drops, kills; nil when not counted
+public("GetDropRate", function(itemID, npcID)
+	itemID, npcID = id(itemID), id(npcID)
+	if not (itemID and npcID) then return nil, "itemID and npcID must be whole numbers" end
+	return ns:DropRate(itemID, npcID)
+end)
+
 -- Rares whose marker is up right now: list of { npcID, name, mapID, x, y }
 public("GetLiveRares", function()
 	local out = {}

@@ -719,7 +719,33 @@ function ns:DroppersOf(itemID)
 	return it and it[2] or {}
 end
 
--- items a mob drops (reverse index, built on first use)
+-- how often a mob drops an item, from what players looted (the WoW Forever data pack):
+-- chance (0-1), drops, kills; nil when nobody counted it
+function ns:DropRate(itemID, npcID)
+	if not self:EnsureData() or not self.dropRates then return nil end
+	if not self.rateIndex then
+		local idx = {}
+		for item, list in pairs(self.dropRates) do
+			local t = {}
+			for i = 1, #list - 2, 3 do t[list[i]] = { list[i + 1], list[i + 2] } end
+			idx[item] = t
+		end
+		self.rateIndex = idx
+	end
+	local r = self.rateIndex[itemID] and self.rateIndex[itemID][npcID]
+	if not r or r[2] <= 0 then return nil end
+	return r[1] / r[2], r[1], r[2]
+end
+
+-- "31%" (or "~31%" when few kills were counted)
+function ns.ChanceText(chance, kills)
+	if not chance then return nil end
+	local pct = chance * 100
+	local txt = pct >= 10 and string.format("%d%%", math.floor(pct + 0.5)) or string.format("%.1f%%", pct)
+	return (kills < 20 and "~" or "") .. txt
+end
+
+-- items a mob drops (reverse index, built on first use), most likely first
 function ns:DropsOf(npcID)
 	if not self:EnsureData() or not self.items then return {} end
 	if not self.dropIndex then
@@ -730,6 +756,14 @@ function ns:DropsOf(npcID)
 				if not t then t = {}; idx[n] = t end
 				t[#t + 1] = itemID
 			end
+		end
+		-- most likely first (by players' counts), then the rest
+		for n, list in pairs(idx) do
+			table.sort(list, function(a, b)
+				local ra, rb = self:DropRate(a, n) or -1, self:DropRate(b, n) or -1
+				if ra ~= rb then return ra > rb end
+				return a < b
+			end)
 		end
 		self.dropIndex = idx
 	end

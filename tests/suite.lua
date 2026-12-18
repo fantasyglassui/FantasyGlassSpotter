@@ -132,7 +132,7 @@ ToggleWorldMap = function() WorldMapFrame:Show() end
 UIParent = newObj()
 LOCALE = LOCALE_OVERRIDE
 local ns = {}
-local DATA = {"Spawns.lua","Community.lua","Routes.lua","Loot.lua","Nodes.lua","Names_deDE.lua"}
+local DATA = {"Spawns.lua","Routes.lua","Loot.lua","Nodes.lua","Forever.lua","Community.lua","Names_deDE.lua"}
 C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then return "9.9.9" end end, LoadAddOn = function(name)
   LOADS = (LOADS or 0) + 1
   for _, f in ipairs(DATA) do
@@ -856,6 +856,27 @@ do
   ns.Learn.Visit(); NOW = NOW + 700; ns.Learn.Settle()
   check(ns.db.absent[ns.Learn.SpotKey(spotID, 1429, sx, sy)].v == before, "with nameplates off, visits don't count")
   CheckInteractDistance = nil
+end
+
+-- 29. the WoW Forever data pack
+do
+  ns:EnsureData()
+  check(ns.foreverPack and ns.foreverPack.version >= 29, "the Forever data pack is loaded: v" .. tostring(ns.foreverPack and ns.foreverPack.version))
+  local FGS = FantasyGlassSpotter_API
+  local amb = FGS.GetSpawns(583)
+  check(#amb > 0 and FGS.GetMob(583).name == "Defias Ambusher", "a creature only the pack knows has its spots (" .. #amb .. ")")
+  local chance, drops, kills = ns:DropRate(159, 6)
+  check(chance and drops == 4 and kills == 49, "drop chance from players' loot: " .. tostring(chance and ns.ChanceText(chance, kills)))
+  check(ns.ChanceText(0.316, 120) == "32%" and ns.ChanceText(0.05, 8) == "~5.0%", "chances read well (and few kills say so)")
+  check(ns:MobInfo(471).class == "elite", "Forever's rank wins (Mother Fang is elite on Forever)")
+  local drops6 = ns:DropsOf(6)
+  local r1, r2 = ns:DropRate(drops6[1], 6) or -1, ns:DropRate(drops6[2], 6) or -1
+  check(r1 >= r2, "a mob's drops are listed most likely first")
+  -- the droppers list shows chances, best first
+  ns:ShowItem(159)
+  local first = rowsShown()[1]
+  check(first and first.item.right and first.item.right:find("%%"), "droppers show their chance: " .. tostring(first and first.item.right))
+  check(FGS.GetDropRate(159, 6) == chance, "drop chances through the API")
 end
 
 -- 18. nothing the client forbids add-ons

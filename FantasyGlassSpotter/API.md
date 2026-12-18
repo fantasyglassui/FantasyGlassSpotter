@@ -39,6 +39,7 @@ end)
 | `GetSpawns(npcID [, mapID])` | list of `{ mapID, x, y, seen, source }`; `source` is `"mine"`, `"shared"`, `"database"` or another add-on's name; `seen` is how often the player saw it there |
 | `GetNearestSpawn(npcID)` | `mapID, x, y, yards` (the nearest spot on the player's map, else the most seen; `yards` only on the player's map) |
 | `FindMobs(text [, limit])` | list of `{ npcID, name }`, best first (names in the player's language and in English, or an NPC ID) |
+| `GetDropRate(itemID, npcID)` | `chance` (0-1), `drops`, `kills` from what players looted (the WoW Forever data pack), or `nil` |
 | `GetLiveRares()` | rares whose minimap marker is up now: list of `{ npcID, name, mapID, x, y }` |
 | `GetRareLog([limit])` | rares seen, newest first: list of `{ npcID, name, time, mapID, x, y, source }` |
 | `GetNodeTypes([kind])` | herb, ore and chest names (`kind` = `"herb"`, `"ore"` or `"chest"`) |

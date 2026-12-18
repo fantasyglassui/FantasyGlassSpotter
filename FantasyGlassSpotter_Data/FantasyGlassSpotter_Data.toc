@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: |cff33ccffFantasy Glass|r Spotter Data
-## Notes: Spawn, patrol route, loot and name data for Fantasy Glass Spotter. Loads automatically when Fantasy Glass Spotter needs it.
+## Notes: Spawn, patrol route, loot and name data for Fantasy Glass Spotter (QuestieDB, and the WoW Forever Community Data Pack by WowAddons, CC BY 4.0). Loads automatically when Fantasy Glass Spotter needs it.
 ## Author: DustyMouse
 ## Version: 1.0.0
 ## Dependencies: FantasyGlassSpotter
@@ -9,10 +9,11 @@
 ## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
 
 Spawns.lua
-Community.lua
 Routes.lua
 Loot.lua
 Nodes.lua
+Forever.lua
+Community.lua
 Names_deDE.lua
 Names_esES.lua
 Names_esMX.lua

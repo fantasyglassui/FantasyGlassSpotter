@@ -278,9 +278,11 @@ ev:RegisterEvent("ADDON_ACTION_FORBIDDEN")
 ev:RegisterEvent("ADDON_ACTION_BLOCKED")
 ev:SetScript("OnEvent", function(_, event, a1, a2)
 	if event == "PLAYER_LOGIN" then
-		if ChatFrame_AddMessageEventFilter then
+		-- Forever's way (ChatFrameUtil), with the older global as a fallback
+		local addFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+		if addFilter then
 			for _, e in ipairs({ "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN", "CHAT_MSG_CHANNEL_LEAVE" }) do
-				ChatFrame_AddMessageEventFilter(e, quietNotice)
+				pcall(addFilter, e, quietNotice)
 			end
 		end
 		-- a little after login, so the game's own channels (General, Trade...) keep their numbers

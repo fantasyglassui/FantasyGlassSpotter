@@ -13,6 +13,13 @@
   - Switching tabs no longer leaves another list's mob in the details.
   - **Settings in sections**: Recording, Rares, Sharing, Map & minimap, Alerts, Farm routes, Window and Data.
   - **Compact window** (the button by the close button, or `/fgs compact`): an icon sidebar and just the list.
+- **Data seen on WoW: Forever** (the WoW Forever Community Data Pack by WowAddons, CC BY 4.0, pack 29 of 2026-12-18):
+  - 840 creatures the database didn't have (Riverglades included) and 3,470 more spots where players saw known ones.
+  - Forever's ranks and levels where they differ from Classic (e.g. Mother Fang is elite on Forever).
+  - 231 more herb, ore and chest spots.
+  - **Drop chances**: how often each mob drops an item, from what players looted. A mob's drops are listed most likely first with their chance, an item's droppers are sorted by chance, and droppers the database lacked were added.
+- Fixed: patrols from players' contributions were overwritten by the database's when the data loaded.
+- Uses Forever's own chat filter function (the older name is deprecated in Forever).
 - **Better spawns and patrols, learned from play**:
   - Spots are more accurate: Spotter estimates how close a mob is (within 10 yards, 28, or only on its nameplate), and close looks and exact rare markers pull a spot's centre hardest. Seeing the same mob again from closer sharpens its spot without counting it twice.
   - Patrols: a mob you walk beside out of combat that covers 60+ yards becomes a patrol line, drawn with the database's, shared with the Spotter network and sent in Contribute data.
