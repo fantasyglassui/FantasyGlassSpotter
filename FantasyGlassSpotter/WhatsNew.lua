@@ -6,6 +6,12 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
 	{
+		version = "1.2.0",
+		{ L["Gold per hour"], L["Scan the Auction House once and Spotter values what you gather and skin at market prices: gold per hour in a small panel, which items earn most, and past sessions. /fgs gold"], "Interface\\Icons\\INV_Misc_Coin_01" },
+		{ L["Market prices"], L["Prices show next to every drop, with what one kill of a mob is worth on average. /fgs price <item>"], "Interface\\Icons\\INV_Misc_Bag_10" },
+		{ L["Skinning chances"], L["What skinning a mob gives and how often, from what players skinned."], "Interface\\Icons\\INV_Misc_LeatherScrap_02" },
+	},
+	{
 		version = "1.1.0",
 		{ L["A new look"], L["Glass panels in the style of Fantasy Glass UI. With Fantasy Glass UI installed, Spotter follows your theme and fonts and joins its Tools tab, info bar and notices."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
 		{ L["Key bindings"], L["Open the window, track or watch your target, set a waypoint, step through a farming route and more. Options > Key Bindings > AddOns."], "Interface\\Icons\\INV_Misc_Key_03" },

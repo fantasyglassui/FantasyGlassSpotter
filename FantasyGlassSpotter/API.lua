@@ -119,6 +119,19 @@ public("GetSkinning", function(npcID)
 	return out
 end)
 
+-- An item's market price: copper each, "ah" or "vendor", and the Auction House scan's age in seconds
+public("GetMarketPrice", function(itemID)
+	itemID = id(itemID)
+	if not itemID then return nil, "itemID must be a whole number" end
+	return ns:MarketPrice(itemID)
+end)
+
+-- The gold-per-hour session: copper an hour (nil in its first minute), copper so far, seconds
+public("GetGoldPerHour", function()
+	local g = ns:GoldSession()
+	return g.rate, g.value, g.seconds
+end)
+
 -- Rares whose marker is up right now: list of { npcID, name, mapID, x, y }
 public("GetLiveRares", function()
 	local out = {}

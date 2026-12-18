@@ -43,6 +43,9 @@ local defaults = {
 	recentSearches = {}, -- the window's last searches, newest first
 	patrols = {},        -- learned patrols: [npcID][mapID] = { { p = {x,y,...}, n, t, mine, others }, ... } (Learn.lua)
 	absent = {},         -- database spots you visited without the mob: ["npc:map:x:y"] = { v, t, ok } (Learn.lua)
+	market = {},         -- Auction House prices: ["realm-faction"] = { prices = { [itemID] = copper }, t, listings, items } (Market.lua)
+	goldSession = {},    -- the gold-per-hour session in progress (GoldRate.lua)
+	goldHistory = {},    -- finished sessions, newest first: { t, s, v, z }
 	settings = {
 		record = true,    -- record mobs you see (turn off for a read-only viewer)
 		bundled = true,   -- use the bundled spawn database (Data.lua)
@@ -75,6 +78,13 @@ local defaults = {
 		timerPanel = true,     -- the on-screen rare timer panel
 		timerLocked = false,
 		routeAutoAdvance = true, -- farming route: move to the next stop when you reach one
+		goldPanel = true,      -- the gold-per-hour panel (shows once a session has loot)
+		goldLocked = false,
+		goldAutoStart = true,  -- a session starts with the first counted loot
+		goldIdle = 10,         -- minutes without counted loot before a session pauses (0: never)
+		goldCount = { herb = true, ore = true, skin = true, fish = true, chest = false, mob = false, money = false },
+		priceSource = "ah",    -- "ah": Auction House prices (vendor when there's none), "vendor"
+		autoScan = false,      -- scan the Auction House when it opens (at most once an hour)
 		windowScale = 1,
 		filters = { rare = false, elite = false, level = false },
 		buttonAngle = 200,

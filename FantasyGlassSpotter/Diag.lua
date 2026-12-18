@@ -23,6 +23,15 @@ function ns:DiagnosticLines()
 		if not (N and N.Active()) then return "not joined" end
 		return string.format("channel %d, sent %d, received %d, ignored %d, confirmed %d", N.channelID, N.stats.sent, N.stats.received, N.stats.ignored, N.stats.spotsConfirmed)
 	end)())
+	add("Auction House scan", (function()
+		if not (C_AuctionHouse and C_AuctionHouse.ReplicateItems) then return "NOT available" end
+		local t, listings, items = ns:MarketScanInfo()
+		return t and string.format("yes, last %s ago (%d listings, %d items)", ns.FormatDuration(time() - t), listings, items) or "yes, not scanned yet"
+	end)())
+	add("Gold per hour", (function()
+		local g = ns:GoldSession()
+		return string.format("%s, %d items, %ds%s", g.running and "running" or "paused", #g.items, math.floor(g.seconds), g.rate and (", " .. ns.MoneyText(g.rate, true) .. "/h") or "")
+	end)())
 	add("AetherGuide link", ns.aetherGuideLinked and "yes" or "no")
 	add("Locale", GetLocale and GetLocale() or "?")
 	add("Spawn database loaded", yes(self:EnsureData()))

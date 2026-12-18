@@ -27,6 +27,8 @@ MinimapPins.lua
 Route.lua
 Timers.lua
 TimerPanel.lua
+Market.lua
+GoldRate.lua
 Share.lua
 Network.lua
 Learn.lua

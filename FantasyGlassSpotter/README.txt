@@ -112,6 +112,13 @@ creatures, spots, ranks and levels players saw on WoW: Forever, and drop and
 skinning chances from what they looted. Full data: https://wowaddons.gg/data
 The pack's full license: FantasyGlassSpotter_Data/ForeverPackLicense.txt
 
+Gold per hour
+-------------
+Open the Auction House and click "Spotter: scan prices" (or /fgs scan) for market
+prices. Then farm: /fgs gold shows gold per hour from what you gather and skin.
+Right-click the panel to choose what counts (herbs, ore, skinning, fishing, chests,
+mob drops, coin), pause, reset or see past sessions. /fgs price <item> prints a price.
+
 Key bindings
 ------------
 Options > Key Bindings > AddOns > Fantasy Glass Spotter: open the window, track or watch

@@ -1026,6 +1026,9 @@ local function buildSettings(parent)
 	y = check(x, y, "sound", L["Play a sound with alerts"])
 	y = heading(x, y - 8, L["Farm routes"])
 	y = check(x, y, "routeAutoAdvance", L["Farm route: auto next stop"], L["Move the route's waypoint on when you reach each stop."])
+	y = heading(x, y - 8, L["Gold per hour"])
+	y = check(x, y, "goldPanel", L["Gold per hour panel"], L["Values what you gather and skin at market prices and shows gold per hour. Right-click it to choose what counts."])
+	y = check(x, y, "autoScan", L["Scan the Auction House when it opens"], L["At most once an hour. Without it, use the Spotter: scan prices button on the Auction House."])
 	y = heading(x, y - 8, L["Window"])
 	p.updScale, y = stepper(x, y, function() return string.format(L["Window scale:  %d%%"], math.floor(ns.db.settings.windowScale * 100 + 0.5)) end, function(d)
 		local st = ns.db.settings
@@ -1458,7 +1461,8 @@ local function build()
 		for i = 1, math.min(#ids, 25) do
 			local chance, _, kills = ns:DropRate(ids[i], state.selected)
 			if chance then any = true end
-			GameTooltip:AddDoubleLine("|T" .. itemIcon(ids[i]) .. ":0|t " .. itemColoredName(ids[i]),
+			local each = ns.MarketPrice and ns:MarketPrice(ids[i])
+			GameTooltip:AddDoubleLine("|T" .. itemIcon(ids[i]) .. ":0|t " .. itemColoredName(ids[i]) .. (each and (ns.Hex("faint") .. "  " .. ns.MoneyText(each, true) .. "|r") or ""),
 				chance and (ns.ChanceText(chance, kills) .. ns.Hex("faint") .. " / " .. kills .. "|r") or "", 1, 1, 1, 1, 1, 1)
 		end
 		if #skins > 0 then
@@ -1466,9 +1470,15 @@ local function build()
 			GameTooltip:AddLine(L["Skinning"])
 			for i = 1, math.min(#skins, 10) do
 				local sk = skins[i]
-				GameTooltip:AddDoubleLine("|T" .. itemIcon(sk[1]) .. ":0|t " .. itemColoredName(sk[1]),
+				local each = ns.MarketPrice and ns:MarketPrice(sk[1])
+				GameTooltip:AddDoubleLine("|T" .. itemIcon(sk[1]) .. ":0|t " .. itemColoredName(sk[1]) .. (each and (ns.Hex("faint") .. "  " .. ns.MoneyText(each, true) .. "|r") or ""),
 					ns.ChanceText(sk[2], sk[3]) .. ns.Hex("faint") .. " / " .. sk[3] .. "|r", 1, 1, 1, 1, 1, 1)
 			end
+		end
+		local loot, skin = ns.MobWorth and ns:MobWorth(state.selected)
+		if loot and (loot > 0 or (skin or 0) > 0) then
+			GameTooltip:AddLine(" ")
+			GameTooltip:AddDoubleLine(L["Worth per kill"], ns.MoneyText(loot) .. ((skin or 0) > 0 and (ns.Hex("faint") .. "  +" .. ns.MoneyText(skin) .. " " .. L["skinned"] .. "|r") or ""), 0.6, 0.8, 1, 1, 1, 1)
 		end
 		if any then GameTooltip:AddLine(L["Chance / kills counted by players (WoW Forever data pack). ~ = few kills, rough."], 0.6, 0.6, 0.6, true) end
 		if #ids > 25 then GameTooltip:AddLine("+" .. (#ids - 25) .. L[" more"], 0.6, 0.6, 0.6) end

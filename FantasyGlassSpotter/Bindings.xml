@@ -20,6 +20,9 @@
 	<Binding name="FANTASYGLASSSPOTTER_TIMERS" category="ADDONS">
 		FantasyGlassSpotter_Timers()
 	</Binding>
+	<Binding name="FANTASYGLASSSPOTTER_GOLD" category="ADDONS">
+		FantasyGlassSpotter_Gold()
+	</Binding>
 	<Binding name="FANTASYGLASSSPOTTER_ROUTENEXT" category="ADDONS">
 		FantasyGlassSpotter_RouteNext()
 	</Binding>

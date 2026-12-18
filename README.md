@@ -31,7 +31,11 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 - **Herbs, ore and treasure chests**: 51 node types, about 25,000 positions, on your maps.
 - **Farming routes**: a short loop through a mob's spawns, every mob that drops an item, or a herb
   or ore, with a waypoint that moves to the next stop as you go.
-- **What drops this?**: search an item to see which mobs drop it.
+- **What drops this?**: search an item to see which mobs drop it, with drop chances players counted.
+- **Gold per hour**: scan the Auction House once (the **Spotter: scan prices** button, or `/fgs scan`)
+  and Spotter values what you gather and skin at market prices, in a small panel: gold per hour, the
+  items earning most, and past sessions (`/fgs gold`). Right-click it to choose what counts. Drop
+  tooltips show prices and what a kill is worth; `/fgs price <item>` prints one.
 - **Search** on the world map, **filters** (rares, elites, your level), **sharing** with friends by
   code and live with your party, raid or guild.
 - **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.

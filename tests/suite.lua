@@ -898,6 +898,120 @@ do
   check(type(ns:FindItems("linen")) == "table", "searching copes with unnamed items")
 end
 
+-- 30. market prices from the Auction House, and gold per hour
+do
+  GetRealmName = function() return "Forever" end
+  UnitFactionGroup = function() return "Alliance" end
+  -- Peacebloom: one listed at 1c (left aside), then 20 at 50c, 20 at 60c, 59 at 80c
+  local LIST = { { 1, 1, 2447 }, { 20, 1000, 2447 }, { 20, 1200, 2447 }, { 59, 59 * 80, 2447 }, { 5, 1500, 2318 }, { 1, 0, 2318 } }
+  local asked = 0
+  C_AuctionHouse = {
+    ReplicateItems = function() asked = asked + 1 end,
+    GetNumReplicateItems = function() return #LIST end,
+    GetReplicateItemInfo = function(i) local e = LIST[i + 1]; return nil, nil, e[1], 1, true, 1, nil, 0, 0, e[2], 0, nil, nil, nil, nil, 0, e[3], true end,
+  }
+  C_Item = {
+    GetItemInfo = function(id) if id == 2770 then return "Copper Ore", nil, 1, 1, 1, "Trade Goods", "Metal & Stone", 20, "", nil, 5 end end,
+    GetItemInfoInstant = function(id) local sub = { [2447] = 9, [2770] = 7, [2318] = 6 }; return id, "", "", "", nil, 7, sub[id] end,
+  }
+  ns:ScanAuctionHouse()
+  check(asked == 0, "no scan while the Auction House is closed")
+  fireAll("AUCTION_HOUSE_SHOW")
+  ns:ScanAuctionHouse()
+  check(asked == 1, "a scan asks the game for every listing")
+  fireAll("REPLICATE_ITEM_LIST_UPDATE")
+  NOW = NOW + 5
+  flush()
+  local p, src = ns:MarketPrice(2447)
+  check(p == 50 and src == "ah", "market price: where the cheapest 15% of units end, not the one stack at 1c (" .. tostring(p) .. ")")
+  check(ns:MarketPrice(2318) == 300, "price per unit from a stack's buyout; bid-only listings left aside")
+  local t, listings, items = ns:MarketScanInfo()
+  check(t == NOW and listings == 6 and items == 2, "the scan's time and size are kept")
+  ns:ScanAuctionHouse()
+  check(asked == 1, "the game's 15-minute limit on full scans is respected")
+  local vp, vsrc = ns:MarketPrice(2770)
+  check(vp == 5 and vsrc == "vendor", "no Auction House price: what a vendor pays")
+  check(FantasyGlassSpotter_API.GetMarketPrice(2447) == 50, "market prices through the API")
+  check(ns.MoneyText(123456, true) == "12g 34s" and ns.MoneyText(250, true) == "2s 50c" and ns.MoneyText(7, true) == "7c", "money reads as gold, silver and copper")
+  GetRealmName = function() return "Other Realm" end
+  check(ns:MarketPrice(2447) == nil, "prices are kept per realm and faction")
+  GetRealmName = function() return "Forever" end
+
+  -- looting
+  local LOOT, MONEY = {}, 1000
+  GetMoney = function() return MONEY end
+  GetNumLootItems = function() return #LOOT end
+  GetLootSlotType = function(i) return LOOT[i].type end
+  GetLootSlotLink = function(i) return LOOT[i].id and ("|cffffffff|Hitem:" .. LOOT[i].id .. "::::|h[x]|h|r") or nil end
+  GetLootSlotInfo = function(i) return nil, "x", LOOT[i].q end
+  GetLootSourceInfo = function(i) return LOOT[i].guid, LOOT[i].q end
+  IsFishingLoot = function() return false end
+  local function loot(list)
+    LOOT = list
+    fireAll("LOOT_READY", false)
+    for i, e in ipairs(list) do if e.type == 1 then fireAll("LOOT_SLOT_CLEARED", i) end end
+    fireAll("LOOT_CLOSED")
+  end
+  local NODE, WOLF = "GameObject-0-1-0-1-1618-00001", "Creature-0-1-0-1-3100-00002"
+  local T0 = NOW
+  loot({ { type = 1, id = 2447, q = 3, guid = NODE } })
+  local g = ns:GoldSession()
+  check(g.running and #g.items == 1 and g.items[1].kind == "herb" and g.items[1].q == 3, "a herb you pick starts the session and counts as herbs")
+  check(g.rate == nil, "no rate in the first minute")
+  NOW = NOW + 600
+  fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 8613)
+  loot({ { type = 1, id = 2318, q = 2, guid = WOLF } })
+  LOOT = { { type = 1, id = 2770, q = 1, guid = WOLF }, { type = 2, guid = WOLF } }
+  fireAll("LOOT_READY", false)
+  MONEY = 1500; fireAll("PLAYER_MONEY")
+  fireAll("LOOT_SLOT_CLEARED", 1); fireAll("LOOT_CLOSED")
+  g = ns:GoldSession()
+  local kinds = {}
+  for _, e in ipairs(g.items) do kinds[e.kind .. e.id] = e.q end
+  check(kinds.skin2318 == 2, "loot after skinning counts as skinning")
+  check(kinds.mob2770 == nil, "mob drops don't count unless you choose them")
+  check(g.seconds == 600 and g.value == 3 * 50 + 2 * 300, "the session's value at market prices: " .. tostring(g.value))
+  check(g.rate == (3 * 50 + 2 * 300) * 6, "gold per hour: " .. tostring(g.rate))
+  ns.db.settings.goldCount.mob = true; ns.db.settings.goldCount.money = true
+  g = ns:GoldSession()
+  check(g.value == 750 + 5 + 500, "mob drops and coin count once chosen: " .. tostring(g.value))
+  ns.db.settings.goldCount.mob = false; ns.db.settings.goldCount.money = false
+  local rate, value, secs = FantasyGlassSpotter_API.GetGoldPerHour()
+  check(rate == 4500 and value == 750 and secs == 600, "gold per hour through the API")
+  -- without the cast, a creature's leather is a mob drop; an Item source is a container
+  loot({ { type = 1, id = 2318, q = 1, guid = WOLF }, { type = 1, id = 2447, q = 1, guid = "Item-0-1-0-1-00003" } })
+  g = ns:GoldSession()
+  kinds = {}
+  for _, e in ipairs(g.items) do kinds[e.kind .. e.id] = e.q end
+  check(kinds.skin2318 == 2, "without a skinning cast, leather from a corpse isn't counted as skinning")
+  -- stopping farming: the session pauses and the idle time doesn't count
+  NOW = NOW + 700
+  pump()
+  g = ns:GoldSession()
+  check(not g.running and g.seconds == 600, "10 minutes without counted loot pauses the session, without the idle time (" .. tostring(g.seconds) .. ")")
+  loot({ { type = 1, id = 2447, q = 1, guid = NODE } })
+  check(ns:GoldSession().running, "the next herb carries on")
+  ns:GoldPause()
+  loot({ { type = 1, id = 2447, q = 1, guid = NODE } })
+  check(not ns:GoldSession().running, "paused by hand: loot doesn't restart it")
+  -- the panel and its menu
+  local ok, err = pcall(ns.UpdateGoldPanel, ns)
+  check(ok, "the gold panel draws" .. (ok and "" or ": " .. tostring(err)))
+  check(textAny("Gold per hour") ~= nil, "the gold panel shows with a session going")
+  local w = ns:MobWorth(3100)
+  check(w and select(2, ns:MobWorth(3100)) > 0, "a mob's worth per kill includes skinning it")
+  local lines = table.concat(ns:DiagnosticLines(), "\n")
+  check(lines:find("Auction House scan: yes, last") and lines:find("Gold per hour: paused"), "diagnostics report scans and gold per hour")
+  SlashCmdList.FANTASYGLASSSPOTTER("price 2447")
+  SlashCmdList.FANTASYGLASSSPOTTER("gold history")
+  -- reset keeps the session in the history
+  ns:GoldReset()
+  local h = ns.db.goldHistory[1]
+  check(h and h.v >= 750 and h.s >= 600 and #ns:GoldSession().items == 0, "reset files the session in the history and starts afresh")
+  fireAll("AUCTION_HOUSE_CLOSED")
+  C_AuctionHouse = nil; C_Item = nil
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

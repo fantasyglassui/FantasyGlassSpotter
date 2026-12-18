@@ -1,3 +1,10 @@
+## 1.2.0
+
+- **Gold per hour** (`/fgs gold`, or a key binding): counts what you gather and skin, values it at market prices and shows gold per hour in a small glass panel, with the items that earned most. A session starts with your first herb, ore or skin and pauses after 10 minutes without loot (that time doesn't count). Right-click the panel to choose what counts (herbs, ore, skinning, fishing, chests, mob drops, coin), pause, reset or see past sessions.
+- **Market prices**: with the Auction House open, the new **Spotter: scan prices** button (or `/fgs scan`) reads every listing at once. Each item's price is where its cheapest 15% of listed units end, so one stack listed far too cheap doesn't set it. Prices are kept per realm and faction; items without one use what a vendor pays. The game allows one full scan every 15 minutes. Optional: scan whenever the Auction House opens (Settings > Gold per hour).
+- A mob's drops tooltip shows each item's price and what one kill is worth on average, skinning included. `/fgs price <item>` prints a price.
+- Other add-ons can read prices and gold per hour (`GetMarketPrice`, `GetGoldPerHour`).
+
 ## 1.1.0
 
 - **Key bindings** (Options > Key Bindings > AddOns > Fantasy Glass Spotter): open the window, track or watch your target, waypoint to the nearest tracked spawn, map search, rare log, timer panel, farming route next / previous / stop, and recording on/off.

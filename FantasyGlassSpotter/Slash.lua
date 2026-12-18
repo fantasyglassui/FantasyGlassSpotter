@@ -14,6 +14,9 @@ local HELP = {
 	L["/fgs share  - export / import sightings with friends"],
 	L["/fgs rares  - the rare log"],
 	L["/fgs timers  - show / hide the rare timer panel"],
+	L["/fgs gold [start | pause | reset | history]  - gold per hour from what you gather and skin"],
+	L["/fgs scan  - scan the Auction House for market prices (with it open)"],
+	L["/fgs price <item>  - an item's market price"],
 	L["/fgs route <mob name> [all]  - farming route through its spawns (all = the whole zone; stop / next / prev)"],
 	L["/fgs gather herbs | ore | chests | none | <node name>  - show nodes on your maps"],
 	L["/fgs watch <name>  - add / remove a rare on your watchlist"],
@@ -128,6 +131,23 @@ local function handler(msg)
 		ns.db.settings.timerPanel = not ns.db.settings.timerPanel
 		ns:Print(L["Rare timer panel "] .. (ns.db.settings.timerPanel and L["on (it shows when you track or watch something)"] or L["off"]))
 		ns:UpdateTimerPanel()
+	elseif cmd == "gold" or cmd == "gph" or cmd == "goldrate" then
+		local r = rest:lower()
+		if r == "start" or r == "resume" then ns:GoldStart(); ns.db.settings.goldPanel = true; ns:Print(L["Gold per hour: counting."])
+		elseif r == "pause" or r == "stop" then ns:GoldPause(); ns:Print(L["Gold per hour: paused."])
+		elseif r == "reset" then ns:GoldReset(); ns:Print(L["Gold per hour: reset."])
+		elseif r == "history" then ns:GoldPrintHistory()
+		else ns:ToggleGoldPanel() end
+	elseif cmd == "scan" then
+		ns:ScanAuctionHouse()
+	elseif cmd == "price" or cmd == "value" then
+		local id = tonumber(rest) or (rest ~= "" and ns:FindItems(rest, 1)[1])
+		if not id then ns:Print(L["Which item? /fgs price <item name>"]); return end
+		local p, src, age = ns:MarketPrice(id)
+		local name = ns:ItemName(id) or (L["Item "] .. id)
+		if not p then ns:Print(string.format(L["%s: no price yet. Scan the Auction House with /fgs scan."], name))
+		elseif src == "ah" then ns:Print(string.format(L["%s: %s each (Auction House, scanned %s ago)"], name, ns.MoneyText(p), ns.FormatDuration(age or 0)))
+		else ns:Print(string.format(L["%s: %s each (what a vendor pays)"], name, ns.MoneyText(p))) end
 	elseif cmd == "route" or cmd == "farm" then
 		-- "... all": the whole zone, not just the area with the most spawns
 		local whole = false
@@ -236,6 +256,7 @@ BINDING_NAME_FANTASYGLASSSPOTTER_WAYPOINT = L["Waypoint to the nearest tracked s
 BINDING_NAME_FANTASYGLASSSPOTTER_MAPSEARCH = L["Search mobs on the world map"]
 BINDING_NAME_FANTASYGLASSSPOTTER_RARELOG = L["Open / close the rare log"]
 BINDING_NAME_FANTASYGLASSSPOTTER_TIMERS = L["Show / hide the rare timer panel"]
+BINDING_NAME_FANTASYGLASSSPOTTER_GOLD = L["Show / hide the gold per hour panel"]
 BINDING_NAME_FANTASYGLASSSPOTTER_ROUTENEXT = L["Farming route: next stop"]
 BINDING_NAME_FANTASYGLASSSPOTTER_ROUTEPREV = L["Farming route: previous stop"]
 BINDING_NAME_FANTASYGLASSSPOTTER_ROUTESTOP = L["Farming route: stop"]
@@ -251,6 +272,7 @@ function FantasyGlassSpotter_Waypoint() ns:WaypointNearestTracked() end
 function FantasyGlassSpotter_MapSearch() if ns.FocusMapSearch then ns:FocusMapSearch() end end
 function FantasyGlassSpotter_RareLog() ns:ToggleRareLog() end
 function FantasyGlassSpotter_Timers() handler("timers") end
+function FantasyGlassSpotter_Gold() handler("gold") end
 function FantasyGlassSpotter_RouteNext() if ns.route then ns:RouteStep(1) else ns:Print(L["No farming route is running."]) end end
 function FantasyGlassSpotter_RoutePrev() if ns.route then ns:RouteStep(-1) else ns:Print(L["No farming route is running."]) end end
 function FantasyGlassSpotter_RouteStop() if ns.route then ns:StopRoute() end end

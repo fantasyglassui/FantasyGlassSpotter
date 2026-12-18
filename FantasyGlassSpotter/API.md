@@ -41,6 +41,8 @@ end)
 | `FindMobs(text [, limit])` | list of `{ npcID, name }`, best first (names in the player's language and in English, or an NPC ID) |
 | `GetDropRate(itemID, npcID)` | `chance` (0-1), `drops`, `kills` from what players looted (the WoW Forever data pack), or `nil` |
 | `GetSkinning(npcID)` | list of `{ itemID, chance, skinned }`, most likely first, from what players skinned (the WoW Forever data pack) |
+| `GetMarketPrice(itemID)` | copper each, `"ah"` (Auction House scan) or `"vendor"`, and the scan's age in seconds; `nil` when unknown |
+| `GetGoldPerHour()` | the gold-per-hour session: copper an hour (`nil` in its first minute), copper so far, seconds counted |
 | `GetLiveRares()` | rares whose minimap marker is up now: list of `{ npcID, name, mapID, x, y }` |
 | `GetRareLog([limit])` | rares seen, newest first: list of `{ npcID, name, time, mapID, x, y, source }` |
 | `GetNodeTypes([kind])` | herb, ore and chest names (`kind` = `"herb"`, `"ore"` or `"chest"`) |
