@@ -9,8 +9,11 @@ local L = ns.L
 local RUN_SPEED = 7        -- yards per second on foot
 local MOUNT_SPEED = 11.2   -- 60% mount
 local CLUSTER_YARDS = 25   -- points closer than this become one stop
-local MAX_STOPS = 150
+local MAX_STOPS = 400      -- a whole zone's veins or herbs fit; more is thinned evenly
 local REACHED_YARDS = 35
+local AREA_LOOP_YARDS = 2500 -- a mob or item loop longer than this is cut down to the best area
+local AREA_YARDS = 300       -- the radius of that area
+local NEIGHBOURS = 12        -- how many nearby stops the optimizer tries for each stop
 
 ---------------------------------------------------------------------------
 -- Route building
@@ -18,79 +21,218 @@ local REACHED_YARDS = 35
 local function yardsFn(mapID)
 	local w, h = ns.MapYards(mapID)
 	w, h = w or 1000, h or 667
-	return function(a, b) return math.sqrt(((a.x - b.x) * w) ^ 2 + ((a.y - b.y) * h) ^ 2) end
+	local sqrt = math.sqrt
+	return function(a, b)
+		local dx, dy = (a.x - b.x) * w, (a.y - b.y) * h
+		return sqrt(dx * dx + dy * dy)
+	end
 end
 
--- merge points that are very close together
-local function cluster(points, dist)
-	local out = {}
+-- merge points that are very close together into one stop (n = how many points it stands for).
+-- Points are bucketed in a grid, so this stays fast with hundreds of points.
+local function cluster(points, dist, w, h)
+	local cw, ch = CLUSTER_YARDS / (w or 1000), CLUSTER_YARDS / (h or 667)
+	local grid, out = {}, {}
 	for _, p in ipairs(points) do
-		local merged = false
-		for _, q in ipairs(out) do
-			if dist(p, q) < CLUSTER_YARDS then
-				q.x = (q.x * q.n + p.x) / (q.n + 1)
-				q.y = (q.y * q.n + p.y) / (q.n + 1)
-				q.n = q.n + 1
-				merged = true
-				break
+		local gx, gy = math.floor(p.x / cw), math.floor(p.y / ch)
+		local hit
+		for dx = -1, 1 do
+			for dy = -1, 1 do
+				local cell = grid[(gx + dx) * 100000 + gy + dy]
+				if cell then
+					for _, q in ipairs(cell) do
+						if not hit and dist(p, q) < CLUSTER_YARDS then hit = q end
+					end
+				end
 			end
 		end
-		if not merged then out[#out + 1] = { x = p.x, y = p.y, n = 1 } end
+		if hit then
+			hit.x = (hit.x * hit.n + p.x) / (hit.n + 1)
+			hit.y = (hit.y * hit.n + p.y) / (hit.n + 1)
+			hit.n = hit.n + 1
+		else
+			local q = { x = p.x, y = p.y, n = 1 }
+			out[#out + 1] = q
+			local key = gx * 100000 + gy
+			grid[key] = grid[key] or {}
+			table.insert(grid[key], q)
+		end
 	end
-	-- too many stops: keep the densest ones
+	-- too many stops: keep every k-th, so the loop still covers the whole zone
 	if #out > MAX_STOPS then
-		table.sort(out, function(a, b) return a.n > b.n end)
-		for i = #out, MAX_STOPS + 1, -1 do out[i] = nil end
+		local kept, step = {}, #out / MAX_STOPS
+		for i = 1, MAX_STOPS do kept[i] = out[math.floor((i - 1) * step) + 1] end
+		out = kept
 	end
 	return out
 end
 
--- nearest-neighbour tour from the start point, then 2-opt to remove crossings
+-- the closed loop through stops, as short as we can make it quickly:
+-- nearest-neighbour from the start, then 2-opt and or-opt moves between nearby stops until nothing helps
 local function solve(stops, dist, start)
 	local n = #stops
-	if n <= 2 then return stops end
-	local first, bestD = 1, nil
-	if start then
-		for i, p in ipairs(stops) do
-			local d = dist(p, start)
-			if not bestD or d < bestD then first, bestD = i, d end
+	if n <= 3 then return stops end
+	-- distances, once (the map's scale comes from dist itself: one yard step along each axis)
+	local sx = dist({ x = 0, y = 0 }, { x = 1, y = 0 })
+	local sy = dist({ x = 0, y = 0 }, { x = 0, y = 1 })
+	local X, Y = {}, {}
+	for i = 1, n do X[i], Y[i] = stops[i].x * sx, stops[i].y * sy end
+	local sqrt = math.sqrt
+	local D = {}
+	for i = 1, n do
+		local row, xi, yi = {}, X[i], Y[i]
+		for j = 1, i - 1 do row[j] = D[j][i] end
+		row[i] = 0
+		for j = i + 1, n do
+			local dx, dy = xi - X[j], yi - Y[j]
+			row[j] = sqrt(dx * dx + dy * dy)
 		end
+		D[i] = row
 	end
-	local used, tour = {}, { stops[first] }
-	used[first] = true
-	for _ = 2, n do
-		local last = tour[#tour]
-		local bi, bd
-		for i, p in ipairs(stops) do
-			if not used[i] then
-				local d = dist(last, p)
-				if not bd or d < bd then bi, bd = i, d end
-			end
-		end
-		used[bi] = true
-		tour[#tour + 1] = stops[bi]
-	end
-	-- 2-opt on the closed loop
-	local improved, passes = true, 0
-	while improved and passes < 30 do
-		improved = false
-		passes = passes + 1
-		for i = 1, n - 2 do
-			for k = i + 1, n - 1 do
-				local a, b = tour[i], tour[i + 1]
-				local c, d = tour[k], tour[k % n + 1]
-				if dist(a, c) + dist(b, d) < dist(a, b) + dist(c, d) - 0.01 then
-					local lo, hi = i + 1, k
-					while lo < hi do
-						tour[lo], tour[hi] = tour[hi], tour[lo]
-						lo, hi = lo + 1, hi - 1
-					end
-					improved = true
+	-- each stop's nearest stops, nearest first (on small loops: all of them, so nothing is missed)
+	local near = {}
+	local K = math.min(n - 1, NEIGHBOURS)
+	for i = 1, n do
+		local row, t = D[i], {}
+		if K == n - 1 then
+			for j = 1, n do if j ~= i then t[#t + 1] = j end end
+			table.sort(t, function(a, b) return row[a] < row[b] end)
+		else
+			-- keep the K nearest in order (cheaper than sorting all n)
+			local td = {}
+			for j = 1, n do
+				local d = row[j]
+				if j ~= i and (#t < K or d < td[#t]) then
+					local at = #t < K and #t + 1 or K
+					while at > 1 and td[at - 1] > d do t[at], td[at] = t[at - 1], td[at - 1]; at = at - 1 end
+					t[at], td[at] = j, d
 				end
 			end
 		end
+		near[i] = t
 	end
-	return tour
+	-- nearest-neighbour tour (of indices)
+	local first = 1
+	if start then
+		local bd
+		for i, p in ipairs(stops) do
+			local d = dist(p, start)
+			if not bd or d < bd then first, bd = i, d end
+		end
+	end
+	local used, tour = { [first] = true }, { first }
+	for _ = 2, n do
+		local last, bi, bd = tour[#tour], nil, nil
+		for _, j in ipairs(near[last]) do
+			if not used[j] then bi, bd = j, D[last][j]; break end
+		end
+		if not bi then
+			for j = 1, n do
+				if not used[j] and (not bd or D[last][j] < bd) then bi, bd = j, D[last][j] end
+			end
+		end
+		used[bi] = true
+		tour[#tour + 1] = bi
+	end
+	local pos = {}
+	local function index() for i = 1, n do pos[tour[i]] = i end end
+	index()
+	local function nxt(i) return i == n and 1 or i + 1 end
+	local function reverse(i, k) -- reverse tour[i..k], i < k
+		while i < k do
+			tour[i], tour[k] = tour[k], tour[i]
+			pos[tour[i]], pos[tour[k]] = i, k
+			i, k = i + 1, k - 1
+		end
+	end
+	local budget = 400000 -- caps the work, so even a huge zone can't freeze the game
+	local improved = true
+	while improved and budget > 0 do
+		improved = false
+		-- 2-opt: replace edges (a,b) and (c,d) with (a,c) and (b,d) when c is one of a's neighbours
+		for i = 1, n do
+			local a, b = tour[i], tour[nxt(i)]
+			local dab = D[a][b]
+			for _, c in ipairs(near[a]) do
+				budget = budget - 1
+				local dac = D[a][c]
+				if dac >= dab then break end
+				local k = pos[c]
+				local d = tour[nxt(k)]
+				if c ~= b and d ~= a and dac + D[b][d] < dab + D[c][d] - 0.01 then
+					local lo, hi = nxt(i), k
+					if lo > hi then lo, hi = nxt(k), i end
+					reverse(lo, hi)
+					improved = true
+					a, b = tour[i], tour[nxt(i)]
+					dab = D[a][b]
+				end
+			end
+		end
+		-- or-opt: move a run of 1 to 3 stops between two stops nearer to it
+		for len = 1, 3 do
+			local i = 1
+			while i <= n and n > len + 3 do
+				budget = budget - 1
+				local s1 = i
+				local s2 = ((i + len - 2) % n) + 1
+				local p, q = tour[((s1 - 2) % n) + 1], tour[nxt(s2)]
+				local first2, last2 = tour[s1], tour[s2]
+				local gain = D[p][first2] + D[last2][q] - D[p][q]
+				local moved = false
+				for _, c in ipairs(near[first2]) do
+					local ci = pos[c]
+					-- c must lie outside the run
+					local inside = false
+					for t = 0, len - 1 do if ((s1 - 1 + t) % n) + 1 == ci then inside = true end end
+					if not inside and c ~= p then
+						local e = tour[nxt(ci)]
+						if e ~= first2 then
+							-- insert between c and e, in either direction
+							local fwd = D[c][first2] + D[last2][e] - D[c][e]
+							local bwd = D[c][last2] + D[first2][e] - D[c][e]
+							local cost = math.min(fwd, bwd)
+							if cost < gain - 0.01 then
+								local run = {}
+								for t = 0, len - 1 do run[#run + 1] = tour[((s1 - 1 + t) % n) + 1] end
+								if bwd < fwd then
+									local r = {}
+									for t = #run, 1, -1 do r[#r + 1] = run[t] end
+									run = r
+								end
+								local inRun = {}
+								for _, v in ipairs(run) do inRun[v] = true end
+								local rest = {}
+								for t = 1, n do
+									local v = tour[t]
+									if not inRun[v] then
+										rest[#rest + 1] = v
+										if v == c then for _, rv in ipairs(run) do rest[#rest + 1] = rv end end
+									end
+								end
+								tour = rest
+								index()
+								improved, moved = true, true
+								budget = budget - n
+								break
+							end
+						end
+					end
+				end
+				if not moved then i = i + 1 end
+				if budget <= 0 then break end
+			end
+		end
+	end
+	-- start at the stop nearest you (else where the tour began), heading the shorter way round first
+	local s = pos[first]
+	local out = {}
+	local fwdFirst = D[tour[s]][tour[nxt(s)]] <= D[tour[s]][tour[((s - 2) % n) + 1]]
+	for t = 0, n - 1 do
+		local idx = fwdFirst and (((s - 1 + t) % n) + 1) or (((s - 1 - t) % n) + 1)
+		out[#out + 1] = stops[tour[idx]]
+	end
+	return out
 end
 
 local function loopLength(stops, dist)
@@ -99,6 +241,28 @@ local function loopLength(stops, dist)
 	for i = 1, n do total = total + dist(stops[i], stops[i % n + 1]) end
 	return total
 end
+
+-- for a mob or item whose spots spread over a whole zone: the area (AREA_YARDS around a stop) with
+-- the most spawns, preferring one near you when it's nearly as good
+local function bestArea(stops, dist, start)
+	local best, bestScore, nearBest, nearScore
+	for _, c in ipairs(stops) do
+		local score = 0
+		for _, q in ipairs(stops) do
+			if dist(c, q) <= AREA_YARDS then score = score + q.n end
+		end
+		if not bestScore or score > bestScore then best, bestScore = c, score end
+		if start and dist(c, start) <= AREA_YARDS * 1.5 and (not nearScore or score > nearScore) then nearBest, nearScore = c, score end
+	end
+	local center = (nearScore and nearScore >= bestScore * 0.6) and nearBest or best
+	local out = {}
+	for _, q in ipairs(stops) do
+		if dist(center, q) <= AREA_YARDS then out[#out + 1] = q end
+	end
+	return out
+end
+
+ns.RouteSolver = { cluster = cluster, solve = solve, loopLength = loopLength, bestArea = bestArea, yardsFn = yardsFn }
 
 -- pick the zone: the one with most points, unless yours is a reasonable choice too
 -- (for a single mob, any spawns in your zone will do)
@@ -135,11 +299,21 @@ function ns:StartRoute(pointsByMap, label, opts)
 		return
 	end
 	local dist = yardsFn(mapID)
-	local stops = cluster(points, dist)
+	local w, h = self.MapYards(mapID)
+	local stops = cluster(points, dist, w, h)
 	local pm, px, py = self.PlayerMapPos()
 	local start = (pm == mapID) and { x = px, y = py } or nil
 	stops = solve(stops, dist, start)
 	local length = loopLength(stops, dist)
+	-- farming a mob or an item: a loop across a whole zone is too long for respawns to matter, so take the best area
+	local total = #stops
+	if opts.kind ~= "node" and not opts.wholeZone and length > AREA_LOOP_YARDS then
+		local area = bestArea(stops, dist, start)
+		if #area >= 3 and #area < total then
+			stops = solve(area, dist, start)
+			length = loopLength(stops, dist)
+		end
+	end
 	self.route = {
 		mapID = mapID, stops = stops, idx = 1, label = label, length = length,
 		respawn = opts.respawn, kind = opts.kind,
@@ -148,6 +322,11 @@ function ns:StartRoute(pointsByMap, label, opts)
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.ShowRouteBar then self:ShowRouteBar() end
 	self:Print(string.format(L["Farming route for %s in %s: %d stops, %s."], label, self.GetMapName(mapID), #stops, self:RouteTimeText()))
+	if #stops < total and opts.kind == "mob" then
+		self:Print(string.format(L["It covers the area with the most spawns (%d of %d spots). For the whole zone: /fgs route %s all"], #stops, total, label))
+	elseif #stops < total then
+		self:Print(string.format(L["It covers the area with the most spawns (%d of %d spots)."], #stops, total))
+	end
 	self:Notify()
 end
 
@@ -159,12 +338,12 @@ function ns:StopRoute()
 	self:Notify()
 end
 
-function ns:RouteForMob(npcID, mapID)
+function ns:RouteForMob(npcID, mapID, wholeZone)
 	local byMap = {}
 	for m in pairs(self:MapsFor(npcID)) do byMap[m] = self:PointsFor(npcID, m) end
 	local info = self:MobInfo(npcID)
 	local est = self.RespawnEstimate and self:RespawnEstimate(npcID)
-	self:StartRoute(byMap, info and info.name or (L["NPC "] .. npcID), { mapID = mapID, respawn = est, kind = "mob" })
+	self:StartRoute(byMap, info and info.name or (L["NPC "] .. npcID), { mapID = mapID, respawn = est, kind = "mob", wholeZone = wholeZone })
 end
 
 function ns:RouteForItem(itemID)

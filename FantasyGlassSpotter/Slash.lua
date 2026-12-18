@@ -14,7 +14,7 @@ local HELP = {
 	L["/fgs share  - export / import sightings with friends"],
 	L["/fgs rares  - the rare log"],
 	L["/fgs timers  - show / hide the rare timer panel"],
-	L["/fgs route <mob name>  - farming route through its spawns (stop / next / prev)"],
+	L["/fgs route <mob name> [all]  - farming route through its spawns (all = the whole zone; stop / next / prev)"],
 	L["/fgs gather herbs | ore | chests | none | <node name>  - show nodes on your maps"],
 	L["/fgs watch <name>  - add / remove a rare on your watchlist"],
 	L["/fgs rarealerts all | watchlist | off  - which rares alert you"],
@@ -129,13 +129,16 @@ local function handler(msg)
 		ns:Print(L["Rare timer panel "] .. (ns.db.settings.timerPanel and L["on (it shows when you track or watch something)"] or L["off"]))
 		ns:UpdateTimerPanel()
 	elseif cmd == "route" or cmd == "farm" then
+		-- "... all": the whole zone, not just the area with the most spawns
+		local whole = false
+		if rest:lower():match("%s+all$") then whole = true; rest = rest:gsub("%s+[aA][lL][lL]$", "") end
 		local r = rest:lower()
 		if r == "stop" or r == "off" or r == "clear" then ns:StopRoute()
 		elseif r == "next" then ns:RouteStep(1)
 		elseif r == "prev" or r == "back" then ns:RouteStep(-1)
 		elseif rest == "" then
 			local id = ns.NpcIDFromGUID(UnitGUID("target"))
-			if id then ns:RouteForMob(id) else ns:Print(L["Use /fgs route <mob name>, or target a mob."]) end
+			if id then ns:RouteForMob(id, nil, whole) else ns:Print(L["Use /fgs route <mob name>, or target a mob."]) end
 		else
 			local node = ns.nodes and ns:NodeData(rest) and rest
 			if not node and ns.nodes then
@@ -144,7 +147,7 @@ local function handler(msg)
 			if node then ns:RouteForNode(node)
 			else
 				local id = ns:ResolveMob(rest)
-				if id then ns:RouteForMob(id) else ns:Print(L["No mob or node matches '"] .. rest .. "'.") end
+				if id then ns:RouteForMob(id, nil, whole) else ns:Print(L["No mob or node matches '"] .. rest .. "'.") end
 			end
 		end
 	elseif cmd == "gather" or cmd == "nodes" then

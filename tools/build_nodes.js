@@ -95,3 +95,6 @@ ${lines.join('\n')}
 `;
 fs.writeFileSync(path.join(outDir, 'Nodes.lua'), out);
 console.log({ objectIDs: found, nodeTypes: lines.length, points: pts, bytes: out.length, missing: Object.keys(NODES).filter(n => !merged[n]) });
+
+// merge repeated points and tidy patrol paths (tools/compact_data.js)
+require('./compact_data').compactAll(outDir);

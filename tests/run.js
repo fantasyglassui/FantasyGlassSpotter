@@ -110,6 +110,14 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
+// the data cleanup tool
+{
+  const { dedupe, simplify } = require('../tools/compact_data');
+  const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) failed = true; };
+  ok(JSON.stringify(dedupe([10, 10, 10.1, 10, 20, 20, 10, 10.1])) === '[10,10,20,20]', 'repeated spots become one');
+  ok(JSON.stringify(simplify([0, 0, 0, 0, 5, 0.05, 10, 0, 10, 10])) === '[0,0,10,0,10,10]', 'patrol paths drop points that add nothing');
+}
+
 // 2. suites
 function runSuite(file) {
   const L = lauxlib.luaL_newstate();
@@ -138,7 +146,7 @@ function runSuite(file) {
   return true;
 }
 // (checks above printed before the capture started)
-const EARLY_PASSES = 5;
+const EARLY_PASSES = 7;
 // capture the Lua print output to find failures
 const realWrite = process.stdout.write.bind(process.stdout);
 let buffer = '';

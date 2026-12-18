@@ -175,3 +175,6 @@ for (const file of fs.readdirSync(path.join(qdb, 'l10n/Forever/lookupNpcs'))) {
 }
 console.log({ npcs: keptNpc.size, routes: routeCount, routeVerts, items: keptItems.size, locales });
 for (const f of fs.readdirSync(outDir)) console.log(f, fs.statSync(path.join(outDir, f)).size);
+
+// merge repeated points and tidy patrol paths (tools/compact_data.js)
+require('./compact_data').compactAll(outDir);

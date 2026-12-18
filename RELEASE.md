@@ -13,6 +13,12 @@
   - Switching tabs no longer leaves another list's mob in the details.
   - **Settings in sections**: Recording, Rares, Sharing, Map & minimap, Alerts, Farm routes, Window and Data.
   - **Compact window** (the button by the close button, or `/fgs compact`): an icon sidebar and just the list.
+- **Better farming routes**:
+  - Loops are about 8% shorter for herbs, ore and chests and 6% shorter for mobs (measured over every zone in the database), and start at the stop nearest you.
+  - Herb and ore routes keep every spot in the zone (up to 400 stops; before, anything past 150 was dropped).
+  - A mob or item spread over a whole zone gets a loop through the area with the most spawns, preferring one near you (typically a third of the length). `/fgs route <mob> all` still loops the whole zone.
+  - Building a route stays quick even in the busiest zones.
+- **Cleaner locations**: about 1,500 repeated spawn points and 600 repeated herb and ore points (the same spot listed twice) are merged, and patrol paths lose points that added nothing.
 - **Works with other add-ons**: spawn spots from **Questie** and **AetherGuide**, when installed, show where you and the database have none (Settings > Spots from other add-ons; their tooltip says where they came from). Spotter also gives **AetherGuide** its spawn spots, levels and respawn times, and other add-ons can read everything through `FantasyGlassSpotter_API` (see `API.md`).
 - **What's new**: after an update, a short list of the changes (`/fgs news`).
 - Toggle switches and filled buttons stay readable with pale or white theme accents, long words shrink to fit their buttons, and the settings steppers no longer cover their labels.

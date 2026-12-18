@@ -396,6 +396,57 @@ ns:RouteForItem(itemsR[1])
 check(ns.route and #ns.route.stops > 10, "route through Runecloth droppers: "..(ns.route and #ns.route.stops or 0).." stops in "..ns.GetMapName(ns.route.mapID))
 ns:RouteForNode("Peacebloom", 1429)
 check(ns.route and ns.route.mapID == 1429 and ns:NodeShown("Peacebloom"), "route through Peacebloom in Elwynn: "..#ns.route.stops.." stops")
+-- every Peacebloom spot in Elwynn is a stop (no more dropping past 150)
+do
+  local RS = ns.RouteSolver
+  local dist = RS.yardsFn(1429)
+  local w, h = ns.MapYards(1429)
+  local all = RS.cluster(ns:NodePoints("Peacebloom", 1429), dist, w, h)
+  check(#ns.route.stops == #all, "herb route keeps every spot: " .. #ns.route.stops .. " of " .. #all)
+end
+-- the solver: a real loop through every stop, shorter than the plain nearest-neighbour one
+do
+  local RS = ns.RouteSolver
+  local dist = RS.yardsFn(1429)
+  math.randomseed(7)
+  local stops = {}
+  for i = 1, 120 do stops[i] = { x = math.random(), y = math.random(), n = 1 } end
+  local loop = RS.solve(stops, dist, { x = 0.5, y = 0.5 })
+  local seen, ok = {}, #loop == #stops
+  for _, p in ipairs(loop) do if seen[p] then ok = false end; seen[p] = true end
+  check(ok, "the loop visits every stop once")
+  -- plain nearest neighbour, for comparison
+  local left, nn, cur = {}, {}, nil
+  for i, p in ipairs(stops) do left[i] = p end
+  cur = table.remove(left, 1); nn[1] = cur
+  while #left > 0 do
+    local bi, bd = 1, nil
+    for i, p in ipairs(left) do local d = dist(cur, p); if not bd or d < bd then bi, bd = i, d end end
+    cur = table.remove(left, bi); nn[#nn + 1] = cur
+  end
+  local a, b = RS.loopLength(loop, dist), RS.loopLength(nn, dist)
+  check(a < b * 0.92, string.format("optimised loop is shorter: %.0f yd vs %.0f nearest-neighbour", a, b))
+  local d1 = dist(loop[1], { x = 0.5, y = 0.5 })
+  local closest = true
+  for _, p in ipairs(stops) do if dist(p, { x = 0.5, y = 0.5 }) < d1 - 0.001 then closest = false end end
+  check(closest, "the loop starts at the stop nearest you")
+end
+-- a mob spread over the whole zone: the route takes the area with the most spawns
+do
+  local pts = {}
+  for i = 1, 12 do pts[#pts + 1] = { x = 0.10 + (i % 4) * 0.01, y = 0.10 + math.floor(i / 4) * 0.01 } end
+  for i = 1, 4 do pts[#pts + 1] = { x = 0.90 - i * 0.02, y = 0.90 } end
+  ns:StartRoute({ [1429] = pts }, "spread", { kind = "mob", mapID = 1429 })
+  local near = true
+  for _, p in ipairs(ns.route.stops) do if p.x > 0.5 then near = false end end
+  check(near and #ns.route.stops < 16, "spread-out mob: the route keeps to the busiest area (" .. #ns.route.stops .. " stops)")
+  ns:StartRoute({ [1429] = pts }, "spread", { kind = "mob", mapID = 1429, wholeZone = true })
+  local far = false
+  for _, p in ipairs(ns.route.stops) do if p.x > 0.5 then far = true end end
+  check(far, "... and the whole zone when asked")
+  SlashCmdList.FANTASYGLASSSPOTTER("route Hogger all")
+  check(ns.route and ns.route.label == "Hogger", "/fgs route <mob> all")
+end
 SlashCmdList.FANTASYGLASSSPOTTER("route stop")
 check(ns.route == nil and not rb:IsShown(), "route stops")
 
