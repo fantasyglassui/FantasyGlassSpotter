@@ -23,6 +23,8 @@ local function newObj()
   o.SetWidth = function(_, w) st.w = w end
   o.GetSize = function() return st.w, st.h end
   o.GetCenter = function() return 0, 0 end
+  o.GetLeft = function() return 100 end
+  o.GetTop = function() return 500 end
   o.GetScale = function() return 1 end
   o.GetEffectiveScale = function() return 1 end
   o.GetFrameLevel = function() return 1 end
@@ -245,6 +247,14 @@ check(ok2, "minimap refresh with arrow "..tostring(e2 or ""))
 local searchBar
 for _, f in ipairs(frames) do if f._st.scripts.OnArrowPressed then searchBar = f end end
 ns.db.settings.mapSearch = true; ns:Notify()
+local msb = FantasyGlassSpotterMapSearchButton
+check(msb and msb:IsShown() and not searchBar:IsShown(), "map search starts as a small button")
+msb:Fire("OnClick", "LeftButton")
+check(searchBar:IsShown(), "clicking the button opens the search bar")
+msb:Fire("OnDragStart"); msb:Fire("OnDragStop")
+check(type(ns.db.settings.mapSearchPos) == "table", "dragging the button saves its place")
+msb:Fire("OnClick", "RightButton")
+check(ns.db.settings.mapSearchPos == nil, "right-click puts it back")
 searchBar:SetText("runecloth"); searchBar:Fire("OnTextChanged")
 local itemRow
 for _, f in ipairs(frames) do if type(rawget(f, "npcID")) == "table" and f:IsShown() then itemRow = f end end

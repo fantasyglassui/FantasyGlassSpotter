@@ -3,6 +3,7 @@
 - **Key bindings** (Options > Key Bindings > AddOns > Fantasy Glass Spotter): open the window, track or watch your target, waypoint to the nearest tracked spawn, map search, rare log, timer panel, farming route next / previous / stop, and recording on/off.
 - **German interface** on German clients. Every text can now be translated; more languages can follow.
 - **Contribute data** (Settings, or `/fgs contribute`): makes a code with what your recordings add to the bundled database. Paste it into the Spawn data form on GitHub; spots several players report are added in later releases. Nothing is sent automatically.
+- The world map's mob search is now a small button under the map's own buttons, so it no longer covers the map. Click it to search; drag it anywhere on the map (its place is saved), right-click to put it back.
 - **What's new**: after an update, a short list of the changes (`/fgs news`).
 - Toggle switches and filled buttons stay readable with pale or white theme accents, long words shrink to fit their buttons, and the settings steppers no longer cover their labels.
 - Mob names with spaces now survive sharing codes.

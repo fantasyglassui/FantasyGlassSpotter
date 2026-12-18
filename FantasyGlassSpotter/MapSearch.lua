@@ -166,40 +166,132 @@ local function update()
 	paintSelection()
 end
 
+-- The search lives in a small button on the map (by default under the map's own buttons, top left).
+-- Clicking it opens the bar beside it; the bar folds away again when you leave it empty. Drag the
+-- button to put it anywhere on the map: its place is saved. Right-click puts it back.
+local btn
+local DEFAULT_POS = { x = 14, y = -150 } -- from the map's top left
+
+local function host()
+	local sc = WorldMapFrame.ScrollContainer
+	return type(sc) == "table" and sc or WorldMapFrame
+end
+
+-- the bar and its results open toward the middle of the map, so they never run off its edge
+local function placeBar()
+	if not (btn and bar) then return end
+	local h = host()
+	local hx, hy = h:GetCenter()
+	local bx, by = btn:GetCenter()
+	local right = not (hx and bx) or bx <= hx
+	local down = not (hy and by) or by >= hy
+	bar:ClearAllPoints()
+	if right then bar:SetPoint("LEFT", btn, "RIGHT", 6, 0) else bar:SetPoint("RIGHT", btn, "LEFT", -6, 0) end
+	results:ClearAllPoints()
+	local v, ov = down and "TOP" or "BOTTOM", down and "BOTTOM" or "TOP"
+	local side = right and "LEFT" or "RIGHT"
+	results:SetPoint(v .. side, bar, ov .. side, 0, down and -4 or 4)
+end
+
+local function placeButton()
+	local pos = ns.db.settings.mapSearchPos or DEFAULT_POS
+	btn:ClearAllPoints()
+	btn:SetPoint("TOPLEFT", host(), "TOPLEFT", pos.x, pos.y)
+	placeBar()
+end
+
+local function expand()
+	placeBar()
+	bar:Show()
+	bar:SetFocus()
+end
+
+local function collapse()
+	if not bar then return end
+	bar:ClearFocus()
+	hideResults()
+	bar:Hide()
+end
+
 local function build()
 	if bar or not WorldMapFrame then return end
 	local T = ns.Theme
-	local host = WorldMapFrame.ScrollContainer or WorldMapFrame
-	bar = T.SearchBox(WorldMapFrame, 230, 26, L["Find a mob..."])
+
+	btn = CreateFrame("Button", "FantasyGlassSpotterMapSearchButton", WorldMapFrame)
+	btn:SetSize(28, 28)
+	btn:SetFrameStrata("HIGH")
+	btn:SetClampedToScreen(true)
+	T.Glass(btn, "window")
+	local icon = btn:CreateTexture(nil, "OVERLAY")
+	icon:SetSize(15, 15)
+	icon:SetPoint("CENTER")
+	icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+	btn.icon = icon
+	local skull = btn:CreateTexture(nil, "OVERLAY", nil, 1)
+	skull:SetSize(11, 11)
+	skull:SetPoint("BOTTOMRIGHT", 1, -1)
+	skull:SetTexture(ns.ICON_PATH .. 8)
+	btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	btn:RegisterForDrag("LeftButton")
+	btn:SetMovable(true)
+	btn:SetScript("OnClick", function(_, button)
+		if button == "RightButton" then
+			ns.db.settings.mapSearchPos = nil
+			placeButton()
+			return
+		end
+		if bar:IsShown() then collapse() else expand() end
+	end)
+	btn:SetScript("OnDragStart", function(self) collapse(); self:StartMoving() end)
+	btn:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		local h = host()
+		local l, t = self:GetLeft(), self:GetTop()
+		local hl, ht = h:GetLeft(), h:GetTop()
+		if l and hl then
+			local s = self:GetEffectiveScale() / h:GetEffectiveScale()
+			ns.db.settings.mapSearchPos = { x = math.floor(l * s - hl + 0.5), y = math.floor(t * s - ht + 0.5) }
+		end
+		placeButton()
+	end)
+	btn:SetScript("OnEnter", function(self)
+		icon:SetVertexColor(T.C("accent"))
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L["Find a mob or an item"])
+		GameTooltip:AddLine(L["Click: search  -  Drag: move  -  Right-click: put back"], 0.8, 0.8, 0.8)
+		GameTooltip:Show()
+	end)
+	btn:SetScript("OnLeave", function() icon:SetVertexColor(1, 1, 1); GameTooltip:Hide() end)
+
+	bar = T.SearchBox(btn, 230, 26, L["Find a mob..."])
 	bar:SetFrameStrata("DIALOG")
-	bar:SetPoint("TOPRIGHT", host, "TOPRIGHT", -14, -14)
-	-- a gold rim so it reads as part of the map's frame
 	T.Edge(bar, "BACKGROUND", -6, 0, 0, 0, 0.6, -1) -- a dark outline so it reads over map art
-	local crest = bar:CreateTexture(nil, "OVERLAY")
-	crest:SetSize(18, 18)
-	crest:SetPoint("RIGHT", bar, "LEFT", -6, 0)
-	crest:SetTexture(ns.ICON_PATH .. 8)
 
 	results = CreateFrame("Frame", nil, bar)
 	results:SetFrameStrata("DIALOG")
 	results:SetWidth(320)
-	results:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -4)
 	T.Glass(results, "window")
 	results.none = T.Text(results, 12, "muted")
 	results.none:SetPoint("CENTER")
 	results.none:SetText(L["No mob by that name"])
 	results:Hide()
+	bar:Hide()
+	placeButton()
 
 	bar:HookScript("OnTextChanged", update)
 	bar:HookScript("OnEditFocusGained", update)
 	bar:HookScript("OnEditFocusLost", function()
 		C_Timer.After(0.2, function()
-			if results and not results:IsMouseOver() then hideResults() end
+			if results and not results:IsMouseOver() then
+				hideResults()
+				-- an empty bar folds back into its button
+				if bar and bar:GetText() == "" and not bar:HasFocus() then bar:Hide() end
+			end
 		end)
 	end)
 	bar:SetScript("OnEnterPressed", function() choose(current[sel]) end)
 	bar:SetScript("OnEscapePressed", function(self)
-		if results:IsShown() then hideResults() else self:ClearFocus() end
+		if results:IsShown() then hideResults() else collapse() end
 	end)
 	bar:SetScript("OnTabPressed", function()
 		if #current > 0 then sel = (sel % #current) + 1; paintSelection() end
@@ -217,10 +309,10 @@ function ns:UpdateMapSearch()
 	if not self.db then return end
 	if self.db.settings.mapSearch and WorldMapFrame then
 		build()
-		if bar then bar:Show() end
-	elseif bar then
-		bar:ClearFocus()
-		bar:Hide()
+		if btn then btn:Show() end
+	elseif btn then
+		collapse()
+		btn:Hide()
 	end
 end
 
@@ -232,7 +324,7 @@ f:SetScript("OnEvent", function()
 	ns:UpdateMapSearch()
 	if WorldMapFrame then
 		WorldMapFrame:HookScript("OnHide", function()
-			if bar then bar:ClearFocus(); hideResults() end
+			if bar and bar:GetText() == "" then collapse() elseif bar then bar:ClearFocus(); hideResults() end
 		end)
 	end
 end)
@@ -245,5 +337,5 @@ function ns:FocusMapSearch()
 	end
 	self.db.settings.mapSearch = true
 	self:UpdateMapSearch()
-	if bar then bar:SetFocus() end
+	if bar then expand() end
 end

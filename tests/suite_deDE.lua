@@ -23,6 +23,8 @@ local function newObj()
   o.SetWidth = function(_, w) st.w = w end
   o.GetSize = function() return st.w, st.h end
   o.GetCenter = function() return 0, 0 end
+  o.GetLeft = function() return 100 end
+  o.GetTop = function() return 500 end
   o.GetScale = function() return 1 end
   o.GetEffectiveScale = function() return 1 end
   o.GetFrameLevel = function() return 1 end
