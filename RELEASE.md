@@ -4,6 +4,7 @@
 - **German interface** on German clients. Every text can now be translated; more languages can follow.
 - **Contribute data** (Settings, or `/fgs contribute`): makes a code with what your recordings add to the bundled database. Paste it into the Spawn data form on GitHub; spots several players report are added in later releases. Nothing is sent automatically.
 - The world map's mob search is now a small button under the map's own buttons, so it no longer covers the map. Click it to search; drag it anywhere on the map (its place is saved), right-click to put it back.
+- **Works with other add-ons**: spawn spots from **Questie** and **AetherGuide**, when installed, show where you and the database have none (Settings > Spots from other add-ons; their tooltip says where they came from). Spotter also gives **AetherGuide** its spawn spots, levels and respawn times, and other add-ons can read everything through `FantasyGlassSpotter_API` (see `API.md`).
 - **What's new**: after an update, a short list of the changes (`/fgs news`).
 - Toggle switches and filled buttons stay readable with pale or white theme accents, long words shrink to fit their buttons, and the settings steppers no longer cover their labels.
 - Mob names with spaces now survive sharing codes.

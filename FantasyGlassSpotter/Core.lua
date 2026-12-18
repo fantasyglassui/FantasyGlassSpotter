@@ -52,6 +52,7 @@ local defaults = {
 		hideFriendly = true,   -- hide friendly NPCs in zone lists
 		minimapButton = true,
 		mapSearch = true,      -- search bar on the world map
+		otherAddons = true,    -- spots from other installed add-ons (Sources.lua)
 		fguiToasts = true,     -- with Fantasy Glass UI: show alerts as its toasts
 		routes = true,         -- draw patrol routes
 		edgeArrow = true,      -- minimap rim arrow to the nearest tracked spawn
@@ -261,6 +262,7 @@ function ns:AddSighting(npcID, mapID, x, y, opts)
 	end
 	if opts.class then mob.class = opts.class end
 	local isNew = addPoint(mob, mapID, x, y, opts.weight, opts.fromOthers)
+	if self.FireAPI then self:FireAPI("SIGHTING", npcID, mapID, x, y, opts.fromOthers and "shared" or "mine") end
 	self:Notify()
 	return isNew
 end
@@ -361,6 +363,11 @@ function ns:MapsFor(npcID)
 	local mob, b = self.db.mobs[npcID], self:Bundled(npcID)
 	if mob then for m in pairs(mob.maps) do out[m] = true end end
 	if b then for m in pairs(b[7]) do out[m] = true end end
+	-- spots other installed add-ons know (Sources.lua)
+	if self.ExternalSpawns then
+		local ext = self:ExternalSpawns(npcID)
+		if ext then for m in pairs(ext) do out[m] = true end end
+	end
 	return out
 end
 
@@ -398,6 +405,23 @@ function ns:PointsFor(npcID, mapID)
 					local d = w and math.sqrt((dx * w) ^ 2 + (dy * h) ^ 2) <= MERGE_YARDS
 						or (math.sqrt(dx * dx + dy * dy) <= MERGE_FALLBACK)
 					if d then covered = true; break end
+				end
+			end
+			if not covered then out[#out + 1] = p end
+		end
+	end
+	-- then spots from other add-ons, where neither you nor the database has one close by
+	local ext = self.ExternalSpawns and self:ExternalSpawns(npcID)
+	if ext and ext[mapID] then
+		local w, h = mapYards(mapID)
+		local n = #out
+		for _, p in ipairs(ext[mapID]) do
+			local covered = false
+			for i = 1, n do
+				local q = out[i]
+				local dx, dy = p.x - q.x, p.y - q.y
+				if (w and math.sqrt((dx * w) ^ 2 + (dy * h) ^ 2) <= MERGE_YARDS * 2) or (not w and math.sqrt(dx * dx + dy * dy) <= MERGE_FALLBACK * 2) then
+					covered = true; break
 				end
 			end
 			if not covered then out[#out + 1] = p end
@@ -502,6 +526,7 @@ function ns:Track(npcID, name)
 	end
 	if not self.db.tracked[npcID] then
 		self.db.tracked[npcID] = nextIcon(self.db)
+		if self.FireAPI then self:FireAPI("TRACKED_CHANGED", npcID, true) end
 	end
 	local info = self:MobInfo(npcID)
 	local _, _, maps = self:MobStats(npcID)
@@ -512,6 +537,7 @@ end
 function ns:Untrack(npcID)
 	if not npcID or not self.db.tracked[npcID] then return end
 	self.db.tracked[npcID] = nil
+	if self.FireAPI then self:FireAPI("TRACKED_CHANGED", npcID, false) end
 	local info = self:MobInfo(npcID)
 	self:Print(L["Stopped tracking "] .. (info and info.name or npcID))
 	self:Notify()

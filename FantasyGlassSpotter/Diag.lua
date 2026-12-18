@@ -12,6 +12,11 @@ function ns:DiagnosticLines()
 	local version, build, _, iface = GetBuildInfo and GetBuildInfo()
 	add("Fantasy Glass Spotter", self.version)
 	add("Client", tostring(version) .. " (" .. tostring(build) .. "), interface " .. tostring(iface))
+	add("Spots from other add-ons", (function()
+		local n = ns.ExternalSourceNames and ns:ExternalSourceNames() or {}
+		return (#n > 0 and table.concat(n, ", ") or "none installed") .. (ns.db.settings.otherAddons and "" or " (off)")
+	end)())
+	add("AetherGuide link", ns.aetherGuideLinked and "yes" or "no")
 	add("Locale", GetLocale and GetLocale() or "?")
 	add("Spawn database loaded", yes(self:EnsureData()))
 	if self.bundled then

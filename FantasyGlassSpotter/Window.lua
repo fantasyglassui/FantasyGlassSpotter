@@ -682,6 +682,7 @@ local function buildSettings(parent)
 			{ "vignettes", L["Detect rares from minimap markers"], L["Use the game's rare markers (vignettes) to spot rares early and get their exact position."] },
 			{ "livePins", L["Live pins for rares in view"], L["While a rare's marker is up, show where it is right now on the world map and ring it on the minimap."] },
 			{ "ignoreCritters", L["Don't record critters"] },
+			{ "otherAddons", L["Spots from other add-ons"], L["Show spawn spots that other installed add-ons know (Questie, AetherGuide) where you and the database have none."] },
 			{ "timerPanel", L["Rare timer panel"], L["A small on-screen panel with your tracked and watched mobs: up now, back in ~Xm, ..."] },
 		},
 		{
@@ -853,6 +854,14 @@ local function buildSettings(parent)
 			string.format(L["Your recordings: %d mobs, %d spawn points, respawn times for %d mobs, %d rares in the log"],
 				mobs, pts, timed, #ns.db.rareLog),
 		}
+		local others = ns.ExternalSourceNames and ns:ExternalSourceNames() or {}
+		if #others > 0 then
+			lines[#lines + 1] = string.format(L["Spots from other add-ons: %s"], table.concat(others, ", "))
+				.. (ns.db.settings.otherAddons and "" or (" " .. ns.Hex("faint") .. L["(switched off)"] .. "|r"))
+		end
+		if ns.aetherGuideLinked then
+			lines[#lines + 1] = ns.Hex("accent") .. L["AetherGuide linked|r: its lookups include Spotter's spawn spots."]
+		end
 		if ns.OpenMap and ns.OpenMap.Present() then
 			lines[#lines + 1] = ns.Hex("accent") .. L["OpenMap detected|r: pins and routes follow its seamless map; Fantasy Glass Spotter has switches in its menu."]
 		else

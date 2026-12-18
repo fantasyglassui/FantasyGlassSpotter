@@ -39,6 +39,10 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
   lettering, is dressed in Starcut, shows alerts as its notices, and adds itself to the Tools tab and info bar.
 - **Key bindings** for the window, tracking or watching your target, a waypoint to the nearest
   tracked spawn, the rare log, the timer panel and farming routes (Options > Key Bindings > AddOns).
+- **Works with other add-ons**: spots from [Questie](https://www.curseforge.com/wow/addons/questie) and
+  AetherGuide fill gaps on your maps; AetherGuide gets Spotter's spots in return; and any add-on can read
+  Spotter's spawns, rares and nodes, and hear about sightings, through `FantasyGlassSpotter_API`
+  ([API.md](FantasyGlassSpotter/API.md)).
 - Interface in **English and German**; mob and item names in 10 languages.
 - **Contribute data**: an opt-in code with what your recordings add to the database, for the
   [Spawn data form](../../issues/new?template=spawn_data.yml). Spots several players report go into the next release.

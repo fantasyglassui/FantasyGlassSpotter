@@ -26,7 +26,9 @@ local function onEnter(self)
 		GameTooltip:AddLine(L["Level "] .. lvl .. cls, 1, 1, 1)
 	end
 	local p = self.point
-	if p.db then
+	if p.from then
+		GameTooltip:AddLine(string.format(L["Spawn point from %s"], p.from), 0.6, 0.8, 1)
+	elseif p.db then
 		GameTooltip:AddLine(L["Spawn point from the bundled database"], 0.6, 0.8, 1)
 	else
 		GameTooltip:AddLine(string.format(L["You've seen it here %d time%s"], p.n, p.n == 1 and "" or "s"), 0.4, 1, 0.4)

@@ -190,6 +190,8 @@ function ns:RareSeen(npcID, name, mapID, x, y, guid, source)
 		while #log > LOG_MAX do table.remove(log) end
 	end
 
+	if self.FireAPI then self:FireAPI("RARE_SPOTTED", npcID, name, mapID, x, y, source) end
+
 	-- alert, by mode and cooldown (tracked mobs have their own alert)
 	local s = self.db.settings
 	if self.db.tracked[npcID] then self:Notify(); return end

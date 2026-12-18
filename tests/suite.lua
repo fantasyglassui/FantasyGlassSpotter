@@ -135,6 +135,18 @@ C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then
   end
   return true
 end }
+-- AetherGuide, as its public API looks (docs/API.md): Spotter registers as an extension giving NPC facts
+AG_PROVIDER = nil
+AetherGuide = { API = {
+  VERSION = 3,
+  Hello = function(info) AG_HELLO = info end,
+  RegisterExtension = function(def) AG_EXT = def; return { name = def.name } end,
+  RegisterDataProvider = function(owner, id, provider) AG_PROVIDER = provider; return true end,
+  GetEntity = function(kind, id)
+    if kind == "npc" and id == 88889 then return { name = "Guide Mob", map = 1429, x = 12, y = 34, sources = { x = { { source = "packs", value = 12 } } } } end
+    if kind == "npc" and id == 88890 then return { name = "Echo", map = 1429, x = 50, y = 50, sources = { x = { { source = "ext:FantasyGlassSpotter:spawns", value = 50 } } } } end
+  end,
+} }
 local MAIN = TOC
 for _, f in ipairs(MAIN) do
   local p = "FantasyGlassSpotter/"..f
@@ -503,6 +515,61 @@ check(r < 0.5, "pale accent: dark lettering on accent fills")
 T.P.accent = { 0.2, 0.5, 1.0 }
 check(T.Ink() == 1, "strong accent: white lettering")
 T.P.accent = saved
+
+-- 23. the public API
+local FGS = FantasyGlassSpotter_API
+check(FGS and FGS.VERSION == 1 and FGS.GetVersion().addon == ns.version, "FantasyGlassSpotter_API is there")
+local hog = ns:ResolveMob("Hogger")
+local mob = FGS.GetMob(hog)
+check(mob and mob.name == "Hogger" and next(mob.maps), "GetMob: " .. tostring(mob and mob.name))
+check(FGS:GetMob(hog).npcID == hog, "colon calls work too")
+local spawns = FGS.GetSpawns(hog)
+check(#spawns > 0 and spawns[1].source and spawns[1].x <= 1, "GetSpawns lists spots with their source: " .. tostring(spawns[1] and spawns[1].source))
+spawns[1].x = 99
+check(FGS.GetSpawns(hog)[1].x ~= 99, "results are copies")
+check(FGS.GetMob("nonsense") == nil and select(2, FGS.GetMob("nonsense")) ~= nil, "bad arguments give nil and a reason")
+check(FGS.FindMobs("hogg")[1].npcID == hog, "FindMobs")
+local heard = {}
+local hd = FGS.RegisterCallback("TRACKED_CHANGED", function(ev, id, on) heard[#heard + 1] = { id, on } end)
+FGS.RegisterCallback("TRACKED_CHANGED", function() error("a broken handler") end)
+wipe(ns.errorLog)
+FGS.Untrack(hog); FGS.Track(hog)
+check(#heard == 2 and heard[1][2] == false and heard[2][2] == true, "TRACKED_CHANGED reaches other add-ons")
+check(#ns.errorLog >= 1 and ns.db.tracked[hog], "a broken handler is logged and changes nothing")
+check(FGS.UnregisterCallback(hd), "UnregisterCallback")
+local sights = 0
+FGS.RegisterCallback("SIGHTING", function() sights = sights + 1 end)
+ns:AddSighting(hog, 1429, 0.5, 0.5, {})
+check(sights == 1, "SIGHTING reaches other add-ons")
+check(#FGS.GetNodeTypes("herb") > 10 and #FGS.GetNodes("Peacebloom") > 10, "nodes through the API")
+
+-- 24. spots from other add-ons
+QuestieLoader = { ImportModule = function(_, name)
+  if name == "QuestieDB" then return { GetNPC = function(_, id) if id == 88888 then return { name = "Questie Mob", spawns = { [12] = { { 40, 50 }, { -1, -1 } } } } end end } end
+  if name == "ZoneDB" then return { GetUiMapIdByAreaId = function(_, area) return area == 12 and 1429 or nil end } end
+end }
+ns:ClearExternalSpawns()
+local names = table.concat(ns:ExternalSourceNames(), ",")
+check(names == "Questie,AetherGuide", "installed sources found: " .. names)
+local q = FGS.GetSpawns(88888)
+check(#q == 1 and q[1].source == "Questie" and q[1].mapID == 1429 and q[1].x == 0.4, "a Questie spot shows (bad coordinates skipped)")
+local g = FGS.GetSpawns(88889)
+check(#g == 1 and g[1].source == "AetherGuide" and g[1].y == 0.34, "an AetherGuide spot shows")
+check(#FGS.GetSpawns(88890) == 0, "AetherGuide's echo of Spotter's own spot is ignored")
+ns.db.settings.otherAddons = false
+check(#FGS.GetSpawns(88888) == 0, "the switch turns spots from other add-ons off")
+ns.db.settings.otherAddons = true
+QuestieLoader = { ImportModule = function() error("Questie changed") end }
+ns:ClearExternalSpawns()
+local okQ = pcall(FGS.GetSpawns, 88888)
+check(okQ, "a broken add-on can't break Spotter")
+QuestieLoader = nil
+
+-- 25. Spotter as a source for AetherGuide
+check(AG_EXT and AG_EXT.name == "FantasyGlassSpotter" and AG_HELLO and ns.aetherGuideLinked, "registered with AetherGuide")
+local facts = AG_PROVIDER.get("npc", hog)
+check(facts and facts.name == "Hogger" and facts.map and facts.x and facts.x <= 100 and facts.npcId == hog, "AetherGuide gets Hogger's spot from Spotter")
+check(AG_PROVIDER.get("quest", 1) == nil and AG_PROVIDER.get("npc", 424242) == nil, "nothing for what Spotter doesn't know")
 
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")

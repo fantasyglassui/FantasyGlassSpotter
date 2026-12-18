@@ -6,7 +6,7 @@
 ## X-Curse-Project-ID: 1882649
 ## Author: DustyMouse
 ## Version: 1.0.0
-## OptionalDeps: OpenMap, TomTom, FantasyGlassUI
+## OptionalDeps: OpenMap, TomTom, FantasyGlassUI, Questie, AetherGuide
 ## SavedVariables: FantasyGlassSpotterDB
 ## IconTexture: Interface\AddOns\FantasyGlassSpotter\Media\icon
 ## AddonCompartmentFunc: FantasyGlassSpotter_OnAddonCompartmentClick
@@ -15,6 +15,8 @@ Locale.lua
 Locales\deDE.lua
 Core.lua
 Gathering.lua
+Sources.lua
+API.lua
 Theme.lua
 FGUI.lua
 OpenMap.lua
