@@ -41,6 +41,8 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
   herbs and zones, a map preview that zooms in on the spawns, and a compact window to keep open while you play.
 - **Key bindings** for the window, tracking or watching your target, a waypoint to the nearest
   tracked spawn, the rare log, the timer panel and farming routes (Options > Key Bindings > AddOns).
+- **The Spotter network**: rares, new spawn spots and respawn times are shared with everyone running the
+  add-on (on by default, switch in Settings > Sharing), so every player's maps keep getting better.
 - **Works with other add-ons**: spots from [Questie](https://www.curseforge.com/wow/addons/questie) and
   AetherGuide fill gaps on your maps; AetherGuide gets Spotter's spots in return; and any add-on can read
   Spotter's spawns, rares and nodes, and hear about sightings, through `FantasyGlassSpotter_API`

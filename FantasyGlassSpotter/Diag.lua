@@ -16,6 +16,13 @@ function ns:DiagnosticLines()
 		local n = ns.ExternalSourceNames and ns:ExternalSourceNames() or {}
 		return (#n > 0 and table.concat(n, ", ") or "none installed") .. (ns.db.settings.otherAddons and "" or " (off)")
 	end)())
+	add("Spotter network", (function()
+		local N = ns.Network
+		if not ns.db.settings.network then return "off" end
+		if ns.db.net and ns.db.net.blocked then return "blocked by the game (" .. ns.db.net.blocked .. ")" end
+		if not (N and N.Active()) then return "not joined" end
+		return string.format("channel %d, sent %d, received %d, ignored %d, confirmed %d", N.channelID, N.stats.sent, N.stats.received, N.stats.ignored, N.stats.spotsConfirmed)
+	end)())
 	add("AetherGuide link", ns.aetherGuideLinked and "yes" or "no")
 	add("Locale", GetLocale and GetLocale() or "?")
 	add("Spawn database loaded", yes(self:EnsureData()))

@@ -62,6 +62,7 @@ SlashCmdList = {}; UISpecialFrames = {}; StaticPopupDialogs = {}; StaticPopup_Sh
 IsShiftKeyDown = function() return SHIFT end; InCombatLockdown = function() return false end
 GetCursorPosition = function() return 10, 10 end; GetCVar = function() return "0" end; IsIndoors = function() return false end
 local timers = {}
+GetTime = function() return NOW end
 C_Timer = { After = function(_, fn) timers[#timers+1] = fn end }
 UIParent = nil
 GameTooltip = newObj()
@@ -86,7 +87,12 @@ IsInGroup = function() return true end; IsInRaid = function() return false end; 
 Ambiguate = function(n) return (n:gsub("%-.*", "")) end
 UnitName = function(u) if u == "player" then return "Me" end return CUR_NAME or "Hogger" end
 SENT = {}
-C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end, SendAddonMessage = function(p, m, ch) SENT[#SENT+1] = {m, ch} end }
+C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end, SendAddonMessage = function(p, m, ch, target) SENT[#SENT+1] = {m, ch, target} end }
+-- the Spotter network's channel
+NET_JOINED = false
+GetChannelName = function(name) return (name == "FGSpotterNet" and NET_JOINED) and 5 or 0 end
+JoinTemporaryChannel = function(name) if name == "FGSpotterNet" then NET_JOINED = true end end
+LeaveChannelByName = function(name) if name == "FGSpotterNet" then NET_JOINED = false end end
 VIG = {}
 C_VignetteInfo = {
   GetVignettes = function() local t = {} for k in pairs(VIG) do t[#t+1] = k end return t end,
@@ -705,6 +711,71 @@ check(not ns.db.settings.compact, "settings open the full window")
 
 -- settings in sections
 check(textAny("Recording") and textAny("Map & minimap") and textAny("Sharing"), "settings have section headings")
+
+-- 27. the Spotter network
+local Net = ns.Network
+local function pump() for _ = 1, 4 do for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, 2.5) end end end end
+check(ns.db.settings.network == true, "the network is on by default")
+Net.Join(); flush()
+check(Net.Active() and Net.channelID == 5, "joined the Spotter network channel")
+-- your sighting where the database has no spot goes out once
+SENT = {}
+CUR_NAME = "Net Newbie"; CUR_GUID = hexGUID(99001, NOW - 10)
+fireAll("PLAYER_TARGET_CHANGED")
+pump()
+local sentN, sentCount = nil, 0
+for _, m in ipairs(SENT) do if m[1]:find("^N|99001|") and m[2] == "CHANNEL" and m[3] == 5 then sentN = m[1]; sentCount = sentCount + 1 end end
+check(sentN ~= nil, "a new spawn spot is shared with the network: " .. tostring(sentN))
+CUR_GUID = hexGUID(99001, NOW - 5)
+fireAll("PLAYER_TARGET_CHANGED"); pump()
+local again = 0
+for _, m in ipairs(SENT) do if m[1]:find("^N|99001|") then again = again + 1 end end
+check(again == 1, "... only once")
+-- a spot needs two players before it shows
+local FGS = FantasyGlassSpotter_API
+local function net(msg, who) fireAll("CHAT_MSG_ADDON", "FGSpotter", msg, "CHANNEL", who) end
+net("N|99100|1429|400|500|10|11|normal|Lone Wolf", "Troll-Realm")
+local sp = FGS.GetSpawns(99100)
+check(#sp == 1 and sp[1].source == "shared" and math.abs(sp[1].x - 0.40) < 0.01, "one player's report puts the spot on your map")
+net("N|99100|1429|401|501|10|11|normal|Lone Wolf", "Helper-Realm")
+check(#FGS.GetSpawns(99100) == 1, "the same spot from another player doesn't add a second pin")
+check(ns:MobInfo(99100) and ns:MobInfo(99100).name == "Lone Wolf", "a mob the database doesn't know gets its name")
+local code = ns:ContributionCode()
+check(code and code:find("99100=Lone_Wolf", 1, true), "confirmed network spots go into contribution codes")
+-- bad and flooding messages
+net("N|99101|1429|4000|500|1|1||Bad", "Troll-Realm")
+net("N|-5|1429|400|500|1|1||Bad", "Troll-Realm")
+check(ns.db.net.spots[99101] == nil and ns.db.net.spots[-5] == nil, "out-of-range values are ignored")
+for i = 1, 30 do net("N|" .. (99200 + i) .. "|1429|300|300|1|1||Spam", "Flood-Realm") end
+check(Net.stats.ignored > 0, "one player can't flood the network (" .. Net.stats.ignored .. " ignored)")
+-- rares: only in your zone
+local before = #ns.db.rareLog
+net("A|61|1449|500|500|rare|Thuros Lightfingers", "Far-Realm")
+check(#ns.db.rareLog == before, "a rare in another zone doesn't alert you")
+net("A|61|1429|500|500|rare|Thuros Lightfingers", "Near-Realm")
+check(#ns.db.rareLog == before + 1 and ns.db.rareLog[1].src == "net:Near", "a rare in your zone is logged (" .. tostring(ns.db.rareLog[1].src) .. ")")
+net("A|448|1429|500|500|elite|Hogger", "Near-Realm")
+check(#ns.db.rareLog == before + 1, "only rares come through the network")
+-- respawn times other players measured
+ns.db.respawn[1984] = nil
+net("R|1984|300|5", "Timer-Realm")
+net("R|1984|320|4", "Timer2-Realm")
+net("R|1984|9|4", "Liar-Realm")
+local secs, cnt = ns:RespawnEstimate(1984)
+check(secs == 310 and cnt == 9, "respawn times from the network fill in: " .. tostring(secs) .. "s from " .. tostring(cnt))
+ns.db.respawn[1984] = { 100, 110 }
+check(ns:RespawnEstimate(1984) == 105, "your own measurements come first")
+-- the switch
+ns.db.settings.network = false; ns:Notify(); flush()
+check(not Net.Active() and not NET_JOINED, "turning it off leaves the channel")
+net("N|99300|1429|400|500|1|1||X", "A-Realm"); net("N|99300|1429|400|500|1|1||X", "B-Realm")
+check(#FGS.GetSpawns(99300) == 0, "... and nothing comes in")
+ns.db.settings.network = true; ns:Notify(); flush(); flush()
+check(Net.Active(), "turning it on joins again")
+-- if the game refuses, it switches itself off
+fireAll("ADDON_ACTION_FORBIDDEN", "FantasyGlassSpotter", "JoinTemporaryChannel()")
+check(ns.db.settings.network == false and ns.db.net.blocked and not Net.Active(), "a refusal turns the network off for good")
+ns.db.net.blocked = nil; ns.db.settings.network = true
 
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")

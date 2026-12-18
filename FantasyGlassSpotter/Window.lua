@@ -968,6 +968,7 @@ local function buildSettings(parent)
 		st.rareCooldown = math.max(0, math.min(60, (st.rareCooldown or 10) + d * 5))
 	end)
 	y = heading(x, y - 8, L["Sharing"])
+	y = check(x, y, "network", L["Spotter network (all players)"], L["Share with everyone running Fantasy Glass Spotter: rares you see (with where they are) and spawn spots the database is missing. Spots players report show on everyone's maps and in Contribute data, so they can go into the next release. Others see your character's name with what you share."])
 	y = check(x, y, "acceptShared", L["Accept shared sightings"], L["Store sightings that party, raid or guild members running Fantasy Glass Spotter send you."])
 	y = check(x, y, "shareParty", L["Share with my party / raid"], L["Send sightings and kills of tracked mobs and rares to group members running Fantasy Glass Spotter."])
 	y = check(x, y, "shareGuild", L["Share with my guild"], L["Same, with your guild. Off by default."])
@@ -1087,6 +1088,18 @@ local function buildSettings(parent)
 		if #others > 0 then
 			lines[#lines + 1] = string.format(L["Spots from other add-ons: %s"], table.concat(others, ", "))
 				.. (ns.db.settings.otherAddons and "" or (" " .. ns.Hex("faint") .. L["(switched off)"] .. "|r"))
+		end
+		local N = ns.Network
+		if N and ns.db.settings.network then
+			local n = ns.db.net
+			if N.Active() then
+				lines[#lines + 1] = ns.Hex("accent") .. L["Spotter network|r: connected"] .. "  " .. ns.Hex("faint")
+					.. string.format(L["%d spots from other players this session"], N.stats.spotsConfirmed) .. "|r"
+			elseif n and n.blocked then
+				lines[#lines + 1] = ns.Hex("bad") .. L["Spotter network|r: the game doesn't allow it here"]
+			else
+				lines[#lines + 1] = ns.Hex("faint") .. L["Spotter network: connecting..."] .. "|r"
+			end
 		end
 		if ns.aetherGuideLinked then
 			lines[#lines + 1] = ns.Hex("accent") .. L["AetherGuide linked|r: its lookups include Spotter's spawn spots."]

@@ -13,6 +13,11 @@
   - Switching tabs no longer leaves another list's mob in the details.
   - **Settings in sections**: Recording, Rares, Sharing, Map & minimap, Alerts, Farm routes, Window and Data.
   - **Compact window** (the button by the close button, or `/fgs compact`): an icon sidebar and just the list.
+- **The Spotter network** (on by default; Settings > Sharing): everyone running Fantasy Glass Spotter shares over a hidden add-on channel (nothing shows in chat).
+  - Rare sightings and kills: timers and the rare log fill in, and you're alerted to rares in your zone.
+  - New spawn spots: where a player sees a mob the database has no spot for, the spot appears on everyone's maps and in their Contribute data codes, so it can go into the next release.
+  - Respawn times players measured, for mobs you haven't timed yourself.
+  - Each player's messages are rate-limited and checked; if the game doesn't allow the channel, the network turns itself off.
 - **Better farming routes**:
   - Loops are about 8% shorter for herbs, ore and chests and 6% shorter for mobs (measured over every zone in the database), and start at the stop nearest you.
   - Herb and ore routes keep every spot in the zone (up to 400 stops; before, anything past 150 was dropped).

@@ -29,7 +29,7 @@ function ns:ContributionCode()
 		for mapID, pts in pairs(mob.maps) do
 			local list = {}
 			for _, p in ipairs(pts) do
-				if (p.mine or not p.others) and self:IsNewSpot(id, mapID, p) then
+				if (p.mine or not p.others or (p.net or 0) >= 1) and self:IsNewSpot(id, mapID, p) then
 					list[#list + 1] = string.format("%d.%d.%d", math.floor(p.x * 1000 + 0.5), math.floor(p.y * 1000 + 0.5), math.min(p.n or 1, 99))
 				end
 			end

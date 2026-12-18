@@ -244,13 +244,20 @@ end
 -- A = sighting worth an alert: A|npcID|mapID|x|y|class|name
 table.insert(ns.sightingHooks, function(npcID, guid, name, mapID, x, y, class)
 	if not worthSharing(npcID, class) then return end
-	Share.Broadcast(string.format("A|%d|%d|%d|%d|%s|%s", npcID, mapID, coord(x), coord(y), class or "", safeName(name or "")))
+	local msg = string.format("A|%d|%d|%d|%d|%s|%s", npcID, mapID, coord(x), coord(y), class or "", safeName(name or ""))
+	Share.Broadcast(msg)
+	-- rares (not your tracked mobs) also go to every Spotter player
+	local info = ns:MobInfo(npcID)
+	if ns.Network and (ns:IsRareClass(class) or (info and ns:IsRareClass(info.class))) then ns.Network.Send(msg) end
 end)
 
 -- K = kill: K|npcID|mapID|x|y|serverTime (called by Timers.lua)
 function Share.BroadcastKill(npcID, mapID, x, y, t)
 	if not worthSharing(npcID) then return end
-	Share.Broadcast(string.format("K|%d|%d|%d|%d|%d", npcID, mapID, coord(x), coord(y), t))
+	local msg = string.format("K|%d|%d|%d|%d|%d", npcID, mapID, coord(x), coord(y), t)
+	Share.Broadcast(msg)
+	local info = ns:MobInfo(npcID)
+	if ns.Network and info and ns:IsRareClass(info.class) then ns.Network.Send(msg) end
 end
 
 local function isMe(sender)
@@ -259,8 +266,16 @@ local function isMe(sender)
 	return short == me or sender == me
 end
 
+Share.PREFIX = PREFIX
+Share.SafeName = safeName
+
 local function onMessage(text, channel, sender)
 	if isMe(sender) then return end
+	-- the Spotter network (Network.lua) has its own rules
+	if channel == "CHANNEL" then
+		if ns.Network then ns.Network.OnMessage(text, sender) end
+		return
+	end
 	local kind, a, b, c, d, e, f = strsplit("|", text)
 	local npcID, mapID, x, y = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
 	if not (npcID and mapID and x and y) or x < 0 or x > 1000 or y < 0 or y > 1000 then return end

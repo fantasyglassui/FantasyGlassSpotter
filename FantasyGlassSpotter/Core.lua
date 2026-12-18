@@ -59,6 +59,7 @@ local defaults = {
 		edgeArrow = true,      -- minimap rim arrow to the nearest tracked spawn
 		shareParty = true,     -- share sightings/alerts with party & raid members running Fantasy Glass Spotter
 		shareGuild = false,    -- ...and with your guild
+		network = true,        -- the Spotter network: everyone running the add-on (Network.lua)
 		acceptShared = true,   -- store sightings other players share with you
 		groupRareAlerts = true,-- alert when someone in your group spots a rare
 		vignettes = true,      -- use rare markers (vignettes) if the client has them
@@ -172,7 +173,7 @@ end
 ns.MapYards = mapYards
 
 -- fromOthers: the point came from a friend's code or a group member (it isn't contributed as yours)
-local function addPoint(mob, mapID, x, y, weight, fromOthers)
+local function addPoint(mob, mapID, x, y, weight, fromOthers, net)
 	weight = weight or 1
 	mob.maps[mapID] = mob.maps[mapID] or {}
 	local pts = mob.maps[mapID]
@@ -196,9 +197,10 @@ local function addPoint(mob, mapID, x, y, weight, fromOthers)
 		best.n = best.n + weight
 		best.t = now
 		if not fromOthers then best.mine = true end
+		if net then best.net = math.max(best.net or 0, net) end
 		return false
 	end
-	table.insert(pts, { x = x, y = y, n = weight, t = now, mine = (not fromOthers) or nil, others = fromOthers or nil })
+	table.insert(pts, { x = x, y = y, n = weight, t = now, mine = (not fromOthers) or nil, others = fromOthers or nil, net = net })
 	if #pts > MAX_POINTS then
 		-- drop the least-confirmed, oldest point
 		local worst = 1
@@ -262,7 +264,7 @@ function ns:AddSighting(npcID, mapID, x, y, opts)
 		mob.maxLevel = math.max(mob.maxLevel or level, level)
 	end
 	if opts.class then mob.class = opts.class end
-	local isNew = addPoint(mob, mapID, x, y, opts.weight, opts.fromOthers)
+	local isNew = addPoint(mob, mapID, x, y, opts.weight, opts.fromOthers, opts.net)
 	if self.FireAPI then self:FireAPI("SIGHTING", npcID, mapID, x, y, opts.fromOthers and "shared" or "mine") end
 	self:Notify()
 	return isNew

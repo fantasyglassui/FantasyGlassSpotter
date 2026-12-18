@@ -10,6 +10,7 @@ ns.CHANGES = {
 		{ L["A new look"], L["Glass panels in the style of Fantasy Glass UI. With Fantasy Glass UI installed, Spotter follows your theme and fonts and joins its Tools tab, info bar and notices."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
 		{ L["Key bindings"], L["Open the window, track or watch your target, set a waypoint, step through a farming route and more. Options > Key Bindings > AddOns."], "Interface\\Icons\\INV_Misc_Key_03" },
 		{ L["Map search, out of the way"], L["The world map's search is a small button now. Click it to search, drag it anywhere on the map."], "Interface\\Icons\\INV_Misc_Spyglass_03" },
+		{ L["The Spotter network"], L["Rares and new spawn spots are shared with everyone running Fantasy Glass Spotter, so everyone's maps keep improving. Turn it off in Settings > Sharing."], "Interface\\Icons\\Spell_Holy_PrayerOfSpirit" },
 		{ L["Easier to use"], L["A track pin on every row, right-click menus everywhere, one search for mobs, items, herbs and zones, clearer details and a compact window."], "Interface\\Icons\\INV_Misc_Spyglass_03" },
 		{ L["Works with other add-ons"], L["Spots from Questie and AetherGuide fill gaps on your maps, and other add-ons can read Spotter's spots."], "Interface\\Icons\\INV_Misc_Gear_08" },
 		{ L["German interface"], L["Fantasy Glass Spotter now speaks German on German clients. More languages can follow."], "Interface\\Icons\\INV_Misc_Book_09" },

@@ -90,15 +90,24 @@ function ns:LastKill(npcID)
 	return best
 end
 
--- median measured respawn time, and how many measurements
+-- median measured respawn time, and how many measurements: yours first, then the Spotter network's,
+-- then the measurements bundled with the data (Community.lua)
 function ns:RespawnEstimate(npcID)
-	local samples = self.db.respawn[npcID]
-	if not samples or #samples == 0 then
-		-- players' measurements bundled with the data (Community.lua), when you have none of your own
-		local c = self.communityRespawn and self.communityRespawn[npcID]
-		if c then return c[1], c[2] end
-		return nil, 0
+	local own, n = self:OwnRespawn(npcID)
+	if own then return own, n end
+	if self.Network then
+		local secs, count = self.Network.Respawn(npcID)
+		if secs then return secs, count end
 	end
+	local c = self.communityRespawn and self.communityRespawn[npcID]
+	if c then return c[1], c[2] end
+	return nil, 0
+end
+
+-- your own measurements only
+function ns:OwnRespawn(npcID)
+	local samples = self.db.respawn[npcID]
+	if not samples or #samples == 0 then return nil, 0 end
 	local s = {}
 	for i, v in ipairs(samples) do s[i] = v end
 	table.sort(s)
@@ -154,6 +163,7 @@ table.insert(ns.sightingHooks, function(npcID, guid, name, mapID, x, y)
 	while #samples > 20 do table.remove(samples, 1) end
 	ns.db.respawn[npcID] = samples
 	best.used = true
+	if ns.Network then ns.Network.ShareRespawn(npcID) end
 end)
 
 local function checkDead(unit)
