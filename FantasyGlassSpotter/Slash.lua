@@ -22,6 +22,7 @@ local HELP = {
 	L["/fgs report  - report a problem (copyable report and the bug form link)"],
 	L["/fgs diag  - print diagnostics in chat"],
 	L["/fgs welcome  - show the welcome panel again"],
+	L["/fgs compact  - switch the window between compact and full"],
 	L["/fgs news  - what's new in this version"],
 	L["/fgs contribute  - help fill the database's gaps with your recordings"],
 	L["/fgs track [name]  - track a mob (no name = your target)"],
@@ -190,6 +191,9 @@ local function handler(msg)
 		ns:ToggleReport()
 	elseif cmd == "welcome" or cmd == "tour" then
 		ns:ShowWelcome()
+	elseif cmd == "compact" or cmd == "mini" then
+		ns:SetCompact(not ns.db.settings.compact)
+		if not (FantasyGlassSpotterFrame and FantasyGlassSpotterFrame:IsShown()) then ns:ToggleWindow() end
 	elseif cmd == "news" or cmd == "whatsnew" or cmd == "changes" then
 		ns:ShowWhatsNew()
 	elseif cmd == "contribute" or cmd == "contrib" then

@@ -8,7 +8,7 @@ local CARDS = {
 	{
 		icon = function() return ns.ICON_PATH .. 8 end,
 		title = L["Track a mob"],
-		text = L["Search any mob, then shift-click it: pins on your maps, an alert when it's near, and an arrow on your minimap."],
+		text = L["Search any mob, then click the pin at the end of its row: pins on your maps, an alert when it's near, and an arrow on your minimap."],
 		button = L["Search mobs"],
 		action = function() ns:ToggleWindow("search") end,
 	},

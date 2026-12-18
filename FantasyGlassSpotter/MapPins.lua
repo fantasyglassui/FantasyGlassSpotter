@@ -44,12 +44,12 @@ local function onEnter(self)
 	if ns.RoutesFor and ns:RoutesFor(self.npcID) then GameTooltip:AddLine(L["Patrols: see the line on the map"], 0.6, 0.8, 1) end
 	if p.t then GameTooltip:AddLine(L["Last seen: "] .. date("%Y-%m-%d %H:%M", p.t), 0.6, 0.6, 0.6) end
 	GameTooltip:AddLine(" ")
-	GameTooltip:AddLine(ns.db.tracked[self.npcID] and L["Right-click: stop tracking"] or L["Right-click: track"], 0.4, 0.8, 1)
+	GameTooltip:AddLine(L["Right-click: track, waypoint, farm route..."], 0.4, 0.8, 1)
 	GameTooltip:Show()
 end
 
 local function onClick(self, button)
-	if button == "RightButton" then ns:ToggleTrack(self.npcID) end
+	if button == "RightButton" then ns:MobMenu(self.npcID, self.srcMap) end
 end
 
 -- gathering node pins
@@ -65,13 +65,13 @@ local function getNodePin(i)
 	pin.border:SetPoint("TOPLEFT", -1, 1); pin.border:SetPoint("BOTTOMRIGHT", 1, -1)
 	pin.border:SetColorTexture(0, 0, 0, 0.8)
 	pin:RegisterForClicks("RightButtonUp")
-	pin:SetScript("OnClick", function(self) ns:SetNodeShown(self.node, false) end)
+	pin:SetScript("OnClick", function(self) ns:NodeMenu(self.node, self.srcMap) end)
 	pin:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine("|T" .. ns:NodeIcon(self.node) .. ":0|t " .. self.node)
 		GameTooltip:AddLine(ns:NodeSkillText(self.node), 0.8, 0.8, 0.8)
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", ns.GetMapName(self.srcMap), self.zx * 100, self.zy * 100), 0.8, 0.8, 0.8)
-		GameTooltip:AddLine(L["Right-click: hide this type"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Right-click: hide this type, waypoint, farm route"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -136,12 +136,15 @@ local function getLivePin(i)
 			GameTooltip:AddLine(clean, 0.8, 0.8, 0.8)
 		end
 		GameTooltip:AddLine(L["Live position from its rare marker"], 0.6, 0.8, 1)
-		GameTooltip:AddLine(L["Right-click: track"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Right-click: track, waypoint, farm route..."], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	pin:RegisterForClicks("RightButtonUp")
-	pin:SetScript("OnClick", function(self) if self.entry then ns:Track(self.entry.id) end end)
+	pin:SetScript("OnClick", function(self)
+		local e = self.entry
+		if e then ns:MobMenu(e.id, e.m, { seenAt = { e.m, e.x, e.y } }) end
+	end)
 	livePins[i] = pin
 	return pin
 end

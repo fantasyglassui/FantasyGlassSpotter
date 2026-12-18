@@ -47,7 +47,7 @@ local function newObj()
   o.IsEnabled = function() return true end
   o.GetVerticalScroll = function() return 0 end
   o.CreateTexture = function() return newObj() end
-  o.CreateFontString = function() return newObj() end
+  o.CreateFontString = function() local fs = newObj(); STRINGS = STRINGS or {}; STRINGS[#STRINGS + 1] = fs; return fs end
   o.RegisterEvent = function(_, ev) REGISTERED = REGISTERED or {}; REGISTERED[ev] = true end
   o._st = st
   return o
@@ -570,6 +570,90 @@ check(AG_EXT and AG_EXT.name == "FantasyGlassSpotter" and AG_HELLO and ns.aether
 local facts = AG_PROVIDER.get("npc", hog)
 check(facts and facts.name == "Hogger" and facts.map and facts.x and facts.x <= 100 and facts.npcId == hog, "AetherGuide gets Hogger's spot from Spotter")
 check(AG_PROVIDER.get("quest", 1) == nil and AG_PROVIDER.get("npc", 424242) == nil, "nothing for what Spotter doesn't know")
+
+-- 26. friendlier window: track pins, right-click menus, details, search, compact
+local function textShown(t) for _, f in ipairs(frames) do if f._st.text == t and f:IsShown() then return f end end end
+local function textAny(t)
+  for _, f in ipairs(frames) do if f._st.text == t then return f end end
+  for _, f in ipairs(STRINGS) do if f._st.text == t then return f end end
+end
+local hogID = ns:ResolveMob("Hogger")
+ns:Untrack(hogID)
+ns:ToggleWindow("search")
+FantasyGlassSpotterFrame.search:SetText("Hogger"); FantasyGlassSpotterFrame.search:Fire("OnTextChanged")
+local hogRow
+for _, f in ipairs(rowsShown()) do if f.item.npcID == hogID then hogRow = f end end
+check(hogRow and rawget(hogRow, "pin") and hogRow.pin:IsShown(), "a mob row has a track pin")
+hogRow.pin:Fire("OnClick")
+check(ns.db.tracked[hogID], "the pin tracks with one click")
+hogRow.pin:Fire("OnClick")
+check(not ns.db.tracked[hogID], "and stops tracking with another")
+hogRow:Fire("OnClick", "RightButton")
+local menu = FantasyGlassSpotterMenu
+check(menu and menu:IsShown() and textShown("Track") and textShown("Show on map") and textShown("Farm route"), "right-click opens the mob menu")
+local trackEntry
+for _, f in ipairs(frames) do if f._st.text == "Track" and rawget(f, "fn") and f:IsShown() then trackEntry = f end end
+trackEntry:Fire("OnClick")
+check(ns.db.tracked[hogID] and not menu:IsShown(), "a menu entry runs and closes the menu")
+ns:MobMenu(hogID)
+check(textShown("Stop tracking") and not textShown("Watch rare"), "the menu fits the mob (tracked, not a rare)")
+ns.CloseMenu()
+ns:NodeMenu("Peacebloom")
+check(menu:IsShown() and (textShown("Show on maps") or textShown("Hide from maps")), "herbs have a menu too")
+ns.CloseMenu()
+
+-- details: one Track button, icon buttons only where they apply
+ns:ShowMob(hogID)
+check(textShown("|T" .. ns.ICON_PATH .. ns.db.tracked[hogID] .. ":0|t Tracking - click to stop"), "the Track button says it's tracking")
+check(not textAny("Forget my data") or not textAny("Forget my data"):IsShown(), "no greyed-out buttons")
+local uhk = 6585
+ns:ShowMob(uhk)
+local zoomed = false
+for _, f in ipairs(STRINGS) do if type(f._st.text) == "string" and f._st.text:match("^%d%.%dx$") then zoomed = f._st.text end end
+check(zoomed, "a mob with few spots is zoomed in on: " .. tostring(zoomed))
+
+-- one search for everything
+local box = FantasyGlassSpotterFrame.search
+box:SetText("peace"); box:Fire("OnTextChanged")
+local headers = {}
+for _, f in ipairs(rowsShown()) do headers[#headers + 1] = f.item.text end
+local joined = table.concat(headers, "|")
+check(joined:find("Herbs, ore and chests", 1, true), "search finds herbs too")
+box:SetText("hogg"); box:Fire("OnTextChanged")
+local mobRow
+for _, f in ipairs(rowsShown()) do if f.item.npcID == hogID then mobRow = f end end
+check(mobRow ~= nil, "search finds mobs")
+mobRow:Fire("OnClick", "LeftButton")
+check(ns.db.recentSearches[1] == "hogg", "a search you use is remembered")
+box:SetText(""); box:Fire("OnTextChanged")
+local recentRow
+for _, f in ipairs(rowsShown()) do if f.item.text and f.item.text:find("hogg", 1, true) then recentRow = f end end
+check(recentRow ~= nil, "recent searches show before you type")
+box:SetText("elwynn"); box:Fire("OnTextChanged")
+local zoneRow
+for _, f in ipairs(rowsShown()) do if f.item.text == "Elwynn Forest" then zoneRow = f end end
+check(zoneRow ~= nil, "search finds zones")
+
+-- switching tabs never leaves another list's mob in the details
+ns:ShowMob(uhk)
+ns:ToggleWindow("tracked")
+for _, f in ipairs(frames) do if f._st.scripts.OnClick and rawget(f, "name") == "Tracked" then f:Fire("OnClick") end end
+local shown
+for _, f in ipairs(rowsShown()) do if f.item.selected then shown = f.item.npcID end end
+check(shown and ns.db.tracked[shown], "a new tab selects its own first mob (" .. tostring(shown) .. ")")
+
+-- compact window
+ns:SetCompact(true)
+local fw = FantasyGlassSpotterFrame
+check(fw:GetWidth() == 36 + 4 + 270 + 12, "compact window is narrow: " .. fw:GetWidth())
+ns:SetCompact(false)
+check(fw:GetWidth() >= 700 and not ns.db.settings.compact, "and back to full")
+ns:SetCompact(true)
+ns:ToggleWindow("settings")
+check(not ns.db.settings.compact, "settings open the full window")
+
+-- settings in sections
+check(textAny("Recording") and textAny("Map & minimap") and textAny("Sharing"), "settings have section headings")
 
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")

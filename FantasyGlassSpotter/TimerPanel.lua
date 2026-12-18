@@ -98,7 +98,7 @@ local function makeRow(i)
 		if not id then return end
 		if button == "RightButton" then
 			local e = liveEntry(id)
-			if e then ns:WaypointAt(e.m, e.x, e.y, e.name) else ns:SetWaypoint(id) end
+			ns:MobMenu(id, e and e.m, { seenAt = e and { e.m, e.x, e.y } or nil })
 		else
 			ns:ShowMob(id)
 		end
@@ -108,7 +108,7 @@ local function makeRow(i)
 		GameTooltip:AddLine(self.nameText or "")
 		local summary = ns.TimerSummary and ns:TimerSummary(self.id)
 		if summary then GameTooltip:AddLine(summary, 0.8, 0.8, 0.8, true) end
-		GameTooltip:AddLine(L["Click: details  -  Right-click: waypoint"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Click: details  -  Right-click: more"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)

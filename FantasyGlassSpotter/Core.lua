@@ -39,6 +39,7 @@ local defaults = {
 	rareLog = {},  -- newest first: { id, name, t, m, x, y, src }
 	watchlist = {},   -- [npcID] = true: rares to alert for in "watchlist" mode
 	rareAlerted = {}, -- [npcID] = last alert time (cooldown)
+	recentSearches = {}, -- the window's last searches, newest first
 	settings = {
 		record = true,    -- record mobs you see (turn off for a read-only viewer)
 		bundled = true,   -- use the bundled spawn database (Data.lua)

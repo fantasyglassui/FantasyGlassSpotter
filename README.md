@@ -37,6 +37,8 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 - **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.
 - **[Fantasy Glass UI](https://fantasyglassui.com) support**: it takes your theme's colors and
   lettering, is dressed in Starcut, shows alerts as its notices, and adds itself to the Tools tab and info bar.
+- **Easy to use**: a track pin on every row, right-click menus everywhere, one search for mobs, items,
+  herbs and zones, a map preview that zooms in on the spawns, and a compact window to keep open while you play.
 - **Key bindings** for the window, tracking or watching your target, a waypoint to the nearest
   tracked spawn, the rare log, the timer panel and farming routes (Options > Key Bindings > AddOns).
 - **Works with other add-ons**: spots from [Questie](https://www.curseforge.com/wow/addons/questie) and

@@ -4,6 +4,15 @@
 - **German interface** on German clients. Every text can now be translated; more languages can follow.
 - **Contribute data** (Settings, or `/fgs contribute`): makes a code with what your recordings add to the bundled database. Paste it into the Spawn data form on GitHub; spots several players report are added in later releases. Nothing is sent automatically.
 - The world map's mob search is now a small button under the map's own buttons, so it no longer covers the map. Click it to search; drag it anywhere on the map (its place is saved), right-click to put it back.
+- **Easier to use**:
+  - A **track pin** at the end of every list row: one click tracks, another stops.
+  - **Right-click menus** on list rows, map pins, the rare log, the timer panel and map search results: track, show on map, waypoint, farm route, watch, forget.
+  - **One search** in the title bar for mobs, items, herbs and ore, and zones, with results grouped; before you type it shows your recent searches and the rares in your zone.
+  - **Clearer details**: one big Track button and small icon buttons for the rest (only the ones that apply), and the map preview zooms in on the spawns.
+  - The list explains itself: a column header (hover it for what the icons and colors mean), rank icons, and the filters at the top with how many are on.
+  - Switching tabs no longer leaves another list's mob in the details.
+  - **Settings in sections**: Recording, Rares, Sharing, Map & minimap, Alerts, Farm routes, Window and Data.
+  - **Compact window** (the button by the close button, or `/fgs compact`): an icon sidebar and just the list.
 - **Works with other add-ons**: spawn spots from **Questie** and **AetherGuide**, when installed, show where you and the database have none (Settings > Spots from other add-ons; their tooltip says where they came from). Spotter also gives **AetherGuide** its spawn spots, levels and respawn times, and other add-ons can read everything through `FantasyGlassSpotter_API` (see `API.md`).
 - **What's new**: after an update, a short list of the changes (`/fgs news`).
 - Toggle switches and filled buttons stay readable with pale or white theme accents, long words shrink to fit their buttons, and the settings steppers no longer cover their labels.

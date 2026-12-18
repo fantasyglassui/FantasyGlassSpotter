@@ -19,6 +19,7 @@ Sources.lua
 API.lua
 Theme.lua
 FGUI.lua
+Menu.lua
 OpenMap.lua
 RouteDraw.lua
 MapPins.lua

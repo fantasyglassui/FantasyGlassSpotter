@@ -61,7 +61,11 @@ local function choose(id, button)
 		end
 		return
 	end
-	if button == "RightButton" or IsShiftKeyDown() then
+	if button == "RightButton" then
+		ns:MobMenu(id)
+		return
+	end
+	if IsShiftKeyDown() then
 		ns:ToggleTrack(id)
 		return
 	end
@@ -100,7 +104,7 @@ local function makeRow(i)
 		sel = i; paintSelection()
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:AddLine(L["Click: show on the map"], 0.4, 0.8, 1)
-		GameTooltip:AddLine(L["Shift- or right-click: track / untrack"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Shift-click: track / untrack  -  Right-click: more"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)

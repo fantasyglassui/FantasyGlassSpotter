@@ -276,7 +276,7 @@ function T.Button(parent, text, w, h, variant)
 		local P = T.P
 		local a, bd, tx, l = P.accent, P.border, P.text, P.light
 		-- long words (translations) shrink to fit the button rather than spill over its edges
-		local size, room = b.fontSize, (b:GetWidth() or 0) - (variant == "nav" and 40 or 8)
+		local size, room = b.fontSize, (b:GetWidth() or 0) - ((rawget(b, "labelX") or (variant == "nav" and 36) or 4) + 4)
 		fs:SetFont(T.FONT, size, "")
 		while room > 0 and size > 8 and (fs:GetStringWidth() or 0) > room do size = size - 1; fs:SetFont(T.FONT, size, "") end
 		if variant == "primary" then
@@ -310,7 +310,10 @@ function T.Button(parent, text, w, h, variant)
 			if selected then border:SetColor(a[1], a[2], a[3], 1) else border:SetColor(bd[1], bd[2], bd[3], hover and 1 or 0.85) end
 			fs:SetTextColor(tx[1], tx[2], tx[3])
 		end
-		fs:SetPoint(variant == "nav" and "LEFT" or "CENTER", variant == "nav" and 36 or 0, pressed and -1 or 0)
+		-- labelX: a label that starts at the left (menus, nav); otherwise it's centered
+		local lx = rawget(b, "labelX") or (variant == "nav" and 36) or nil
+		fs:ClearAllPoints()
+		if lx then fs:SetPoint("LEFT", lx, pressed and -1 or 0) else fs:SetPoint("CENTER", 0, pressed and -1 or 0) end
 	end
 	b:HookScript("OnEnter", function() hover = true; paint() end)
 	b:HookScript("OnLeave", function() hover = false; pressed = false; paint() end)

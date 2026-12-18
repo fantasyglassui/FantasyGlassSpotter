@@ -68,7 +68,7 @@ local function makeRow(i)
 		local e = self.entry
 		if not e then return end
 		if button == "RightButton" then
-			ns:WaypointAt(e.m, e.x, e.y, e.name)
+			ns:MobMenu(e.id, e.m, { seenAt = e.m and { e.m, e.x, e.y } or nil })
 		elseif IsShiftKeyDown() then
 			ns:ToggleWatch(e.id)
 		else
@@ -82,7 +82,7 @@ local function makeRow(i)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(L["Click: show on the map"], 0.4, 0.8, 1)
 		GameTooltip:AddLine(L["Shift-click: watch / unwatch this rare"], 0.4, 0.8, 1)
-		GameTooltip:AddLine(L["Right-click: waypoint to where it was seen"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Right-click: waypoint, track, farm route..."], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
