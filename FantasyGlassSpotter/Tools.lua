@@ -282,7 +282,7 @@ function ns:PrintDataHealth(all)
 		local lines = {}
 		for _, z in ipairs(list) do lines[#lines + 1] = (self:HealthLine(z):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 		self:ShowCopyText(L["Data health, thinnest first"], table.concat(lines, "\n"),
-			L["Zones where your recordings help most come first. Mob around them with recording on, and send your data with Contribute."])
+			L["Zones where your recordings help most come first. Spend time there with recording on, and send your data with Contribute."])
 		return
 	end
 	self:Print(L["Zones with the thinnest data (your recordings help most here):"])

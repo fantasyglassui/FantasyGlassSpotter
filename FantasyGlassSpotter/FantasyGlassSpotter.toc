@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Title: |cff33ccffFantasy Glass|r Spotter
 ## Notes: Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, in a fantasy glass look. Type /fgs.
+## Notes-frFR: Apparitions de monstres, rares, patrouilles, herbes, minerai et itinéraires de farm sur vos cartes, dans un style de verre fantastique. Tapez /fgs.
 ## X-License: GPL-3.0
 ## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
 ## X-Curse-Project-ID: 1882649
@@ -13,6 +14,7 @@
 
 Locale.lua
 Locales\deDE.lua
+Locales\frFR.lua
 Core.lua
 Gathering.lua
 Presets.lua

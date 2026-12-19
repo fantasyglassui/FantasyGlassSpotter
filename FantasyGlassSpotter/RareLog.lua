@@ -105,7 +105,7 @@ local function update()
 		local lvl = info and ns.LevelText(info) or ""
 		row.name:SetText(ns.Hex("text") .. name .. "|r" .. ns.Hex("faint") .. lvl .. "|r")
 		row.sub:SetText(string.format("%s  %.1f, %.1f  -  %s", ns.GetMapName(e.m), e.x * 100, e.y * 100, srcText(e.src)))
-		row.when:SetText(ns.FormatDuration(now - e.t) .. L[" ago"])
+		row.when:SetText(string.format(L["%s ago"], ns.FormatDuration(now - e.t)))
 		row.watch:SetShown(ns.db.watchlist[e.id] and true or false)
 		row.live:SetShown(isLive(e.id))
 		row:Show()
