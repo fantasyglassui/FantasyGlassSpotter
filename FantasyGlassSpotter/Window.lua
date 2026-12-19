@@ -1,23 +1,26 @@
--- Fantasy Glass Spotter: main window
--- Sidebar tabs (Tracked / This Zone / Zones / Search / Settings), a list, and a
--- detail panel with a small zone map showing the selected mob's spawns and routes.
+-- Fantasy Glass Spotter: main window, in the Frosted HUD look
+-- A header (emblem, title, what you're looking at, search), a sidebar (Spawns, Tracked, Rares, Zones,
+-- Gathering, Farm, Settings) and a page: a list of mobs with their details beside it (a small map of
+-- their spawns, respawn, drops and actions), the herbs and ore to show, the best places to farm, the
+-- rares with their timers, or the settings.
 
 local ADDON, ns = ...
 local L = ns.L
 
-local W, H = 700, 620
-local MIN_W, MIN_H, MAX_W, MAX_H = 700, 620, 1400, 1000
-local SIDEBAR = 112
-local LIST_W = 270
-local ROW_H = 20
+local W, H = 960, 600
+local MIN_W, MIN_H, MAX_W, MAX_H = 860, 540, 1500, 1050
+local SIDEBAR = 168
+local PAD = 16
+local DET_W = 300
+local ROW_H, ROW_SUB_H, ROW_HEAD_H, ROW_GAP = 34, 46, 28, 2
 local MAX_ROWS = 400
-local PREVIEW_W, PREVIEW_H = 252, 168
+local PREVIEW_W, PREVIEW_H = DET_W, 130
 
-local win, mid, det, settingsPanel, listObj
+local win, body, mid, det, settingsPanel, listObj, gath, farmCard, raresTop
 local tabButtons = {}
 local state = {
 	tab = nil, zone = nil, selected = nil, mapList = nil, mapIdx = 1,
-	searchMode = "mobs", item = nil,
+	searchMode = "mobs", item = nil, rareView = "live",
 }
 
 local RANK_COLOR = { elite = "f2c76b", rareelite = "9fc4ff", rare = "d0d4dc", worldboss = "ff9a4a" }
@@ -135,57 +138,71 @@ local function passFilters(id, info)
 	return true
 end
 
+
 ---------------------------------------------------------------------------
--- Scrolling list widget
+-- The list: rows with a glass marker (or an icon), a name with its level and zone, an optional
+-- second line, a number on the right and a star that tracks the mob
 ---------------------------------------------------------------------------
-local function createList(parent)
+-- an item: { text, sub, right, rightRole, npcID, mapID, marker = { mark, class }, node = { icon, kind },
+--   icon, head (a small capitals heading), selected, dim, onClick(button), tooltip, itemID }
+local function rowHeight(it)
+	if it.head then return ROW_HEAD_H end
+	if it.msg then return 64 end
+	return it.sub and ROW_SUB_H or ROW_H
+end
+
+local function createList(parent, width)
 	local T = ns.Theme
-	local area = T.Scroll(parent, LIST_W - 22, ROW_H * 3)
+	local area = T.Scroll(parent, width or 400, ROW_H * 3)
 	local content = area.content
 	local rows = {}
-	local obj = { scroll = area.scroll, area = area }
+	local obj = { scroll = area.scroll, area = area, content = content }
 
 	local function makeRow(i)
 		local row = CreateFrame("Button", nil, content)
 		row:SetHeight(ROW_H)
-		row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
 		row:SetPoint("RIGHT", content, "RIGHT")
 		T.RowStyle(row)
+		-- the glass marker (mobs, herbs, ore) or a plain icon
+		row.mk = CreateFrame("Frame", nil, row)
+		row.mk:SetSize(22, 22)
+		row.mk:SetPoint("LEFT", 8, 0)
 		row.icon = row:CreateTexture(nil, "ARTWORK")
-		row.icon:SetSize(14, 14)
-		row.icon:SetPoint("LEFT", 4, 0)
-		-- the track pin: one click tracks or stops tracking (filled when tracked)
-		local pin = CreateFrame("Button", nil, row)
-		pin:SetSize(18, 18)
-		pin:SetPoint("RIGHT", -2, 0)
-		pin.tex = pin:CreateTexture(nil, "ARTWORK")
-		pin.tex:SetSize(14, 14)
-		pin.tex:SetPoint("CENTER")
-		pin:SetScript("OnClick", function()
+		row.icon:SetSize(18, 18)
+		row.icon:SetPoint("LEFT", 10, 0)
+		-- the star: one click tracks or stops tracking
+		local star = CreateFrame("Button", nil, row)
+		star:SetSize(22, 22)
+		star:SetPoint("RIGHT", -4, 0)
+		star.tex = T.Icon(star, "star", 14)
+		star.tex:SetPoint("CENTER")
+		star:SetScript("OnClick", function()
 			local it = row.item
 			if it and it.npcID then ns:ToggleTrack(it.npcID) end
 		end)
-		pin:SetScript("OnEnter", function(self)
+		star:SetScript("OnEnter", function(self)
 			local it = row.item
 			if not (it and it.npcID) then return end
-			if not ns.db.tracked[it.npcID] then self.tex:SetAlpha(0.8) end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:AddLine(ns.db.tracked[it.npcID] and L["Stop tracking"] or L["Track: pins on your maps and an alert when it's near"], 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
-		pin:SetScript("OnLeave", function(self)
-			local it = row.item
-			if it and it.npcID and not ns.db.tracked[it.npcID] then self.tex:SetAlpha(0.28) end
-			GameTooltip:Hide()
-		end)
-		row.pin = pin
-		row.right = T.Text(row, 11, "num-dim")
-		row.right:SetPoint("RIGHT", pin, "LEFT", -2, 0)
-		row.text = T.Text(row, 12)
-		row.text:SetPoint("LEFT", 22, 0)
-		row.text:SetPoint("RIGHT", row.right, "LEFT", -4, 0)
+		star:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		row.star = star
+		row.right = T.Text(row, 12, "num-dim")
+		row.right:SetPoint("RIGHT", star, "LEFT", -4, 0)
+		row.right:SetJustifyH("RIGHT")
+		row.text = T.Text(row, 13, "medium")
 		row.text:SetJustifyH("LEFT")
 		row.text:SetWordWrap(false)
+		row.sub = T.Text(row, 11, "faint")
+		row.sub:SetJustifyH("LEFT")
+		row.sub:SetWordWrap(false)
+		row.head = T.Text(row, 10, "label")
+		row.head:SetPoint("BOTTOMLEFT", 10, 6)
+		row.head:SetPoint("RIGHT", -10, 0)
+		row.head:SetJustifyH("LEFT")
+		row.head:SetWordWrap(false)
 		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		row:SetScript("OnClick", function(self, button)
 			if self.item and self.item.onClick then self.item.onClick(button) end
@@ -212,44 +229,94 @@ local function createList(parent)
 
 	function obj:SetItems(items, resetScroll)
 		local n = math.min(#items, MAX_ROWS)
+		local y = 0
 		for i = 1, n do
 			local it = items[i]
 			local row = rows[i] or makeRow(i)
 			row.item = it
-			if it.icon then
-				row.icon:SetTexture(it.icon)
-				row.icon:SetAlpha(it.iconAlpha or 1)
-				row.icon:SetVertexColor(it.iconR or 1, it.iconG or 1, it.iconB or 1)
-				row.icon:Show()
+			local h = rowHeight(it)
+			row:SetHeight(h)
+			row:ClearAllPoints()
+			row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+			row:SetPoint("RIGHT", content, "RIGHT")
+			y = y + h + ROW_GAP
+			if it.head then
+				row.head:SetText(it.text or "")
+				row.head:Show()
+				row.text:Hide(); row.sub:Hide(); row.right:Hide(); row.mk:Hide(); row.icon:Hide(); row.star:Hide()
+				row.sel:Hide()
+				row:SetEnabled(false)
 			else
-				row.icon:Hide()
+				row.head:Hide()
+				row.text:Show(); row.right:Show()
+				-- marker, icon, or neither (the text starts at the left then)
+				local textX = 12
+				if it.marker then
+					ns.PinArt.Mob(row.mk, 22, it.marker[1], it.marker[2])
+					row.mk:SetAlpha(it.dim and 0.5 or 1)
+					row.mk:Show(); row.icon:Hide()
+					textX = 40
+				elseif it.node then
+					ns.PinArt.Node(row.mk, it.node[1], it.node[2])
+					row.mk:SetAlpha(it.dim and 0.45 or 1)
+					row.mk:Show(); row.icon:Hide()
+					textX = 40
+				elseif it.icon then
+					row.icon:SetTexture(it.icon)
+					row.icon:SetAlpha(it.iconAlpha or 1)
+					row.icon:SetVertexColor(it.iconR or 1, it.iconG or 1, it.iconB or 1)
+					row.icon:Show(); row.mk:Hide()
+					textX = 38
+				else
+					row.icon:Hide(); row.mk:Hide()
+				end
+				row.text:SetText(it.text or "")
+				row.right:SetText(it.right or "")
+				local role = it.rightRole or "dim"
+				local c = ns.Theme.P[role] or ns.Theme.P.dim
+				row.right:SetTextColor(c[1], c[2], c[3])
+				row.text:ClearAllPoints()
+				row.sub:ClearAllPoints()
+				row.text:SetWordWrap(it.msg and true or false)
+				if it.msg then
+					row.text:SetPoint("TOPLEFT", textX, -8)
+					row.sub:Hide()
+				elseif it.sub then
+					row.text:SetPoint("TOPLEFT", textX, -7)
+					row.sub:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -2)
+					row.sub:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
+					row.sub:SetText(it.sub)
+					row.sub:Show()
+				else
+					row.text:SetPoint("LEFT", textX, 0)
+					row.sub:Hide()
+				end
+				row.text:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
+				-- the star: gold when tracked; on other mob rows, faint
+				if it.npcID then
+					local tracked = ns.db.tracked[it.npcID]
+					local col = tracked and ns.Theme.P.money or ns.Theme.P.faint
+					row.star.tex:SetVertexColor(col[1], col[2], col[3], tracked and 1 or 0.45)
+					row.star:Show()
+				else
+					row.star:Hide()
+				end
+				row.right:ClearAllPoints()
+				if it.npcID then row.right:SetPoint("RIGHT", row.star, "LEFT", -4, 0) else row.right:SetPoint("RIGHT", -12, 0) end
+				row.sel:SetShown(it.selected and true or false)
+				row:SetEnabled(it.onClick ~= nil)
 			end
-			row.text:SetText(it.text or "")
-			row.right:SetText(it.right or "")
-			if it.npcID then
-				local icon = ns.db.tracked[it.npcID]
-				row.pin.tex:SetTexture(ns.ICON_PATH .. (icon or 8))
-				row.pin.tex:SetDesaturated(not icon)
-				row.pin.tex:SetAlpha(icon and 1 or 0.28)
-				row.pin:Show()
-			else
-				row.pin:Hide()
-			end
-			local sel = it.selected and true or false
-			row.sel:SetShown(sel)
-			row.bar:SetShown(sel)
-			row:SetEnabled(it.onClick ~= nil)
 			row:Show()
 		end
 		for i = n + 1, #rows do rows[i]:Hide() end
-		content:SetHeight(math.max(1, n * ROW_H))
+		content:SetHeight(math.max(1, y))
 		area:Update(resetScroll)
 	end
 	return obj
 end
 
 ---------------------------------------------------------------------------
--- Detail panel
+-- The details: a small map of the spawns
 ---------------------------------------------------------------------------
 local tiles, dots = {}, {}
 -- the preview shows the part of the map around the spawns: view.z is the zoom, ox/oy the top-left corner
@@ -369,6 +436,7 @@ local function sortedMaps(counts)
 	return maps
 end
 
+
 local function applyMapList(maps)
 	state.mapList = maps
 	if state.preferMap then
@@ -378,112 +446,113 @@ local function applyMapList(maps)
 	if state.mapIdx > #maps then state.mapIdx = 1 end
 	if #maps > 0 then
 		local m = maps[state.mapIdx]
-		det.zone:SetText(ns.GetMapName(m[1]) .. "  " .. ns.Hex("faint") .. "(" .. m[2] .. (#maps > 1 and (L[", zone "] .. state.mapIdx .. "/" .. #maps) or "") .. ")|r")
-		det.prev:SetEnabled(#maps > 1)
-		det.next:SetEnabled(#maps > 1)
+		det.zone:SetText(ns.GetMapName(m[1]) .. ns.Hex("faint") .. "  " .. m[2] .. (#maps > 1 and ("  \194\183  " .. state.mapIdx .. "/" .. #maps) or "") .. "|r")
+		det.prev:SetShown(#maps > 1)
+		det.next:SetShown(#maps > 1)
 		det.preview:Show()
 		return m[1]
 	end
 	det.zone:SetText(ns.Hex("faint") .. L["No spawn points known yet|r"])
-	det.prev:Disable(); det.next:Disable()
+	det.prev:Hide(); det.next:Hide()
 	det.preview:Hide()
 end
 
-local function updateNodeDetail()
-	local name = state.nodeSel
-	local d = name and ns:NodeData(name)
-	det.content:SetShown(d ~= nil)
-	det.empty:SetShown(d == nil)
-	if not d then
-		det.empty:SetText(L["Click a herb, ore or chest type to show it on your maps.\n\nRight-click one for a waypoint or a farming route."])
-		return
-	end
-	det.name:SetText("|T" .. ns:NodeIcon(name) .. ":0|t " .. ns.Hex("accent") .. name .. "|r")
-	det.sub:SetText(ns.NODE_KIND_LABEL[d[1]] or "")
-	det.level:SetText(ns:NodeSkillText(name))
-	local zones = 0
-	for _ in pairs(d[4]) do zones = zones + 1 end
-	det.counts:SetText(string.format(L["%d nodes in %d zone%s  -  %s"], ns:NodeCount(name), zones, zones == 1 and "" or "s",
-		ns:NodeShown(name) and ns.Hex("good") .. L["shown on your maps|r"] or ns.Hex("faint") .. "hidden|r"))
-	local _, _, _, dist = ns:NearestNode(name)
-	det.timers:SetText(dist and (L["Nearest: "] .. math.floor(dist + 0.5) .. L[" yards"]) or ns.Hex("faint") .. L["None in your zone|r"])
-	det.drops:SetText(ns.Hex("faint") .. L["Classic positions; Forever-only nodes may be missing|r"])
-	det.dropIDs = nil
-	local counts = {}
-	for m in pairs(d[4]) do counts[m] = ns:NodeCount(name, m) end
-	local mapID = applyMapList(sortedMaps(counts))
-	if mapID then drawNodePreview(name, mapID) end
-	det.track:SetText(ns:NodeShown(name) and L["Hide from maps"] or L["Show on maps"])
-	det.showMap:SetShown(mapID ~= nil)
-	det.way:SetShown(dist ~= nil)
-	det.route:SetShown(mapID ~= nil)
-	det.watch:Hide()
-	det.forget:Hide()
-	det.more:Show()
-	det:PlaceActions()
+-- the three tiles under the map: respawn, last kill, is it up?
+local function setTile(i, label, value, role)
+	local t = det.tiles[i]
+	t.label:SetText(label)
+	t.value:SetText(value)
+	local c = ns.Theme.P[role or "text"] or ns.Theme.P.text
+	t.value:SetTextColor(c[1], c[2], c[3])
 end
 
+local RANK_WORD = { elite = L["elite"], rareelite = L["rare elite"], rare = L["rare"], worldboss = L["boss"] }
+
 local function updateDetail()
-	if state.tab == "gathering" then return updateNodeDetail() end
-	det.empty:SetText(L["Select a mob to see where it spawns.\n\nThe pin at the end of a row tracks it; right-click a row for more."])
 	local id = state.selected
 	local info = id and ns:MobInfo(id)
 	det.content:SetShown(info ~= nil)
 	det.empty:SetShown(info == nil)
 	if not info then return end
 
+	ns.PinArt.Mob(det.mk, 34, ns.db.tracked[id], info.class)
 	det.name:SetText(coloredName(info))
-	det.sub:SetText(info.subName and ("<" .. info.subName .. ">") or "")
-	local lvl = info.minLevel and (L["Level "] .. ns.LevelText(info):gsub("[%[%] ]", "")) or L["Level ?"]
-	local rank = RANK_LABEL[info.class]
-	det.level:SetText(lvl .. (rank and ("  " .. rank) or "") .. (info.friendly and "  " .. ns.Hex("good") .. L["Friendly|r"] or "") .. "   " .. ns.Hex("faint") .. L["ID "] .. id .. "|r")
-	local points, sightings, _, mine, fromDB = ns:MobStats(id)
-	det.counts:SetText(string.format(L["%d spawn points  "] .. ns.Hex("good") .. L["%d yours|r (%d sightings)  "] .. ns.Hex("accent") .. L["%d database|r"], points, mine, sightings, fromDB))
-	local timers = ns.TimerSummary and ns:TimerSummary(id)
-	local routes = ns:RoutesFor(id)
-	det.timers:SetText((timers or ns.Hex("faint") .. L["No kills recorded yet|r"]) .. (routes and "  " .. ns.Hex("accent") .. L["- patrols|r"] or ""))
-
-	-- what it drops (and what skinning it gives); one line, so fewer drops when it's skinnable
-	local drops = ns:DropsOf(id)
-	local skins = ns:SkinsOf(id)
-	det.dropIDs = drops
-	local shown = #skins > 0 and 2 or 3
-	local text
-	if #drops > 0 then
-		local names = {}
-		for i = 1, math.min(shown, #drops) do
-			local chance, _, kills = ns:DropRate(drops[i], id)
-			names[i] = itemColoredName(drops[i]) .. (chance and (ns.Hex("faint") .. " " .. ns.ChanceText(chance, kills) .. "|r") or "")
-		end
-		text = L["Drops: "] .. table.concat(names, ", ") .. (#drops > shown and ("  " .. ns.Hex("faint") .. "+" .. (#drops - shown) .. L[" more|r"]) or "")
-	else
-		text = ns.Hex("faint") .. L["No known drops|r"]
-	end
-	if #skins > 0 then
-		text = text .. "   " .. L["Skinning: "] .. itemColoredName(skins[1][1]) .. ns.Hex("faint") .. " " .. ns.ChanceText(skins[1][2], skins[1][3]) .. "|r"
-	end
-	det.drops:SetText(text)
-
-	-- maps this mob is on, most points first
+	local maps = {}
 	local counts = {}
 	for m in pairs(ns:MapsFor(id)) do counts[m] = #ns:PointsFor(id, m) end
-	local maps = sortedMaps(counts)
+	maps = sortedMaps(counts)
+	local lvl = info.minLevel and (L["Level "] .. ns.LevelText(info):gsub("[%[%] ]", "")) or L["Level ?"]
+	local rank = RANK_WORD[info.class]
+	local where = maps[1] and ns.GetMapName(maps[1][1])
+	det.sub:SetText(lvl .. (rank and (" " .. rank) or "") .. (where and ("  \194\183  " .. where) or "")
+		.. (info.subName and ("  \194\183  <" .. info.subName .. ">") or "") .. (info.friendly and ("  " .. ns.Hex("good") .. L["Friendly|r"]) or ""))
+
 	local mapID = applyMapList(maps)
 	if mapID then drawPreview(id, mapID) end
 
+	-- respawn, last kill, up?
+	local est, n = ns:RespawnEstimate(id)
+	setTile(1, L["Respawn"], est and ("~" .. ns.FormatDuration(est)) or "\226\128\148", est and "text" or "faint")
+	local k = ns:LastKill(id)
+	local since = k and (ns.Now() - k.t)
+	setTile(2, L["Last kill"], (since and since < 86400) and string.format(L["%s ago"], ns.FormatDuration(since)) or "\226\128\148", since and "text" or "faint")
+	local rankN, secs
+	if ns.TimerStatus then local _; rankN, _, secs = ns:TimerStatus(id) end
+	local up, upRole = "?", "faint"
+	if rankN == 0 then up, upRole = L["Up now"], "good"
+	elseif rankN == 1 then up, upRole = "~" .. ns.FormatDuration(secs), "warn"
+	elseif rankN == 2 then up, upRole = L["Likely"], "good"
+	elseif rankN == 3 then up, upRole = L["Dead"], "bad"
+	elseif rankN == 4 then up, upRole = L["Likely"], "good" end
+	setTile(3, L["Up?"], up, upRole)
+
+	-- drops (most likely first, with the chance players counted), then skinning
+	local drops = ns:DropsOf(id)
+	local skins = ns:SkinsOf(id)
+	det.dropIDs = drops
+	local list = {}
+	for _, itemID in ipairs(drops) do
+		local chance, _, kills = ns:DropRate(itemID, id)
+		list[#list + 1] = { itemID, chance, kills }
+	end
+	table.sort(list, function(a, b) return (a[2] or -1) > (b[2] or -1) end)
+	local room = rawget(det, "dropRoom") or 5
+	local nSkin = math.min(#skins, 2)
+	local shown = 0
+	for i = 1, #det.dropLines do
+		local ln = det.dropLines[i]
+		local e = list[i]
+		if e and i <= room - nSkin then
+			ln.l:SetText(itemColoredName(e[1]))
+			ln.r:SetText(e[2] and ns.ChanceText(e[2], e[3]) or "")
+			ln:Show()
+			shown = shown + 1
+		else
+			ln:Hide()
+		end
+	end
+	for j = 1, nSkin do
+		local ln = det.dropLines[shown + j]
+		if ln then
+			local sk = skins[j]
+			ln.l:SetText(ns.Hex("faint") .. L["Skinning: "] .. "|r" .. itemColoredName(sk[1]))
+			ln.r:SetText(ns.ChanceText(sk[2], sk[3]))
+			ln:Show()
+		end
+	end
+	local more = #list - shown
+	det.dropsMore:SetText(more > 0 and ("+" .. more .. L[" more"]) or "")
+	det.dropsNone:SetShown(#list == 0 and #skins == 0)
+	local loot, skin = ns.MobWorth and ns:MobWorth(id)
+	det.worth:SetText((loot and (loot + (skin or 0)) > 0) and (L["Worth per kill"] .. "  " .. ns.Hex("money") .. ns.MoneyText(loot + (skin or 0), true) .. "|r") or "")
+
+	-- actions
 	local tracked = ns.db.tracked[id]
-	det.track:SetText(tracked and ("|T" .. ns.ICON_PATH .. tracked .. ":0|t " .. L["Tracking - click to stop"]) or L["Track"])
-	-- only the actions that apply
+	det.track:SetText(tracked and L["Tracking"] or L["Track"])
+	det.track:SetSelected(tracked and true or false)
 	local spots = #maps > 0
-	det.showMap:SetShown(spots)
-	det.way:SetShown(spots)
-	det.route:SetShown(spots)
-	local watched = ns.db.watchlist[id]
-	det.watch:SetShown((ns:IsRareClass(info.class) or watched) and true or false)
-	det.watch.img:SetDesaturated(not watched)
-	det.forget:SetShown(ns.db.mobs[id] ~= nil)
-	det.more:Show()
-	det:PlaceActions()
+	det.way:SetEnabled(spots)
+	det.route:SetEnabled(spots)
 end
 
 local function selectMob(id, preferMap)
@@ -493,31 +562,59 @@ local function selectMob(id, preferMap)
 end
 
 ---------------------------------------------------------------------------
--- List contents per tab
+-- List contents per page
 ---------------------------------------------------------------------------
 local Refresh, rememberSearch
+local pageSubtitle            -- what the window's subtitle says for the page shown
 
 local ROW_TIP = {
 	{ L["Click: show details"], 0.4, 0.8, 1 },
-	{ L["Pin at the end of the row: track / stop tracking"], 0.4, 0.8, 1 },
+	{ L["Star at the end of the row: track / stop tracking"], 0.4, 0.8, 1 },
 	{ L["Right-click: everything you can do with it"], 0.4, 0.8, 1 },
 }
+
+local RANK_TITLE = { elite = L["Elite"], rareelite = L["Rare elite"], rare = L["Rare"], worldboss = L["Boss"] }
+local DOT = "  \194\183  "
+
+-- a mob's main zone: the given one, or where it has the most spots
+local function mainMap(id, mapID)
+	if mapID then return mapID end
+	local best, n = nil, -1
+	for m in pairs(ns:MapsFor(id)) do
+		local c = #ns:PointsFor(id, m)
+		if c > n then best, n = m, c end
+	end
+	return best
+end
+
+local function spawnsText(n)
+	return string.format(n == 1 and L["%d spawn"] or L["%d spawns"], n)
+end
+
+-- the second line of a mob's row: rank, respawn, tracked or watched (nil when there's nothing to say)
+local function mobSub(id, info)
+	local parts = {}
+	if RANK_TITLE[info.class] then parts[#parts + 1] = RANK_TITLE[info.class] end
+	local est = ns:RespawnEstimate(id)
+	if est then parts[#parts + 1] = L["respawn ~"] .. ns.FormatDuration(est) end
+	if ns.db.tracked[id] then parts[#parts + 1] = L["tracked"] elseif ns.db.watchlist[id] then parts[#parts + 1] = L["watched"] end
+	if #parts == 0 then return nil end
+	return table.concat(parts, DOT)
+end
 
 local function mobItem(id, mapID, filtered)
 	local info = ns:MobInfo(id)
 	if not info then return nil end
 	if filtered and not passFilters(id, info) then return nil end
-	local right
-	if mapID then
-		right = tostring(#ns:PointsFor(id, mapID))
-	else
-		right = tostring((ns:MobStats(id)))
-	end
+	local zone = mainMap(id, mapID)
+	local count = zone and #ns:PointsFor(id, zone) or (ns:MobStats(id))
+	local rare = ns:IsRareClass(info.class)
 	return {
-		text = coloredName(info) .. ns.Hex("faint") .. ns.LevelText(info) .. "|r",
-		right = right,
-		icon = rankIcon(info) and rankIcon(info)[1] or nil,
-		iconR = rankIcon(info) and rankIcon(info)[2], iconG = rankIcon(info) and rankIcon(info)[3], iconB = rankIcon(info) and rankIcon(info)[4],
+		text = coloredName(info) .. ns.Hex("faint") .. ns.LevelText(info) .. (zone and (" " .. ns.GetMapName(zone)) or "") .. "|r",
+		sub = mobSub(id, info),
+		right = spawnsText(count),
+		rightRole = rare and "warn" or "dim",
+		marker = { ns.db.tracked[id], info.class },
 		npcID = id,
 		mapID = mapID,
 		selected = state.selected == id,
@@ -554,36 +651,45 @@ local function byLevel(a, b)
 end
 
 local function message(text)
-	return { { text = ns.Hex("faint") .. text .. "|r" } }
+	return { { text = ns.Hex("faint") .. text .. "|r", msg = true } }
 end
 
--- the best places to farm (Farm.lua), or where to farm one item
--- the best zones to gather herbs or ore you can pick
+local function heading(text)
+	return { head = true, text = text }
+end
+
+---------------------------------------------------------------------------
+-- Farm: the best places to farm mobs, to gather, or one item
+---------------------------------------------------------------------------
 local function gatherItems()
-	mid.header:SetText(L["Best places to gather"])
+	pageSubtitle = L["Herbs and ore, ranked for your skill"]
+	farmCard.title:SetText(L["Best places to gather"])
 	local spots = ns:BestGatherSpots()
 	if #spots == 0 then
-		return message(L["Nothing to rank yet: no herbs or ore you can gather have prices. Scan the Auction House, or learn Herbalism or Mining."])
+		return message(L["Nothing to rank yet: no herbs or ore you can gather have prices. Scan the Auction House, or learn Herbalism or Mining."]), {}
 	end
 	local items = {}
-	for _, sp in ipairs(spots) do
+	for i, sp in ipairs(spots) do
 		local d = ns.nodes[sp.names[1]]
 		local names = #sp.names <= 3 and table.concat(sp.names, ", ") or string.format(L["%s + %d more"], table.concat({ sp.names[1], sp.names[2] }, ", "), #sp.names - 2)
 		items[#items + 1] = {
 			text = ns.GetMapName(sp.mapID) .. ns.Hex("faint") .. "  " .. (sp.kind == "herb" and L["Herbs"] or L["Ore"]) .. "|r",
-			icon = ns:NodeIcon(sp.names[1]),
-			right = ns.MoneyShort(sp.gold),
+			sub = names .. DOT .. string.format(L["~%d nodes an hour"], math.floor(sp.perHour + 0.5)),
+			node = { ns:NodeIcon(sp.names[1]), sp.kind },
+			right = ns.MoneyShort(sp.gold) .. " / h",
+			rightRole = "money",
+			selected = (state.farmSel or 1) == i,
+			chartName = ns.GetMapName(sp.mapID), chartValue = sp.gold,
+			start = function() ns:RouteForNodes(sp.names, sp.mapID) end,
 			tooltip = {
 				{ names, 1, 1, 1 },
 				{ string.format(L["~%s an hour (an estimate)"], ns.MoneyText(sp.gold, true)), 1, 0.85, 0.4 },
 				{ string.format(L["%d spots, ~%d nodes an hour on a %d yard loop"], sp.spots, math.floor(sp.perHour + 0.5), math.floor(sp.lap / 10 + 0.5) * 10), 0.85, 0.85, 0.85 },
-				{ L["Click: show them and start a route through them"], 0.4, 0.8, 1 },
+				{ L["Click: choose it, then Start farm route"], 0.4, 0.8, 1 },
 			},
-			onClick = function()
-				ns:RouteForNodes(sp.names, sp.mapID)
-				Refresh()
-			end,
 		}
+		local it = items[#items]
+		it.onClick = function() state.farmSel = i; Refresh() end
 	end
 	return items
 end
@@ -592,70 +698,182 @@ local function farmItems()
 	if state.farmMode == "gather" and not state.farmItem then return gatherItems() end
 	local item = state.farmItem
 	local level = UnitLevel and UnitLevel("player") or 1
-	mid.header:SetText(item and string.format(L["Where to farm %s"], ns:ItemName(item) or (L["Item "] .. item))
-		or string.format(L["Best places to farm at level %d"], level))
+	farmCard.title:SetText(L["Compared"])
+	pageSubtitle = item and (ns:ItemName(item) or (L["Item "] .. item)) or L["Ranked for you"]
 	local spots = ns:BestFarmSpots(item)
 	if #spots == 0 then
 		return message(item and L["No mob at your level has a drop chance counted for this item yet."]
 			or L["Nothing to rank yet: no mobs around your level have drops counted by players."])
 	end
 	local items = {}
-	if not item and not ns:MarketScanInfo() and ns.db.settings.priceSource ~= "vendor" then
-		items[1] = { text = ns.Hex("warn") .. L["Vendor prices until you scan the Auction House"] .. "|r" }
-	end
-	for _, sp in ipairs(spots) do
+	for i, sp in ipairs(spots) do
 		local it = mobItem(sp.npcID, sp.mapID)
 		if it then
 			local info = ns:MobInfo(sp.npcID)
-			it.text = it.text .. ns.Hex("faint") .. "  " .. ns.GetMapName(sp.mapID) .. "|r"
-			it.right = item and string.format("%.1f", sp.value) or ns.MoneyShort(sp.gold)
+			it.sub = string.format(L["%d spawns"], sp.spawns) .. DOT .. string.format(L["~%d kills an hour"], math.floor(sp.kills + 0.5))
+				.. DOT .. string.format(sp.measured and L["respawn ~%s (measured)"] or L["respawn ~%s (a guess)"], ns.FormatDuration(sp.respawn))
+			it.right = item and string.format(L["%.1f / h"], sp.value) or (ns.MoneyShort(sp.gold) .. " / h")
+			it.rightRole = item and "text" or "money"
+			it.selected = (state.farmSel or 1) == #items + 1
+			it.chartName, it.chartValue = info and info.name or "?", item and sp.value or sp.gold
+			it.start = function() ns:RouteForMob(sp.npcID, sp.mapID) end
 			local tip = {}
-			if item then
-				tip[#tip + 1] = { string.format(L["~%.1f an hour"], sp.value), 1, 0.85, 0.4 }
-			end
+			if item then tip[#tip + 1] = { string.format(L["~%.1f an hour"], sp.value), 1, 0.85, 0.4 } end
 			tip[#tip + 1] = { string.format(L["~%s an hour (an estimate)"], ns.MoneyText(sp.gold, true)), 1, 0.85, 0.4 }
-			tip[#tip + 1] = { string.format(sp.measured and L["%d spawns in its best area, respawn ~%s (measured)"]
-				or L["%d spawns in its best area, respawn ~%s (a guess)"], sp.spawns, ns.FormatDuration(sp.respawn)), 0.85, 0.85, 0.85 }
 			tip[#tip + 1] = { string.format(L["~%d kills an hour, ~%s a kill"], math.floor(sp.kills + 0.5), ns.MoneyText(sp.worth, true)), 0.85, 0.85, 0.85 }
 			local rate, runs = ns.RouteGoldRate and info and ns:RouteGoldRate(info.name)
 			if rate then tip[#tip + 1] = { string.format(L["Your runs: %s an hour (%d)"], ns.MoneyText(rate, true), runs), 0.5, 1, 0.5 } end
 			tip[#tip + 1] = { L["Right-click: farm route, track, waypoint"], 0.4, 0.8, 1 }
 			it.tooltip = tip
-			items[#items + 1] = it
+			local n = #items + 1
+			local open = it.onClick
+			it.onClick = function(button)
+				if button == "RightButton" then return open(button) end
+				state.farmSel = n
+				Refresh()
+			end
+			items[n] = it
 		end
 	end
 	return items
 end
 
+---------------------------------------------------------------------------
+-- Rares: live and timed, the log, the watchlist
+---------------------------------------------------------------------------
+local STATUS_ROLE = { [0] = "good", [1] = "warn", [2] = "good", [3] = "bad", [4] = "good", [5] = "faint" }
+local function rareStatus(id)
+	local rank, _, secs = ns:TimerStatus(id)
+	local now = ns.Now()
+	local text
+	if rank == 0 then text = L["up now"]
+	elseif rank == 1 then text = string.format(L["back in ~%s"], ns.FormatDuration(secs))
+	elseif rank == 2 or rank == 4 then text = L["should be up"]
+	elseif rank == 3 then text = string.format(L["killed %s ago"], ns.FormatDuration(secs))
+	else text = "\226\128\148" end
+	-- the second line: when it was killed or seen, its respawn
+	local parts = {}
+	local k = ns:LastKill(id)
+	if k and now - k.t < 86400 then parts[#parts + 1] = string.format(L["Killed %s ago"], ns.FormatDuration(now - k.t)) end
+	local est = ns:RespawnEstimate(id)
+	if est then parts[#parts + 1] = L["respawn ~"] .. ns.FormatDuration(est) end
+	if #parts == 0 then
+		local seen = ns:LastSeen(id)
+		if seen then parts[#parts + 1] = string.format(L["Last seen %s ago"], ns.FormatDuration(now - seen)) end
+	end
+	if ns.db.watchlist[id] then parts[#parts + 1] = L["watched"] end
+	if ns.CampersOf then
+		local c = ns:CampersOf(id)
+		if c then parts[#parts + 1] = string.format(L["camped: %s"], table.concat(c, ", ")) end
+	end
+	return rank, text, STATUS_ROLE[rank] or "faint", #parts > 0 and table.concat(parts, DOT) or nil
+end
+
+local function rareItem(id)
+	local it = mobItem(id)
+	if not it then return nil end
+	local rank, text, role, sub = rareStatus(id)
+	it.right, it.rightRole, it.sub, it.rank = text, role, sub, rank
+	return it
+end
+
+local function raresItems()
+	local view = state.rareView
+	local items = {}
+	if view == "log" then
+		pageSubtitle = string.format(L["%d sightings"], #ns.db.rareLog)
+		local now = ns.Now()
+		for i, e in ipairs(ns.db.rareLog) do
+			if i > 200 then break end
+			local info = ns:MobInfo(e.id)
+			local who = e.src and e.src:match("^party:(.+)")
+			items[#items + 1] = {
+				text = (info and coloredName(info) or e.name or ("NPC " .. e.id)) .. ns.Hex("faint") .. " " .. ns.GetMapName(e.m) .. "|r",
+				sub = string.format("%.1f, %.1f", (e.x or 0) * 100, (e.y or 0) * 100) .. (who and (DOT .. L["seen by "] .. who) or ""),
+				right = string.format(L["%s ago"], ns.FormatDuration(now - e.t)),
+				rightRole = "faint",
+				marker = { ns.db.tracked[e.id], info and info.class or "rare" },
+				npcID = e.id,
+				selected = state.selected == e.id,
+				onClick = function(button)
+					if button == "RightButton" then return ns:MobMenu(e.id, e.m, { seenAt = { e.m, e.x, e.y } }) end
+					ns:WaypointAt(e.m, e.x, e.y, e.name)
+				end,
+				tooltip = { { L["Click: waypoint where it was seen"], 0.4, 0.8, 1 }, { L["Right-click: track, watch, farm route..."], 0.4, 0.8, 1 } },
+			}
+		end
+		if #items == 0 then return message(L["No rares here yet. Rares you see (by their minimap marker or nameplate) and ones your group shares show up here."]) end
+		return items
+	end
+	local ids, seen = {}, {}
+	local function add(id) if id and not seen[id] then seen[id] = true; ids[#ids + 1] = id end end
+	if view == "watch" then
+		for id in pairs(ns.db.watchlist) do add(id) end
+	else
+		for _, e in ipairs(ns.TimerEntries()) do add(e.id) end
+		local mapID = ns.PlayerMapPos() or C_Map.GetBestMapForUnit("player")
+		if mapID then
+			for _, id in ipairs(ns:MobsOnMap(mapID)) do
+				local info = ns:MobInfo(id)
+				if info and ns:IsRareClass(info.class) then add(id) end
+			end
+		end
+	end
+	local up, timed = 0, 0
+	for _, id in ipairs(ids) do
+		local it = rareItem(id)
+		if it then
+			items[#items + 1] = it
+			if it.rank == 0 then up = up + 1 elseif it.rank == 1 or it.rank == 2 then timed = timed + 1 end
+		end
+	end
+	table.sort(items, function(a, b)
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		return a.sortName < b.sortName
+	end)
+	pageSubtitle = string.format(L["%d up now  \194\183  %d timed"], up, timed)
+	if #items == 0 then
+		return message(view == "watch" and L["Nothing watched yet. Right-click a rare and choose Watch rare."]
+			or L["No rares known here yet. Rares you see, and ones your group shares, show up here with their timers."])
+	end
+	return items
+end
+
+---------------------------------------------------------------------------
+-- Spawns, Tracked, Zones and search results
+---------------------------------------------------------------------------
 local function buildItems()
 	local tab = state.tab
 	if tab == "farm" then return farmItems() end
+	if tab == "rares" then return raresItems() end
+	local level = UnitLevel and UnitLevel("player") or 1
 	if tab == "tracked" then
-		mid.header:SetText(L["Tracked mobs"])
 		local ids = {}
 		for id in pairs(ns.db.tracked) do ids[#ids + 1] = id end
 		local items = mobItems(ids)
 		table.sort(items, function(a, b) return a.sortName < b.sortName end)
-		if #items == 0 then return message(L["Nothing tracked yet. Find a mob under This Zone, Zones or Search and click the pin at the end of its row."]) end
+		pageSubtitle = string.format(#items == 1 and L["%d tracked"] or L["%d tracked"], #items)
+		if #items == 0 then return message(L["Nothing tracked yet. Find a mob under Spawns, Zones or the search and click the star at the end of its row."]) end
 		return items
 	elseif tab == "nearby" then
 		local mapID = ns.PlayerMapPos() or C_Map.GetBestMapForUnit("player")
 		if not mapID then
-			mid.header:SetText(L["This zone"])
+			pageSubtitle = L["This zone"]
 			return message(L["Your position isn't available here."])
 		end
 		local items = mobItems(ns:MobsOnMap(mapID), mapID, true)
 		table.sort(items, byLevel)
-		mid.header:SetText(ns.GetMapName(mapID) .. "  " .. ns.Hex("faint") .. "(" .. #items .. ")|r")
+		pageSubtitle = ns.GetMapName(mapID) .. DOT .. string.format(L["level %d"], level)
 		if #items == 0 then return message(L["No known mobs here match the filters."]) end
 		return items
 	elseif tab == "zones" then
 		if not state.zone then
-			mid.header:SetText(L["Zones"])
+			pageSubtitle = L["Every zone with known spawns"]
 			local items = {}
 			for _, z in ipairs(ns:ZonesWithMobs()) do
 				items[#items + 1] = {
-					text = z.name, right = tostring(z.count),
+					text = z.name, right = tostring(z.count), icon = ns.Theme.UI .. "i_map",
+					iconR = 0.6, iconG = 0.63, iconB = 0.71,
 					onClick = function() state.zone = z.mapID; selectMob(nil); Refresh(true) end,
 				}
 			end
@@ -663,61 +881,19 @@ local function buildItems()
 		end
 		local items = mobItems(ns:MobsOnMap(state.zone), state.zone, true)
 		table.sort(items, byLevel)
-		mid.header:SetText(ns.GetMapName(state.zone) .. "  " .. ns.Hex("faint") .. "(" .. #items .. ")|r")
+		pageSubtitle = ns.GetMapName(state.zone) .. DOT .. string.format(L["%d kinds of mobs"], #items)
 		if #items == 0 then return message(L["No mobs here match the filters."]) end
-		return items
-	elseif tab == "gathering" then
-		local items = {}
-		local cur = C_Map.GetBestMapForUnit("player")
-		local lastKind
-		for _, name in ipairs(ns:NodeTypes()) do
-			local d = ns.nodes[name]
-			if d[1] ~= lastKind then
-				lastKind = d[1]
-				items[#items + 1] = { text = ns.Hex("accent") .. (ns.NODE_KIND_LABEL[d[1]] or d[1]) .. "|r" }
-			end
-			local here = cur and ns:NodeCount(name, cur) or 0
-			local shown = ns:NodeShown(name)
-			local can = ns:CanGather(name)
-			items[#items + 1] = {
-				text = (not can and ns.Hex("faint") or shown and ns.Hex("text") or ns.Hex("dim")) .. name .. "|r"
-					.. (d[2] > 0 and ((can and ns.Hex("faint") or ns.Hex("warn")) .. " (" .. d[2] .. ")|r") or ""),
-				right = here > 0 and (ns.Hex("good") .. here .. L[" here|r"]) or tostring(ns:NodeCount(name)),
-				icon = ns:NodeIcon(name),
-				iconAlpha = shown and 1 or 0.45,
-				selected = shown,
-				tooltip = {
-					can and { L["Click: show / hide on your maps"], 0.4, 0.8, 1 }
-						or { string.format(L["Needs skill %d: above yours, so it stays off the maps while My skill is on"], d[2]), 1, 0.78, 0.35 },
-					{ L["Shift-click: farming route through them"], 0.4, 0.8, 1 },
-					{ L["Right-click: everything you can do with it"], 0.4, 0.8, 1 },
-				},
-				onClick = function(button)
-					state.nodeSel = name
-					if button == "RightButton" then
-						ns:NodeMenu(name)
-					elseif IsShiftKeyDown() then
-						ns:RouteForNode(name)
-					else
-						ns:SetNodeShown(name, not ns:NodeShown(name))
-					end
-					Refresh()
-				end,
-			}
-		end
-		if #items == 0 then return message(L["Node data isn't available (is FantasyGlassSpotter_Data installed?)."]) end
 		return items
 	elseif tab == "search" then
 		if state.item then
-			-- mobs that drop the chosen item
-			mid.header:SetText(itemColoredName(state.item))
+			-- mobs that drop the chosen item, most likely first
+			pageSubtitle = itemColoredName(state.item)
 			local items = mobItems(ns:DroppersOf(state.item), nil, true)
-			-- most likely droppers first, with their chance where players counted it
 			local item = state.item
 			for _, it in ipairs(items) do
 				local chance, _, kills = ns:DropRate(item, it.npcID)
 				it.chance = chance or -1
-				if chance then it.right = ns.ChanceText(chance, kills) end
+				if chance then it.right = ns.ChanceText(chance, kills); it.rightRole = "text" else it.right = "" end
 			end
 			table.sort(items, function(a, b)
 				if a.chance ~= b.chance then return a.chance > b.chance end
@@ -731,16 +907,16 @@ local function buildItems()
 		local q = strtrim(win.search:GetText() or "")
 		local items = {}
 		local function section(title, n)
-			items[#items + 1] = { text = ns.Hex("accent") .. title .. "|r" .. (n and (ns.Hex("faint") .. "  " .. n .. "|r") or "") }
+			items[#items + 1] = heading(title .. (n and ("  " .. n) or ""))
 		end
 		if q == "" then
 			-- before typing: recent searches and the rares around you
-			mid.header:SetText(L["Search"])
+			pageSubtitle = L["Search"]
 			local recent = ns.db.recentSearches
 			if #recent > 0 then
 				section(L["Recent searches"])
 				for _, r in ipairs(recent) do
-					items[#items + 1] = { text = ns.Hex("dim") .. r .. "|r", icon = "Interface\\Common\\UI-Searchbox-Icon",
+					items[#items + 1] = { text = ns.Hex("dim") .. r .. "|r", icon = ns.Theme.UI .. "i_search", iconR = 0.6, iconG = 0.63, iconB = 0.71,
 						onClick = function() win.search:SetText(r) end }
 				end
 			end
@@ -757,13 +933,12 @@ local function buildItems()
 			end
 			if #rares > 0 then
 				section(L["Rares in this zone"])
-				local list = mobItems(rares, mapID)
-				for _, it in ipairs(list) do items[#items + 1] = it end
+				for _, it in ipairs(mobItems(rares, mapID)) do items[#items + 1] = it end
 			end
 			if #items == 0 then return message(L["Type in the search box at the top: a mob, an item, a herb or ore, or a zone."]) end
 			return items
 		end
-		mid.header:SetText(string.format(L["Results for \"%s\""], q))
+		pageSubtitle = string.format(L["Results for \"%s\""], q)
 		-- mobs
 		local mobs = mobItems(ns:FindMobs(q), nil, true)
 		if #mobs > 0 then
@@ -780,9 +955,10 @@ local function buildItems()
 		if #found > 0 then
 			section(L["Items"], #found)
 			for _, itemID in ipairs(found) do
+				local n = #ns:DroppersOf(itemID)
 				items[#items + 1] = {
 					text = itemColoredName(itemID),
-					right = tostring(#ns:DroppersOf(itemID)),
+					right = string.format(n == 1 and L["%d dropper"] or L["%d droppers"], n),
 					icon = itemIcon(itemID),
 					itemID = itemID,
 					onClick = function() rememberSearch(q); state.item = itemID; selectMob(nil); Refresh(true) end,
@@ -800,11 +976,12 @@ local function buildItems()
 			for i = 1, math.min(#nodes, 10) do
 				local name = nodes[i]
 				items[#items + 1] = {
-					text = name, icon = ns:NodeIcon(name), right = tostring(ns:NodeCount(name)),
+					text = name, node = { ns:NodeIcon(name), ns.nodes[name][1] }, right = tostring(ns:NodeCount(name)),
 					onClick = function(button)
 						rememberSearch(q)
 						if button == "RightButton" then return ns:NodeMenu(name) end
-						state.tab, state.nodeSel = "gathering", name
+						state.tab = "gathering"
+						ns:SetNodeShown(name, true)
 						Refresh(true)
 					end,
 				}
@@ -820,7 +997,7 @@ local function buildItems()
 			for i = 1, math.min(#zones, 8) do
 				local z = zones[i]
 				items[#items + 1] = {
-					text = z.name, icon = "Interface\\Icons\\INV_Misc_Map02", right = tostring(z.count),
+					text = z.name, icon = ns.Theme.UI .. "i_map", iconR = 0.6, iconG = 0.63, iconB = 0.71, right = tostring(z.count),
 					onClick = function() rememberSearch(q); state.tab, state.zone = "zones", z.mapID; selectMob(nil); Refresh(true) end,
 				}
 			end
@@ -832,190 +1009,254 @@ local function buildItems()
 end
 
 ---------------------------------------------------------------------------
--- Refresh (throttled when triggered by data changes)
+-- Gathering: herbs on the left, ore and chests on the right, each with a box to show it on the maps
 ---------------------------------------------------------------------------
-Refresh = function(resetScroll)
-	if not win or not win:IsShown() then return end
-	for key, btn in pairs(tabButtons) do
-		btn:SetSelected(key == state.tab)
-	end
-	if state.tab == "settings" and ns.db.settings.compact then return ns:SetCompact(false) end
-	local isSettings = state.tab == "settings"
-	settingsPanel:SetShown(isSettings)
-	mid:SetShown(not isSettings)
-	det:SetShown(not isSettings and not ns.db.settings.compact)
-	if isSettings then
-		settingsPanel:Update()
-		return
-	end
-	local search = state.tab == "search"
-	local droppers = search and state.item ~= nil
-	local gathering = state.tab == "gathering"
-	local zoneIndex = state.tab == "zones" and not state.zone
-	local farm = state.tab == "farm"
-	mid.header:SetShown(not gathering)
-	mid.back:SetShown((state.tab == "zones" and state.zone ~= nil) or droppers or (farm and state.farmItem ~= nil))
-	mid.back:SetText(droppers and L["< Search"] or farm and L["< Farm"] or L["< Zones"])
-	mid.mapAll:SetShown(droppers)
-	mid.routeItem:SetShown(droppers)
-	mid.bestItem:SetShown(droppers)
-	mid.farmMode:SetShown(farm and not state.farmItem)
-	mid.farmMode:SetText(state.farmMode == "gather" and L["Mobs"] or L["Herbs & ore"])
-	-- the header gets all the room the buttons beside it leave
-	local room = 8
-	for _, b in ipairs({ mid.back, mid.mapAll, mid.routeItem, mid.bestItem, mid.farmMode }) do if b:IsShown() then room = room + b:GetWidth() + 4 end end
-	mid.header:SetPoint("RIGHT", -room, 0)
-	for _, b in ipairs(mid.kindBtns) do
-		b:SetShown(gathering)
-		if b.skill then b:SetSelected(ns.db.settings.nodesMySkill and true or false) end
-	end
-
-	-- filters (at the top, with how many are on) where the list holds mobs
-	local chips = not gathering and not zoneIndex and state.tab ~= "tracked" and not farm
-	local on = 0
-	for _, c in ipairs(mid.chips) do
-		c:SetShown(chips)
-		local sel = c.get() and true or false
-		c:SetSelected(sel)
-		if sel then on = on + 1 end
-	end
-	local top = chips and -54 or -32
-	mid.cols:ClearAllPoints()
-	mid.cols:SetPoint("TOPLEFT", 8, top)
-	mid.cols:SetPoint("RIGHT", mid, "RIGHT", -14, 0)
-	listObj.scroll:ClearAllPoints()
-	listObj.scroll:SetPoint("TOPLEFT", 6, top - 18)
-	listObj.scroll:SetPoint("BOTTOMRIGHT", -14, 8)
-	local left, right, rightTip, mobs
-	if farm then
-		left, right, rightTip, mobs = L["Mob [level], zone"], state.farmItem and L["Per hour"] or L["Gold / h"],
-			state.farmItem and L["About how many you'd get an hour there"] or L["About how much an hour of farming it is worth at market prices"], true
-	elseif gathering then
-		left, right, rightTip = L["Herb, ore or chest (skill)"], L["Here / all"], L["How many are in your zone (green), else how many in all"]
-	elseif zoneIndex then
-		left, right, rightTip = L["Zone"], L["Mobs"], L["How many kinds of mobs spawn there"]
-	elseif search and not droppers then
-		left, right, rightTip, mobs = L["Results"], L["Spots"], L["How many spawn spots are known"], true
-	elseif droppers then
-		left, right, rightTip, mobs = L["Mob [level]"], L["Chance"], L["How often it drops, from kills players counted (~ = few kills). Mobs without a chance: nobody counted yet."], true
-	else
-		left, right, mobs = L["Mob [level]"], L["Spots"], true
-		rightTip = (state.tab == "nearby" or state.tab == "zones") and L["How many spawn spots it has in this zone"] or L["How many spawn spots are known"]
-	end
-	if chips and on > 0 then left = left .. "  " .. ns.Hex("accent") .. string.format(on == 1 and L["%d filter on"] or L["%d filters on"], on) .. "|r" end
-	mid.colL:SetText(left)
-	mid.colR:SetText(right)
-	mid.cols.right, mid.cols.rightTip, mid.cols.mobs = right, rightTip, mobs
-
-	local items = buildItems()
-	-- nothing selected (a new tab): show the first mob, so the details never belong to another list
-	if not gathering and not state.selected then
-		for _, it in ipairs(items) do
-			if it.npcID then
-				selectMob(it.npcID, it.mapID)
-				it.selected = true
-				break
+local GATHER_ROW = 34
+local function buildGathering(parent)
+	local T = ns.Theme
+	local g = CreateFrame("Frame", nil, parent)
+	g:SetAllPoints()
+	g.title = T.Section(g, 12)
+	g.title:SetPoint("TOPLEFT", 0, -6)
+	g.title:SetText(L["Herbs, ore and chests"])
+	local CH = {
+		{ "none", L["None"], L["Hide all herbs, ore and chests"] },
+		{ "skill", L["My skill"], L["Only herbs and ore your Herbalism or Mining can gather (the rest stay listed, dimmed)"] },
+		{ "herb", L["All herbs"], L["Show all herbs on your maps"] },
+		{ "ore", L["All ore"], L["Show all ore on your maps"] },
+	}
+	g.chips = {}
+	local prev
+	for i = #CH, 1, -1 do
+		local k = CH[i]
+		local b = T.Chip(g, k[2])
+		if prev then b:SetPoint("RIGHT", prev, "LEFT", -6, 0) else b:SetPoint("TOPRIGHT", 0, 0) end
+		b:SetScript("OnClick", function()
+			if k[1] == "skill" then
+				ns.db.settings.nodesMySkill = not ns.db.settings.nodesMySkill
+				ns:Notify()
+			else
+				ns:ShowNodeKind(k[1])
 			end
+			Refresh()
+		end)
+		b:HookScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:AddLine(k[3], 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+		b.key = k[1]
+		g.chips[k[1]] = b
+		prev = b
+	end
+	g.note = T.Text(g, 12, "faint")
+	g.note:SetPoint("TOPLEFT", 0, -38)
+	g.note:SetPoint("RIGHT", 0, 0)
+	g.note:SetJustifyH("LEFT")
+	g.note:SetText(L["Nothing shows until you pick it. What you gather vanishes from your maps until it's likely back."])
+
+	-- two columns, each a header and a scrolling list of rows
+	g.cols = {}
+	for c = 1, 2 do
+		local col = CreateFrame("Frame", nil, g)
+		col.left = T.Text(col, 10, "label")
+		col.left:SetPoint("TOPLEFT", 10, 0)
+		col.left:SetJustifyH("LEFT")
+		col.left:SetText(c == 1 and L["Herbs (skill)"] or L["Ore and chests"])
+		col.right = T.Text(col, 10, "label")
+		col.right:SetPoint("TOPRIGHT", -18, 0)
+		col.right:SetJustifyH("RIGHT")
+		col.right:SetText(L["In zone"])
+		col.area = T.Scroll(col, 300, GATHER_ROW * 3)
+		col.area.scroll:SetPoint("TOPLEFT", 0, -18)
+		col.area.scroll:SetPoint("BOTTOMRIGHT", -8, 0)
+		col.rows = {}
+		g.cols[c] = col
+	end
+
+	-- footer: a route through what's shown here, and the map
+	g.routeBtn = T.Button(g, "", 280, 32, "primary", "route")
+	g.routeBtn:SetPoint("BOTTOMLEFT", 0, 0)
+	g.routeBtn:SetScript("OnClick", function()
+		local names = rawget(g, "shownHere") or {}
+		if #names == 1 then ns:RouteForNode(names[1]) elseif #names > 1 then ns:RouteForNodes(names) end
+	end)
+	g.mapBtn = T.Button(g, L["Show on map"], 130, 32, nil, "map")
+	g.mapBtn:SetPoint("LEFT", g.routeBtn, "RIGHT", 8, 0)
+	g.mapBtn:SetScript("OnClick", function()
+		if InCombatLockdown() then return end
+		local m = C_Map.GetBestMapForUnit("player")
+		if not WorldMapFrame:IsShown() then ToggleWorldMap() end
+		if m then WorldMapFrame:SetMapID(m) end
+	end)
+
+	local function makeRow(col, i)
+		local row = CreateFrame("Button", nil, col.area.content)
+		row:SetHeight(GATHER_ROW)
+		row:SetPoint("TOPLEFT", 0, -(i - 1) * (GATHER_ROW + ROW_GAP))
+		row:SetPoint("RIGHT", col.area.content, "RIGHT")
+		T.RowStyle(row)
+		row.box = T.Box(row, 14)
+		row.box:SetPoint("LEFT", 10, 0)
+		row.box:EnableMouse(false)
+		row.mk = CreateFrame("Frame", nil, row)
+		row.mk:SetSize(20, 20)
+		row.mk:SetPoint("LEFT", 32, 0)
+		row.right = T.Text(row, 12, "num-good")
+		row.right:SetPoint("RIGHT", -10, 0)
+		row.text = T.Text(row, 13, "medium")
+		row.text:SetPoint("LEFT", 60, 0)
+		row.text:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
+		row.text:SetJustifyH("LEFT")
+		row.text:SetWordWrap(false)
+		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		row:SetScript("OnClick", function(self, button)
+			local name = self.node
+			if not name then return end
+			if button == "RightButton" then
+				ns:NodeMenu(name)
+			elseif IsShiftKeyDown() then
+				ns:RouteForNode(name)
+			else
+				ns:SetNodeShown(name, not ns:NodeShown(name))
+			end
+			Refresh()
+		end)
+		row:SetScript("OnEnter", function(self)
+			local name = self.node
+			if not name then return end
+			local d = ns.nodes[name]
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(name)
+			GameTooltip:AddLine(ns:NodeSkillText(name), 0.8, 0.8, 0.8)
+			if not ns:CanGather(name) then
+				GameTooltip:AddLine(string.format(L["Needs skill %d: above yours, so it stays off the maps while My skill is on"], d[2]), 1, 0.78, 0.35, true)
+			end
+			GameTooltip:AddLine(L["Click: show / hide on your maps"], 0.4, 0.8, 1)
+			GameTooltip:AddLine(L["Shift-click: farming route through them"], 0.4, 0.8, 1)
+			GameTooltip:AddLine(L["Right-click: everything you can do with it"], 0.4, 0.8, 1)
+			GameTooltip:Show()
+		end)
+		row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		col.rows[i] = row
+		return row
+	end
+
+	function g:Update(resetScroll)
+		local cur = C_Map.GetBestMapForUnit("player")
+		local lists = { {}, {} }
+		for _, name in ipairs(ns:NodeTypes()) do
+			local d = ns.nodes[name]
+			table.insert(d[1] == "herb" and lists[1] or lists[2], name)
+		end
+		local shownN, spotsHere = 0, 0
+		self.shownHere = {}
+		for c = 1, 2 do
+			local col = self.cols[c]
+			for i, name in ipairs(lists[c]) do
+				local row = col.rows[i] or makeRow(col, i)
+				local d = ns.nodes[name]
+				local here = cur and ns:NodeCount(name, cur) or 0
+				local shown = ns:NodeShown(name)
+				local can = ns:CanGather(name)
+				row.node = name
+				row.box:SetChecked(shown)
+				ns.PinArt.Node(row.mk, ns:NodeIcon(name), d[1])
+				row.mk:SetAlpha(can and 1 or 0.45)
+				row.text:SetText((shown and ns.Hex("text") or can and ns.Hex("dim") or ns.Hex("faint")) .. name .. "|r"
+					.. (d[2] > 0 and ((can and ns.Hex("faint") or ns.Hex("warn")) .. " (" .. d[2] .. ")|r") or ""))
+				row.right:SetText(here > 0 and string.format(L["%d here"], here) or "\226\128\148")
+				local col2 = here > 0 and ns.Theme.P.good or ns.Theme.P.faint
+				row.right:SetTextColor(col2[1], col2[2], col2[3])
+				row.sel:SetShown(shown)
+				row:Show()
+				if shown then
+					shownN = shownN + 1
+					if here > 0 then spotsHere = spotsHere + here; self.shownHere[#self.shownHere + 1] = name end
+				end
+			end
+			for i = #lists[c] + 1, #col.rows do col.rows[i]:Hide() end
+			col.area.content:SetHeight(math.max(1, #lists[c] * (GATHER_ROW + ROW_GAP)))
+			col.area:Update(resetScroll)
+		end
+		self.chips.none:SetSelected(shownN == 0)
+		self.chips.skill:SetSelected(ns.db.settings.nodesMySkill and true or false)
+		local zone = cur and ns.GetMapName(cur) or ""
+		pageSubtitle = string.format(L["%d selected  \194\183  %d spots in %s"], shownN, spotsHere, zone)
+		local names = self.shownHere
+		if #names == 0 then
+			self.routeBtn:SetText(L["Route through what's shown here"])
+			self.routeBtn:Disable()
+		else
+			local label = #names <= 2 and table.concat(names, " + ") or string.format(L["%s + %d more"], names[1], #names - 1)
+			self.routeBtn:SetText(string.format(L["Route through %s"], label))
+			self.routeBtn:Enable()
+		end
+		local w = math.max(180, math.min(380, (self.routeBtn.label:GetStringWidth() or 0) + 52))
+		self.routeBtn:SetWidth(w)
+	end
+
+	function g:Layout()
+		local w = self:GetWidth()
+		local cw = math.floor((w - 16) / 2)
+		for c = 1, 2 do
+			local col = self.cols[c]
+			col:ClearAllPoints()
+			col:SetPoint("TOPLEFT", (c - 1) * (cw + 16), -66)
+			col:SetPoint("BOTTOM", 0, 46)
+			col:SetWidth(cw)
+			col.area.content:SetWidth(cw - 8)
 		end
 	end
-	listObj:SetItems(items, resetScroll)
-	updateDetail()
-end
-
-rememberSearch = function(q)
-	q = strtrim(q or "")
-	if q == "" then return end
-	local list = ns.db.recentSearches
-	for i = #list, 1, -1 do if list[i]:lower() == q:lower() then table.remove(list, i) end end
-	table.insert(list, 1, q)
-	while #list > 8 do table.remove(list) end
-end
-ns.RememberSearch = rememberSearch
-
-
-local pending = false
-ns:OnChange(function()
-	if not win or not win:IsShown() or pending then return end
-	pending = true
-	C_Timer.After(0.3, function() pending = false; Refresh() end)
-end)
-
--- items the game named late (their names come from the game): redraw the details once they load
-local itemWait = CreateFrame("Frame")
-itemWait:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-local itemPending = false
-itemWait:SetScript("OnEvent", function()
-	if not win or not win:IsShown() or not state.selected or itemPending then return end
-	itemPending = true
-	C_Timer.After(0.5, function() itemPending = false; if win:IsShown() then updateDetail() end end)
-end)
-
-function ns:ShowFarm(itemID)
-	state.farmItem = itemID
-	self:ToggleWindow("farm", true)
-end
-
-local function setTab(key)
-	if key ~= state.tab then selectMob(nil) end
-	state.tab = key
-	if key == "search" and not state.item then win.search:SetFocus() else win.search:ClearFocus() end
-	Refresh(true)
+	return g
 end
 
 ---------------------------------------------------------------------------
--- Layout (runs on resize)
+-- Settings: what you use it for (four cards), the essentials in two columns, the rest behind a button
 ---------------------------------------------------------------------------
-local function layout()
-	if not det or not det.preview then return end
-	local dw = det:GetWidth() - 20
-	local dh = det:GetHeight() - 268
-	PREVIEW_W = math.max(200, math.min(dw, dh * 1.5))
-	PREVIEW_H = PREVIEW_W / 1.5
-	det.preview:SetSize(PREVIEW_W + 4, PREVIEW_H + 4)
-	det.preview.canvas:SetSize(PREVIEW_W, PREVIEW_H)
-	det.track:SetWidth(PREVIEW_W + 4)
-	if win:IsShown() then updateDetail() end
-end
+local PRESET_CARD = {
+	rares = { "eye", L["Alerts for every rare, timers on screen"] },
+	gathering = { "leaf", L["Your nodes, picked ones hidden, gold per hour"] },
+	farming = { "coin", L["Prices, routes that move on, gold per hour"] },
+	all = { "star", L["All of it on"] },
+}
 
----------------------------------------------------------------------------
--- Settings panel
----------------------------------------------------------------------------
 local function buildSettings(parent)
 	local T = ns.Theme
 	local p = CreateFrame("Frame", nil, parent)
-	p:SetPoint("TOPLEFT", SIDEBAR + 4, -46)
-	p:SetPoint("BOTTOMRIGHT", -12, 12)
-	T.Glass(p, "panel")
+	p:SetAllPoints()
 	p.checks = {}
 
 	-- everything scrolls, so it fits any window height
-	local area = T.Scroll(p, 540, 40)
-	area.scroll:SetPoint("TOPLEFT", 4, -4)
-	area.scroll:SetPoint("BOTTOMRIGHT", -14, 4)
+	local area = T.Scroll(p, 600, 40)
+	area.scroll:SetPoint("TOPLEFT", 0, 0)
+	area.scroll:SetPoint("BOTTOMRIGHT", -10, 0)
 	local c = area.content
 	p.area = area
-	local COL_X, COL_W = { 12, 290 }, 266
-
-	local title = T.Text(c, 18, "title")
-	title:SetPoint("TOPLEFT", 12, -8)
-	title:SetText(L["Settings"])
+	local CW = 600                  -- content width (set again in Layout)
+	local COL_X, COL_W = { 0, 340 }, 300
 
 	-- a heading with a hairline under it
 	local into = c       -- where controls go: the page, or the advanced block
 	local function heading(x, y, text)
-		local h = T.Section(into, 11)
-		h:SetPoint("TOPLEFT", x, y + 1)
+		local h = T.Section(into, 12)
+		h:SetPoint("TOPLEFT", x, y)
 		h:SetText(text)
 		local d = T.Divider(into, COL_W)
-		d:SetPoint("TOPLEFT", x, y - 17)
-		return y - 26
+		d:SetPoint("TOPLEFT", x, y - 20)
+		return y - 34
 	end
-	local function check(x, y, key, label, tip)
-		local cb = T.Check(into, label)
-		cb:SetPoint("TOPLEFT", x + 2, y)
+	local function check(x, y, key, label, tip, sub)
+		local cb = T.Check(into, label, nil, sub)
+		cb:SetPoint("TOPLEFT", x, y)
 		cb:SetScript("OnClick", function(self)
 			ns.db.settings[key] = self:GetChecked() and true or false
 			if key == "minimapButton" and ns.UpdateMinimapButton then ns:UpdateMinimapButton() end
+			if key == "fguiTheme" then
+				T.Refresh(); T.Repaint()
+				ns:Print(L["The new look takes full effect after /reload."])
+			end
 			ns:Notify()
 		end)
 		if tip then
@@ -1027,14 +1268,20 @@ local function buildSettings(parent)
 			cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		end
 		p.checks[key] = cb
-		return y - 22
+		local subText = rawget(cb, "sub")
+		if subText then
+			subText:SetWidth(COL_W - 44)
+			local h = subText:GetStringHeight()
+			return y - 30 - math.ceil(type(h) == "number" and h or 14)
+		end
+		return y - 28
 	end
 	-- a value with - and + buttons
 	local function stepper(x, y, getText, onStep)
-		local label = T.Text(into, 12)
-		label:SetPoint("TOPLEFT", x + 2, y - 2)
-		local minus = T.Button(into, "-", 24, 20)
-		local plus = T.Button(into, "+", 24, 20)
+		local label = T.Text(into, 13, "medium")
+		label:SetPoint("TOPLEFT", x, y - 4)
+		local minus = T.Button(into, "-", 26, 24)
+		local plus = T.Button(into, "+", 26, 24)
 		plus:SetPoint("LEFT", minus, "RIGHT", 4, 0)
 		minus:SetScript("OnClick", function() onStep(-1); p:Update() end)
 		plus:SetScript("OnClick", function() onStep(1); p:Update() end)
@@ -1042,49 +1289,70 @@ local function buildSettings(parent)
 		return function()
 			label:SetText(getText())
 			-- the buttons sit after the longest text this stepper has shown, so they never cover it
-			room = math.max(room, 150, math.ceil(label:GetStringWidth() or 0) + 12)
+			room = math.max(room, 160, math.ceil(label:GetStringWidth() or 0) + 12)
 			minus:ClearAllPoints()
-			minus:SetPoint("TOPLEFT", x + 2 + room, y + 1)
-		end, y - 26
+			minus:SetPoint("TOPLEFT", x + room, y)
+		end, y - 32
 	end
 
-	-- what you use Spotter for: one click sets the options that matter
-	local pl = T.Text(c, 12)
-	pl:SetPoint("TOPLEFT", 14, -44)
-	pl:SetText(L["Set up for:"])
-	p.presetChips = {}
-	local prevChip
-	for _, pr in ipairs(ns.PRESETS) do
-		local b = T.Chip(c, pr.label, 92, 22)
-		if prevChip then b:SetPoint("LEFT", prevChip, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 96, -40) end
-		b:SetScript("OnClick", function() ns:ApplyPreset(pr.key); p:Update() end)
-		b:HookScript("OnEnter", function(self)
+	-- what you use Spotter for: four cards, one click sets the options that matter
+	local setTitle = T.Section(c, 12)
+	setTitle:SetPoint("TOPLEFT", 0, -2)
+	setTitle:SetText(L["Set up for"])
+	p.cards = {}
+	for i, pr in ipairs(ns.PRESETS) do
+		local card = CreateFrame("Button", nil, c)
+		card:SetHeight(86)
+		card.shape = T.Shape(card, "r6", "BACKGROUND")
+		local meta = PRESET_CARD[pr.key] or { "star", "" }
+		card.icon = T.Icon(card, meta[1], 16)
+		card.icon:SetPoint("TOPLEFT", 12, -12)
+		card.title = T.Text(card, 13, "strong")
+		card.title:SetPoint("TOPLEFT", 12, -34)
+		card.title:SetText(pr.label)
+		card.desc = T.Text(card, 11, "faint")
+		card.desc:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
+		card.desc:SetPoint("RIGHT", -10, 0)
+		card.desc:SetJustifyH("LEFT")
+		card.desc:SetText(meta[2])
+		card.key = pr.key
+		local hover = false
+		function card:Paint()
+			local on = ns.db.settings.preset == self.key
+			self.shape:Set({ "plate", on and 0.09 or (hover and 0.07 or T.WASH_A) }, { "border", on and 0.7 or (hover and 0.4 or T.LINE_A) })
+			local col = on and T.P.text or T.P.dim
+			self.icon:SetVertexColor(col[1], col[2], col[3])
+		end
+		card:SetScript("OnClick", function() ns:ApplyPreset(pr.key); p:Update() end)
+		card:SetScript("OnEnter", function(self)
+			hover = true; self:Paint()
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
 			GameTooltip:AddLine(pr.label)
 			GameTooltip:AddLine(pr.tip, 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
-		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-		b.key = pr.key
-		p.presetChips[#p.presetChips + 1] = b
-		prevChip = b
+		card:SetScript("OnLeave", function(self) hover = false; self:Paint(); GameTooltip:Hide() end)
+		p.cards[i] = card
 	end
 
-	-- the essentials
-	local x, y = COL_X[1], -74
+	-- the essentials, in two columns
+	local TOP = -128
+	local x, y = COL_X[1], TOP
+	p.colHeads = {}
 	y = heading(x, y, L["Spotting"])
 	y = check(x, y, "record", L["Record mobs I see"], L["Save spawn points when you target, mouse over or see a mob's nameplate. Turn off to only view data."])
-	y = check(x, y, "network", L["Spotter network (all players)"], L["Share with everyone running Fantasy Glass Spotter: rares you see (with where they are) and spawn spots the database is missing. Spots players report show on everyone's maps and in Contribute data, so they can go into the next release. Others see your character's name with what you share."])
-	local rl = T.Text(c, 12)
-	rl:SetPoint("TOPLEFT", x + 2, y - 2)
+	y = check(x, y, "network", L["Spotter network"], L["Share with everyone running Fantasy Glass Spotter: rares you see (with where they are) and spawn spots the database is missing. Spots players report show on everyone's maps and in Contribute data, so they can go into the next release. Others see your character's name with what you share."],
+		L["Share rares and new spots with everyone running Spotter"])
+	y = check(x, y, "alert", L["Alert when a tracked mob is nearby"])
+	local rl = T.Text(c, 13, "medium")
+	rl:SetPoint("TOPLEFT", x, y - 4)
 	rl:SetText(L["Rare alerts:"])
-	y = y - 20
 	p.modeChips = {}
-	local MODES = { { "all", L["All rares"], 80 }, { "watchlist", L["Watchlist"], 80 }, { "off", L["Off"], 50 } }
+	local MODES = { { "all", L["All rares"] }, { "watchlist", L["Watchlist"] }, { "off", L["Off"] } }
 	local prev
 	for _, m in ipairs(MODES) do
-		local b = T.Chip(c, m[2], m[3], 20)
-		if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", x + 2, y) end
+		local b = T.Chip(c, m[2], nil, 24)
+		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", rl, "BOTTOMLEFT", 0, -8) end
 		b:SetScript("OnClick", function() ns.db.settings.rareAlerts = m[1]; p:Update() end)
 		b:HookScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -1098,35 +1366,38 @@ local function buildSettings(parent)
 		p.modeChips[#p.modeChips + 1] = b
 		prev = b
 	end
-	y = y - 28
-	y = check(x, y, "alert", L["Alert when a tracked mob is nearby"])
+	y = y - 66
 	local leftY = y
 
-	x, y = COL_X[2], -74
+	x, y = COL_X[2], TOP
+	local onScreenX = x
 	y = heading(x, y, L["On screen"])
 	y = check(x, y, "worldmap", L["Pins on the world map"])
 	y = check(x, y, "minimap", L["Pins on the minimap"])
 	y = check(x, y, "timerPanel", L["Rare timers"], L["Your tracked and watched mobs on screen: up now, back in ~Xm, ..."])
 	y = check(x, y, "goldPanel", L["Gold per hour"], L["Values what you gather and skin at market prices and shows gold per hour. Right-click it to choose what counts."])
 	y = check(x, y, "minimapButton", L["Minimap button"])
-	local basicY = math.min(leftY, y) - 6
+	local basicY = math.min(leftY, y) - 8
 
 	-- everything else, behind a button
-	p.advToggle = T.Chip(c, L["Advanced settings"], 150, 22)
-	p.advToggle:SetPoint("TOPLEFT", 12, basicY)
-	p.advToggle:SetScript("OnClick", function() p.showAdvanced = not p.showAdvanced; p:Update() end)
-	p.basicY = basicY - 30
+	p.advToggle = T.Button(c, L["Advanced settings"], 170, 32, nil, "chev")
+	p.advToggle:SetPoint("TOPLEFT", 0, basicY)
+	p.advToggle:SetScript("OnClick", function() p.showAdvanced = not rawget(p, "showAdvanced"); p:Update() end)
+	p.advNote = T.Text(c, 12, "faint")
+	p.advNote:SetPoint("LEFT", p.advToggle, "RIGHT", 12, 0)
+	p.advNote:SetText(L["Recording, sharing, map, sounds, window"])
+	p.basicY = basicY - 48
 	local adv = CreateFrame("Frame", nil, c)
 	adv:SetPoint("TOPLEFT", 0, p.basicY)
-	adv:SetSize(560, 10)
+	adv:SetSize(600, 10)
 	p.adv = adv
 	into = adv
 
-	x, y = COL_X[1], -4
+	x, y = COL_X[1], 0
 	y = heading(x, y, L["Recording"])
 	do
 		local cb = T.Check(into, L["Settings for this character only"])
-		cb:SetPoint("TOPLEFT", x + 2, y)
+		cb:SetPoint("TOPLEFT", x, y)
 		cb:SetScript("OnClick", function(self)
 			ns:UseCharacterSettings(self:GetChecked() and true or false)
 			p:Update()
@@ -1138,12 +1409,12 @@ local function buildSettings(parent)
 		end)
 		cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		p.charCheck = cb
-		y = y - 22
+		y = y - 28
 	end
 	y = check(x, y, "pauseScan", L["Pause in dungeons, battlegrounds and cities"], L["No scanning where there's nothing to farm. Saves a little time every frame."])
 	y = check(x, y, "bundled", L["Use the spawn database"], L["Include the bundled database (Classic spawns converted to WoW: Forever maps by QuestieDB)."])
 	y = check(x, y, "otherAddons", L["Spots from other add-ons"], L["Show spawn spots that other installed add-ons know (Questie, AetherGuide) where you and the database have none."])
-	y = heading(x, y - 8, L["Rares"])
+	y = heading(x, y - 10, L["Rares"])
 	y = check(x, y, "vignettes", L["Detect rares from minimap markers"], L["Use the game's rare markers (vignettes) to spot rares early and get their exact position."])
 	y = check(x, y, "livePins", L["Live pins for rares in view"], L["While a rare's marker is up, show where it is right now on the world map and ring it on the minimap."])
 	y = check(x, y, "groupRareAlerts", L["Alert on rares others spot"], L["Alert when a group or guild member's Fantasy Glass Spotter spots a rare."])
@@ -1154,12 +1425,21 @@ local function buildSettings(parent)
 		local st = ns.db.settings
 		st.rareCooldown = math.max(0, math.min(60, (st.rareCooldown or 10) + d * 5))
 	end)
-	y = heading(x, y - 8, L["Sharing"])
+	y = heading(x, y - 10, L["Sharing"])
 	y = check(x, y, "shareParty", L["Share with my party / raid"], L["Send sightings and kills of tracked mobs and rares to group members running Fantasy Glass Spotter, and keep what they send you."])
 	y = check(x, y, "shareGuild", L["Share with my guild"], L["Same, with your guild. Off by default."])
+	y = heading(x, y - 10, L["Window"])
+	p.updScale, y = stepper(x, y, function() return string.format(L["Window scale:  %d%%"], math.floor(ns.db.settings.windowScale * 100 + 0.5)) end, function(d)
+		local st = ns.db.settings
+		st.windowScale = math.max(0.7, math.min(1.4, (st.windowScale or 1) + d * 0.05))
+		win:SetScale(st.windowScale)
+	end)
+	if ns.HasFGUI and ns.HasFGUI() then
+		y = check(x, y, "fguiTheme", L["Use my Fantasy Glass UI theme"], L["Take the colours and fonts of your Fantasy Glass UI theme instead of Spotter's own Frosted HUD look."])
+	end
 	local advLeft = y
 
-	x, y = COL_X[2], -4
+	x, y = COL_X[2], 0
 	y = heading(x, y, L["Map & minimap"])
 	y = check(x, y, "routes", L["Patrol routes"], L["Draw the paths that patrolling mobs walk."])
 	y = check(x, y, "showAll", L["Show every recorded mob on the map"], L["Not just tracked ones. Untracked mobs show faded."])
@@ -1168,12 +1448,12 @@ local function buildSettings(parent)
 	y = check(x, y, "edgeArrow", L["Minimap arrow to nearest spawn"], L["When no tracked spawn is on the minimap, an arrow on its rim points at the nearest one."])
 	y = check(x, y, "nameplateTags", L["Tags on nameplates"], L["A tracked mob's mark, or a gold star for rares, over its nameplate."])
 	y = check(x, y, "tooltipLines", L["Spotter lines in tooltips"], L["Respawn time, when a rare is usually up and what a kill is worth on mobs; best dropper and price on items."])
-	p.updPin, y = stepper(x, y - 4, function() return L["Map pin size:  "] .. ns.db.settings.pinSize end, function(d)
+	p.updPin, y = stepper(x, y, function() return L["Map pin size:  "] .. ns.db.settings.pinSize end, function(d)
 		local st = ns.db.settings
 		st.pinSize = math.max(8, math.min(32, st.pinSize + d * 2))
 		ns:Notify()
 	end)
-	y = heading(x, y - 8, L["Alerts & farming"])
+	y = heading(x, y - 10, L["Alerts & farming"])
 	y = check(x, y, "sound", L["Play a sound with alerts"])
 	y = check(x, y, "flashTaskbar", L["Flash the taskbar icon"], L["When the game is in the background, its taskbar icon flashes with an alert."])
 	p.soundSteppers = {}
@@ -1194,43 +1474,37 @@ local function buildSettings(parent)
 		end)
 		p.soundSteppers[#p.soundSteppers + 1] = upd
 	end
-	local try = T.Button(into, L["Try an alert"], 110, 22)
-	try:SetPoint("TOPLEFT", x + 2, y)
+	local try = T.Button(into, L["Try an alert"], 120, 28, nil, "bell")
+	try:SetPoint("TOPLEFT", x, y)
 	try:SetScript("OnClick", function() ns:TestAlert() end)
-	y = y - 30
+	y = y - 40
 	y = check(x, y, "routeAutoAdvance", L["Farm route: auto next stop"], L["Move the route's waypoint on when you reach each stop."])
 	y = check(x, y, "autoScan", L["Scan the Auction House when it opens"], L["At most once an hour. Without it, use the Spotter: scan prices button on the Auction House."])
-	y = heading(x, y - 8, L["Window"])
-	p.updScale, y = stepper(x, y, function() return string.format(L["Window scale:  %d%%"], math.floor(ns.db.settings.windowScale * 100 + 0.5)) end, function(d)
-		local st = ns.db.settings
-		st.windowScale = math.max(0.7, math.min(1.4, (st.windowScale or 1) + d * 0.05))
-		win:SetScale(st.windowScale)
-	end)
-	p.advHeight = -math.min(advLeft, y) + 6
+	p.advHeight = -math.min(advLeft, y) + 8
 	adv:SetHeight(p.advHeight)
 	into = c
 
 	-- data, full width (placed by Flow, under the advanced block when it's open)
-	local dataTitle = T.Section(c, 11)
+	local dataTitle = T.Section(c, 12)
 	dataTitle:SetText(L["Data"])
-	local dd = T.Divider(c, 544)
-	local stats = T.Text(c, 12)
-	stats:SetWidth(530)
+	local dd = T.Divider(c, 600)
+	local stats = T.Text(c, 12, "dim")
+	stats:SetWidth(600)
 	stats:SetJustifyH("LEFT")
 	p.stats = stats
 
 	-- buttons, in rows that wrap
 	local BUTTONS = {
-		{ L["Share sightings..."], function() ns:ToggleShare() end, 140, "primary" },
-		{ L["Contribute data..."], function() ns:ToggleContribute() end, 140, nil, L["Help fill the database's gaps with your recordings (opt-in, nothing is sent automatically)"] },
-		{ L["Report a problem"], function() ns:ToggleReport() end, 140 },
-		{ L["What's new"], function() ns:ShowWhatsNew() end, 110 },
-		{ L["Welcome"], function() ns:ShowWelcome() end, 100 },
-		{ L["Delete my data"], function() StaticPopup_Show("FANTASYGLASSSPOTTER_RESET") end, 130, nil, L["Delete all your recorded sightings, kills and respawn times"] },
+		{ L["Share sightings..."], function() ns:ToggleShare() end, 150, nil, nil, "share" },
+		{ L["Contribute data..."], function() ns:ToggleContribute() end, 150, nil, L["Help fill the database's gaps with your recordings (opt-in, nothing is sent automatically)"] },
+		{ L["Report a problem"], function() ns:ToggleReport() end, 150 },
+		{ L["What's new"], function() ns:ShowWhatsNew() end, 120 },
+		{ L["Welcome"], function() ns:ShowWelcome() end, 110 },
+		{ L["Delete my data"], function() StaticPopup_Show("FANTASYGLASSSPOTTER_RESET") end, 140, nil, L["Delete all your recorded sightings, kills and respawn times"], "trash" },
 	}
 	p.buttons = {}
 	for i, d in ipairs(BUTTONS) do
-		local b = T.Button(c, d[1], d[3], 24, d[4])
+		local b = T.Button(c, d[1], d[3], 30, d[4], d[6])
 		b:SetScript("OnClick", d[2])
 		if d[5] then
 			b:HookScript("OnEnter", function(self)
@@ -1242,37 +1516,53 @@ local function buildSettings(parent)
 		end
 		p.buttons[i] = b
 	end
-	local credit = T.Text(c, 11, "muted")
-	credit:SetWidth(530)
+	local credit = T.Text(c, 11, "faint")
+	credit:SetWidth(600)
 	credit:SetJustifyH("LEFT")
 	credit:SetText(L["Spawn, route, loot and name data: QuestieDB (GPLv3), Classic data converted to WoW: Forever maps."] .. "\n"
 		.. L["Forever creatures, spots and drop chances: WoW Forever Community Data Pack by WowAddons (wowaddons.gg/data) and its contributors, CC BY 4.0."]
 		.. (ns.foreverPack and (" " .. string.format(L["Pack %s of %s."], ns.foreverPack.version, ns.foreverPack.date)) or ""))
 
+	-- the page's width: the cards share it, the columns split it
+	function p:Layout()
+		local w = math.max(560, math.floor(self:GetWidth() - 14))
+		CW = w
+		c:SetWidth(w)
+		local cw = math.floor((w - 3 * 8) / 4)
+		for i, card in ipairs(self.cards) do
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", (i - 1) * (cw + 8), -24)
+			card:SetWidth(cw)
+		end
+		dd:SetWidth(w)
+		stats:SetWidth(w)
+		credit:SetWidth(w)
+	end
+
 	-- places the buttons and credit under the stats (which change length) and sizes the scroll area
 	local function num(v, d) return type(v) == "number" and v or d end
 	function p:Flow()
-		local top = self.basicY - (self.showAdvanced and self.advHeight or 0) - 6
-		dataTitle:ClearAllPoints(); dataTitle:SetPoint("TOPLEFT", 12, top)
-		dd:ClearAllPoints(); dd:SetPoint("TOPLEFT", 12, top - 17)
-		self.stats:ClearAllPoints(); self.stats:SetPoint("TOPLEFT", 14, top - 26)
-		self.statsY = top - 26
-		local yy = self.statsY - math.ceil(num(self.stats:GetStringHeight(), 60)) - 14
-		local xx = 12
+		local top = self.basicY - (rawget(self, "showAdvanced") and self.advHeight or 0) - 4
+		dataTitle:ClearAllPoints(); dataTitle:SetPoint("TOPLEFT", 0, top)
+		dd:ClearAllPoints(); dd:SetPoint("TOPLEFT", 0, top - 20)
+		self.stats:ClearAllPoints(); self.stats:SetPoint("TOPLEFT", 0, top - 32)
+		local yy = top - 32 - math.ceil(num(self.stats:GetStringHeight(), 60)) - 14
+		local xx = 0
 		for _, b in ipairs(self.buttons) do
-			if xx + b:GetWidth() > 552 then xx = 12; yy = yy - 30 end
+			if xx + b:GetWidth() > CW then xx = 0; yy = yy - 38 end
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", xx, yy)
 			xx = xx + b:GetWidth() + 8
 		end
-		yy = yy - 36
+		yy = yy - 46
 		credit:ClearAllPoints()
-		credit:SetPoint("TOPLEFT", 14, yy)
+		credit:SetPoint("TOPLEFT", 0, yy)
 		c:SetHeight(-yy + math.ceil(num(credit:GetStringHeight(), 24)) + 12)
 		self.area:Update()
 	end
 
 	function p:Update()
+		self:Layout()
 		for key, cb in pairs(self.checks) do cb:SetChecked(ns.db.settings[key]) end
 		if self.charCheck then self.charCheck:SetChecked(ns:UsesCharacterSettings()) end
 		self.updPin()
@@ -1280,9 +1570,11 @@ local function buildSettings(parent)
 		self.updCd()
 		for _, upd in ipairs(self.soundSteppers) do upd() end
 		for _, b in ipairs(self.modeChips) do b:SetSelected((ns.db.settings.rareAlerts or "all") == b.mode) end
-		for _, b in ipairs(self.presetChips) do b:SetSelected(ns.db.settings.preset == b.key) end
-		self.adv:SetShown(self.showAdvanced and true or false)
-		self.advToggle:SetText(self.showAdvanced and L["Hide advanced settings"] or L["Advanced settings"])
+		for _, card in ipairs(self.cards) do card:Paint() end
+		local open = rawget(self, "showAdvanced") and true or false
+		self.adv:SetShown(open)
+		self.advToggle:SetText(open and L["Hide advanced settings"] or L["Advanced settings"])
+		self.advToggle:SetIcon(open and "chevd" or "chev")
 		local dbCount, routeCount, itemCount = 0, 0, 0
 		if ns.bundled then for _ in pairs(ns.bundled) do dbCount = dbCount + 1 end end
 		if ns.routes then for _ in pairs(ns.routes) do routeCount = routeCount + 1 end end
@@ -1309,7 +1601,7 @@ local function buildSettings(parent)
 		if N and ns.db.settings.network then
 			local n = ns.db.net
 			if N.Active() then
-				lines[#lines + 1] = ns.Hex("accent") .. L["Spotter network|r: connected"] .. "  " .. ns.Hex("faint")
+				lines[#lines + 1] = ns.Hex("good") .. L["Spotter network|r: connected"] .. "  " .. ns.Hex("faint")
 					.. string.format(L["%d spots from other players this session"], N.stats.spotsConfirmed) .. "|r"
 			elseif n and n.blocked then
 				lines[#lines + 1] = ns.Hex("bad") .. L["Spotter network|r: the game doesn't allow it here"]
@@ -1318,10 +1610,10 @@ local function buildSettings(parent)
 			end
 		end
 		if ns.aetherGuideLinked then
-			lines[#lines + 1] = ns.Hex("accent") .. L["AetherGuide linked|r: its lookups include Spotter's spawn spots."]
+			lines[#lines + 1] = ns.Hex("text") .. L["AetherGuide linked|r: its lookups include Spotter's spawn spots."]
 		end
 		if ns.OpenMap and ns.OpenMap.Present() then
-			lines[#lines + 1] = ns.Hex("accent") .. L["OpenMap detected|r: pins and routes follow its seamless map; Fantasy Glass Spotter has switches in its menu."]
+			lines[#lines + 1] = ns.Hex("text") .. L["OpenMap detected|r: pins and routes follow its seamless map; Fantasy Glass Spotter has switches in its menu."]
 		else
 			lines[#lines + 1] = ns.Hex("faint") .. L["OpenMap not loaded: using the standard world map.|r"]
 		end
@@ -1348,330 +1640,433 @@ StaticPopupDialogs["FANTASYGLASSSPOTTER_RESET"] = {
 }
 
 ---------------------------------------------------------------------------
+-- Refresh: which page shows, its top row, the list and the details (throttled after data changes)
+---------------------------------------------------------------------------
+local TAB_TITLE = {
+	nearby = L["Fantasy Glass Spotter"], tracked = L["Tracked"], rares = L["Rares"], zones = L["Zones"],
+	gathering = L["Gathering"], farm = L["Farm"], settings = L["Settings"], search = L["Search"],
+}
+
+-- the right column beside the list: the details (mobs), the farm card, or nothing
+local function placeList(top, right, bottom)
+	mid:ClearAllPoints()
+	mid:SetPoint("TOPLEFT", body, "TOPLEFT", 0, top)
+	mid:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, bottom or 0)
+	if right then mid:SetPoint("RIGHT", right, "LEFT", -PAD, 0) else mid:SetPoint("RIGHT", body, "RIGHT", 0, 0) end
+	listObj.content:SetWidth(math.max(100, (mid:GetWidth() or 400) - 10))
+end
+
+local function updateFarmCard(items)
+	local T = ns.Theme
+	local card = farmCard
+	local list = {}
+	for _, it in ipairs(items) do if it.chartValue then list[#list + 1] = it end end
+	local top = list[1] and list[1].chartValue or 1
+	for i, bar in ipairs(card.bars) do
+		local it = list[i]
+		if it and i <= 6 then
+			bar.name:SetText(it.chartName)
+			bar.value:SetText(state.tab == "farm" and state.farmItem and string.format("%.1f", it.chartValue) or ns.MoneyShort(it.chartValue))
+			local f = math.max(0.03, it.chartValue / math.max(top, 1e-6))
+			bar.fill:SetWidth(math.max(2, (bar.track:GetWidth() or 100) * f))
+			bar:Show()
+		else
+			bar:Hide()
+		end
+	end
+	local scan = ns.MarketScanInfo and ns:MarketScanInfo()
+	if state.farmMode == "gather" and not state.farmItem then
+		card.note:SetText(L["Estimates from node spots, how fast you walk a loop and your Auction House prices."])
+	elseif scan then
+		card.note:SetText(string.format(L["Estimates from spawns, respawn, drop chances and your Auction House scan (%s ago)."], ns.FormatDuration(math.max(0, ns.Now() - scan))))
+	else
+		card.note:SetText(ns.Hex("warn") .. L["Vendor prices until you scan the Auction House"] .. "|r")
+	end
+	local sel = items[state.farmSel or 1]
+	card.start:SetEnabled(sel ~= nil and sel.start ~= nil)
+	card.sel = sel
+end
+
+local function updateRaresTop(items)
+	local top = raresTop
+	for key, b in pairs(top.views) do b:SetSelected(state.rareView == key) end
+	-- the live card: the first rare that's up now
+	local live
+	if state.rareView ~= "log" then
+		for _, it in ipairs(items) do if it.rank == 0 then live = it; break end end
+	end
+	top.live:SetShown(live ~= nil)
+	if live then
+		local info = ns:MobInfo(live.npcID)
+		local e
+		for _, x in pairs(ns.liveRares or {}) do if x.id == live.npcID then e = x end end
+		ns.PinArt.Mob(top.live.mk, 36, ns.db.tracked[live.npcID], info and info.class or "rare")
+		top.live.name:SetText((info and info.name or "?") .. "  " .. ns.Hex("good") .. "\194\183 " .. L["up now"] .. "|r")
+		local where = e and ns.GetMapName(e.m) or ""
+		local dist = ""
+		if e and ns.YardsTo then
+			local d = ns:YardsTo(e.m, e.x, e.y)
+			if d then dist = "  \194\183  " .. math.floor(d + 0.5) .. L[" yards"] end
+		end
+		top.live.sub:SetText(where .. dist)
+		top.live.e = e
+		top.live.id = live.npcID
+	end
+	local s = ns.db.settings
+	local mode = (s.rareAlerts == "watchlist" and L["watchlist only"]) or (s.rareAlerts == "off" and L["off"]) or L["all rares"]
+	top.foot:SetText(string.format(L["Alerts: %s  \194\183  same-rare cooldown %d min"], mode, s.rareCooldown or 10))
+	return live and 76 or 0
+end
+
+Refresh = function(resetScroll)
+	if not win or not win:IsShown() then return end
+	local s = ns.db.settings
+	for key, btn in pairs(tabButtons) do btn:SetSelected(key == state.tab or (key == "nearby" and state.tab == "search")) end
+	if state.tab == "settings" and s.compact then return ns:SetCompact(false) end
+	local tab = state.tab
+	local isSettings = tab == "settings"
+	local gathering = tab == "gathering"
+	local farm = tab == "farm"
+	local rares = tab == "rares"
+	local compact = s.compact
+	win.title:SetText(TAB_TITLE[tab] or L["Fantasy Glass Spotter"])
+
+	settingsPanel:SetShown(isSettings)
+	gath:SetShown(gathering)
+	mid:SetShown(not isSettings and not gathering)
+	farmCard:SetShown(farm and not compact)
+	raresTop:SetShown(rares)
+	if isSettings then
+		win:SetSubtitle(L["Changes save as you go"])
+		settingsPanel:Update()
+		det:Hide()
+		return
+	end
+	if gathering then
+		det:Hide()
+		gath:Layout()
+		gath:Update(resetScroll)
+		win:SetSubtitle(pageSubtitle)
+		return
+	end
+
+	local search = tab == "search"
+	local droppers = search and state.item ~= nil
+	local zoneIndex = tab == "zones" and not state.zone
+	local mobPage = not farm and not rares
+	local showDet = mobPage and not compact and not zoneIndex
+	det:SetShown(showDet)
+
+	-- the top row: filter chips (mob lists) or the page's title and choices
+	local chips = mobPage and not zoneIndex and tab ~= "tracked"
+	for _, c in ipairs(mid.chips) do
+		c:SetShown(chips)
+		c:SetSelected(c.get())
+	end
+	mid.title:SetShown(farm)
+	mid.back:SetShown((tab == "zones" and state.zone ~= nil) or droppers or (farm and state.farmItem ~= nil))
+	mid.back:SetText(droppers and L["< Search"] or farm and L["< Farm"] or L["< Zones"])
+	mid.mapAll:SetShown(droppers)
+	mid.routeItem:SetShown(droppers)
+	mid.bestItem:SetShown(droppers)
+	mid.farmMobs:SetShown(farm and not state.farmItem)
+	mid.farmGather:SetShown(farm and not state.farmItem)
+	mid.farmMobs:SetSelected(state.farmMode ~= "gather")
+	mid.farmGather:SetSelected(state.farmMode == "gather")
+	-- right-hand chips, right to left
+	local prevR
+	for _, b in ipairs({ mid.back, mid.mapAll, mid.routeItem, mid.bestItem, mid.farmGather, mid.farmMobs }) do
+		if b:IsShown() then
+			b:ClearAllPoints()
+			if prevR then b:SetPoint("RIGHT", prevR, "LEFT", -6, 0) else b:SetPoint("TOPRIGHT", mid, "TOPRIGHT", 0, 0) end
+			prevR = b
+		end
+	end
+	local level = UnitLevel and UnitLevel("player") or 1
+	if farm then
+		mid.title:SetText(state.farmItem and string.format(L["Where to farm %s"], ns:ItemName(state.farmItem) or (L["Item "] .. state.farmItem))
+			or state.farmMode == "gather" and L["Best places to gather"] or string.format(L["Best places to farm at level %d"], level))
+	end
+
+	-- column header
+	local left, right, rightTip
+	if farm then
+		left, right = state.farmMode == "gather" and not state.farmItem and L["Zone"] or L["Mob [level], zone"], state.farmItem and L["Per hour"] or L["Gold / h"]
+		rightTip = state.farmItem and L["About how many you'd get an hour there"] or L["About how much an hour of farming it is worth at market prices"]
+	elseif rares then
+		left, right = state.rareView == "log" and L["Rare, zone"] or L["Rare, level, zone"], state.rareView == "log" and L["Seen"] or L["Status"]
+	elseif zoneIndex then
+		left, right, rightTip = L["Zone"], L["Mobs"], L["How many kinds of mobs spawn there"]
+	elseif droppers then
+		left, right, rightTip = L["Mob, level, zone"], L["Chance"], L["How often it drops, from kills players counted (~ = few kills). Mobs without a chance: nobody counted yet."]
+	else
+		left, right = L["Mob, level, zone"], L["Spawns"]
+		rightTip = L["How many spawn spots it has in its zone"]
+	end
+	mid.colL:SetText(left)
+	mid.colR:SetText(right)
+	mid.cols.rightTip = rightTip
+
+	-- what the page holds, then where the list sits
+	pageSubtitle = nil
+	local items = buildItems()
+	local liveH = rares and updateRaresTop(items) or 0
+	local hasTop = chips or farm or mid.back:IsShown() or droppers
+	local top = rares and -(34 + liveH) or (hasTop and -38 or 0)
+	mid.cols:ClearAllPoints()
+	mid.cols:SetPoint("TOPLEFT", mid, "TOPLEFT", 0, top)
+	mid.cols:SetPoint("RIGHT", mid, "RIGHT", 0, 0)
+	placeList(0, showDet and det or (farm and not compact and farmCard) or nil, rares and 26 or 0)
+	listObj.scroll:ClearAllPoints()
+	listObj.scroll:SetPoint("TOPLEFT", mid, "TOPLEFT", 0, top - 20)
+	listObj.scroll:SetPoint("BOTTOMRIGHT", mid, "BOTTOMRIGHT", -8, 0)
+
+	-- nothing selected (a new page): show the first mob, so the details never belong to another list
+	if showDet and not state.selected then
+		for _, it in ipairs(items) do
+			if it.npcID then
+				selectMob(it.npcID, it.mapID)
+				it.selected = true
+				break
+			end
+		end
+	end
+	listObj:SetItems(items, resetScroll)
+	if farm and not compact then updateFarmCard(items) end
+	win:SetSubtitle(pageSubtitle)
+	if showDet then updateDetail() end
+end
+
+rememberSearch = function(q)
+	q = strtrim(q or "")
+	if q == "" then return end
+	local list = ns.db.recentSearches
+	for i = #list, 1, -1 do if list[i]:lower() == q:lower() then table.remove(list, i) end end
+	table.insert(list, 1, q)
+	while #list > 8 do table.remove(list) end
+end
+ns.RememberSearch = rememberSearch
+
+local pending = false
+ns:OnChange(function()
+	if not win or not win:IsShown() or pending then return end
+	pending = true
+	C_Timer.After(0.3, function() pending = false; Refresh() end)
+end)
+
+-- items the game named late (their names come from the game): redraw the details once they load
+local itemWait = CreateFrame("Frame")
+itemWait:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+local itemPending = false
+itemWait:SetScript("OnEvent", function()
+	if not win or not win:IsShown() or not state.selected or itemPending then return end
+	itemPending = true
+	C_Timer.After(0.5, function() itemPending = false; if win:IsShown() and det:IsShown() then updateDetail() end end)
+end)
+
+function ns:ShowFarm(itemID)
+	state.farmItem = itemID
+	state.farmSel = 1
+	self:ToggleWindow("farm", true)
+end
+
+local function setTab(key)
+	if key ~= state.tab then selectMob(nil); state.farmSel = 1 end
+	state.tab = key
+	if key == "search" and not state.item then win.search:SetFocus() else win.search:ClearFocus() end
+	Refresh(true)
+end
+
+---------------------------------------------------------------------------
+-- Layout (runs on resize): the details column and the map preview keep their width
+---------------------------------------------------------------------------
+local function layout()
+	if not det or not det.preview then return end
+	PREVIEW_W = DET_W
+	PREVIEW_H = math.floor(math.max(110, math.min(170, (det:GetHeight() or 480) - 360)))
+	det.preview:SetSize(PREVIEW_W, PREVIEW_H)
+	det.preview.canvas:SetSize(PREVIEW_W - 2, PREVIEW_H - 2)
+	-- as many drop lines as fit between the drops heading and the actions
+	local room = (det:GetHeight() or 480) - (PREVIEW_H + 250)
+	det.dropRoom = math.max(2, math.min(#det.dropLines, math.floor(room / 18)))
+	if win:IsShown() then Refresh() end
+end
+
+---------------------------------------------------------------------------
 -- Build the window
 ---------------------------------------------------------------------------
-local function build()
+local TABS = {
+	{ "nearby", L["Spawns"], "pin" },
+	{ "tracked", L["Tracked"], "star" },
+	{ "rares", L["Rares"], "eye" },
+	{ "zones", L["Zones"], "map" },
+	{ "gathering", L["Gathering"], "leaf" },
+	{ "farm", L["Farm"], "coin" },
+	{ "settings", L["Settings"], "gear" },
+}
+
+local function tip(frame, lines)
+	frame:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		local t = type(lines) == "function" and lines() or lines
+		GameTooltip:AddLine(t[1], 1, 1, 1, true)
+		if t[2] then GameTooltip:AddLine(t[2], 0.8, 0.8, 0.8, true) end
+		GameTooltip:Show()
+	end)
+	frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function buildDetails(parent)
 	local T = ns.Theme
-	ns:EnsureData()
-	local s = ns.db.settings
-	win = T.Window("FantasyGlassSpotterFrame", s.windowW or W, s.windowH or H, L["Fantasy Glass Spotter"])
-	win:SetScale(s.windowScale or 1)
-
-	-- one search for everything, in the title bar: mobs, items, herbs and ore, zones
-	win.search = T.SearchBox(win, 220, 24, L["Search mobs, items, herbs..."])
-	win.search:SetPoint("TOPRIGHT", -70, -9)
-	win.search:HookScript("OnTextChanged", function(self)
-		local q = self:GetText() or ""
-		if q ~= "" and (state.tab ~= "search" or state.item) then
-			state.tab, state.item = "search", nil
-		end
-		if state.tab == "search" then selectMob(nil); Refresh(true) end
-	end)
-	win.search:SetScript("OnEnterPressed", function(self) rememberSearch(self:GetText()); self:ClearFocus() end)
-
-	-- resizing
-	win:SetResizable(true)
-	if win.SetResizeBounds then
-		pcall(win.SetResizeBounds, win, MIN_W, MIN_H, MAX_W, MAX_H)
-	elseif win.SetMinResize then
-		pcall(win.SetMinResize, win, MIN_W, MIN_H)
-		pcall(win.SetMaxResize, win, MAX_W, MAX_H)
-	end
-	local grip = CreateFrame("Button", nil, win)
-	grip:SetSize(16, 16)
-	grip:SetPoint("BOTTOMRIGHT", -3, 3)
-	grip:SetFrameLevel(win:GetFrameLevel() + 20)
-	grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-	grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-	grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-	grip:SetScript("OnMouseDown", function() win:StartSizing("BOTTOMRIGHT") end)
-	grip:SetScript("OnMouseUp", function()
-		win:StopMovingOrSizing()
-		if s.compact then s.compactH = math.floor(win:GetHeight())
-		else s.windowW, s.windowH = math.floor(win:GetWidth()), math.floor(win:GetHeight()) end
-		layout()
-	end)
-	win:SetScript("OnSizeChanged", function() layout() end)
-
-	-- sidebar
-	local TABS = {
-		{ "tracked", L["Tracked"], ns.ICON_PATH .. 8 },
-		{ "nearby", L["This Zone"], "Interface\\Icons\\INV_Misc_Map_01" },
-		{ "zones", L["Zones"], "Interface\\Icons\\INV_Misc_Map02" },
-		{ "search", L["Search"], "Interface\\Icons\\INV_Misc_Spyglass_03" },
-		{ "gathering", L["Gathering"], "Interface\\Icons\\INV_Misc_Flower_02" },
-		{ "farm", L["Farm"], "Interface\\Icons\\INV_Misc_Coin_02" },
-		{ "settings", L["Settings"], "Interface\\Icons\\INV_Misc_Gear_01" },
-	}
-	-- a faint rail behind the navigation
-	local rail = win:CreateTexture(nil, "BACKGROUND", nil, -5)
-	rail:SetPoint("TOPLEFT", 1, -42)
-	rail:SetPoint("BOTTOMLEFT", 1, 1)
-	rail:SetWidth(SIDEBAR)
-	T.Fill(rail, "inset", 0.35)
-	for i, t in ipairs(TABS) do
-		local b = T.Button(win, t[2], SIDEBAR, 30, "nav")
-		b:SetIcon(t[3])
-		if t[1] == "tracked" then b.icon:SetTexCoord(0, 1, 0, 1) end
-		b:SetPoint("TOPLEFT", 1, -50 - (i - 1) * 32)
-		b:SetScript("OnClick", function() setTab(t[1]) end)
-		b.name = t[2]
-		tabButtons[t[1]] = b
-	end
-	local logBtn = T.Button(win, L["Rare log"], SIDEBAR, 30, "nav")
-	logBtn:SetIcon(ns.ICON_PATH .. 1)
-	logBtn.icon:SetTexCoord(0, 1, 0, 1)
-	logBtn:SetPoint("BOTTOMLEFT", 1, 112)
-	logBtn:SetScript("OnClick", function() ns:ToggleRareLog() end)
-	local shareBtn = T.Button(win, L["Share"], SIDEBAR, 30, "nav")
-	shareBtn:SetIcon("Interface\\Icons\\INV_Letter_15")
-	shareBtn:SetPoint("BOTTOMLEFT", 1, 80)
-	shareBtn:SetScript("OnClick", function() ns:ToggleShare() end)
-	local targetBtn = T.Button(win, L["Track target"], SIDEBAR - 20, 24, "primary")
-	targetBtn:SetPoint("BOTTOMLEFT", 10, 44)
-	targetBtn:SetScript("OnClick", function() ns:TrackTarget() end)
-	local recBtn = T.Button(win, "", SIDEBAR - 20, 24, "ghost")
-	recBtn:SetPoint("BOTTOMLEFT", 10, 12)
-	recBtn:SetScript("OnClick", function()
-		s.record = not s.record
-		ns:Notify()
-	end)
-	local function updateRec()
-		recBtn:SetText(s.record and (ns.Hex("good") .. L["\226\128\162|r Recording"]) or (ns.Hex("bad") .. L["\226\128\162|r Not recording"]))
-	end
-	recBtn:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(L["Click to turn recording "] .. (s.record and L["off"] or L["on"]), 1, 1, 1)
-		GameTooltip:Show()
-	end)
-	recBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	ns:OnChange(updateRec)
-	updateRec()
-	logBtn.name, shareBtn.name = L["Rare log"], L["Share"]
-	win.navButtons = { logBtn, shareBtn }
-	for _, b in pairs(tabButtons) do win.navButtons[#win.navButtons + 1] = b end
-	win.rail, win.targetBtn, win.recBtn = rail, targetBtn, recBtn
-	-- in compact mode the labels are hidden: the name shows on hover
-	for _, b in ipairs(win.navButtons) do
-		b:HookScript("OnEnter", function(self)
-			if not s.compact then return end
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			GameTooltip:AddLine(self.name)
-			GameTooltip:Show()
-		end)
-		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	end
-
-	-- compact mode: a narrow window with just the list (title bar button, or /fgs compact)
-	win.compactBtn = T.Button(win, "", 26, 26, "ghost")
-	win.compactBtn:SetPoint("TOPRIGHT", -38, -8)
-	win.compactBtn.img = win.compactBtn:CreateTexture(nil, "ARTWORK")
-	win.compactBtn.img:SetSize(22, 22)
-	win.compactBtn.img:SetPoint("CENTER")
-	win.compactBtn:SetScript("OnClick", function() ns:SetCompact(not s.compact) end)
-	win.compactBtn:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-		GameTooltip:AddLine(s.compact and L["Full window"] or L["Compact window"])
-		GameTooltip:AddLine(s.compact and L["Details, settings and the full sidebar"] or L["Just the list, to keep open while you play"], 0.8, 0.8, 0.8)
-		GameTooltip:Show()
-	end)
-	win.compactBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
-
-	-- middle: list
-	mid = CreateFrame("Frame", nil, win)
-	mid:SetPoint("TOPLEFT", SIDEBAR + 4, -46)
-	mid:SetPoint("BOTTOMLEFT", SIDEBAR + 4, 12)
-	mid:SetWidth(LIST_W)
-	T.Glass(mid, "panel")
-
-	mid.header = T.Section(mid, 12)
-	mid.header:SetPoint("TOPLEFT", 10, -9)
-	mid.header:SetPoint("RIGHT", -170, 0)
-	mid.header:SetJustifyH("LEFT")
-	mid.header:SetWordWrap(false)
-
-	mid.back = T.Chip(mid, L["< Zones"], 64, 20)
-	mid.back:SetPoint("TOPRIGHT", -6, -6)
-	mid.back:SetScript("OnClick", function()
-		if state.tab == "search" then state.item = nil elseif state.tab == "farm" then state.farmItem = nil else state.zone = nil end
-		selectMob(nil)
-		Refresh(true)
-	end)
-	mid.mapAll = T.Chip(mid, L["Map"], 44, 20)
-	mid.mapAll:SetPoint("RIGHT", mid.back, "LEFT", -4, 0)
-	mid.mapAll:SetScript("OnClick", function()
-		if state.item then ns:PreviewMany(ns:DroppersOf(state.item), ns:ItemName(state.item)) end
-	end)
-	mid.mapAll:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(L["Show every mob that drops this on the world map"], 1, 1, 1)
-		GameTooltip:Show()
-	end)
-	mid.mapAll:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	mid.routeItem = T.Chip(mid, L["Route"], 50, 20)
-	mid.routeItem:SetPoint("RIGHT", mid.mapAll, "LEFT", -4, 0)
-	mid.routeItem:SetScript("OnClick", function() if state.item then ns:RouteForItem(state.item) end end)
-	mid.routeItem:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(L["Farming route through the spawns of every mob that drops this"], 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	mid.routeItem:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	mid.farmMode = T.Chip(mid, L["Herbs & ore"], 96, 20)
-	mid.farmMode:SetPoint("TOPRIGHT", -6, -6)
-	mid.farmMode:SetScript("OnClick", function()
-		state.farmMode = state.farmMode == "gather" and "mobs" or "gather"
-		Refresh(true)
-	end)
-	mid.farmMode:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(state.farmMode == "gather" and L["Rank mobs to farm instead"] or L["Rank zones for the herbs and ore you can gather"], 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	mid.farmMode:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	mid.bestItem = T.Chip(mid, L["Best"], 44, 20)
-	mid.bestItem:SetPoint("RIGHT", mid.routeItem, "LEFT", -4, 0)
-	mid.bestItem:SetScript("OnClick", function()
-		if not state.item then return end
-		state.farmItem, state.tab = state.item, "farm"
-		selectMob(nil)
-		Refresh(true)
-	end)
-	mid.bestItem:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(L["The best places to farm this at your level"], 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	mid.bestItem:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	mid.kindBtns = {}
-	local KINDS = {
-		{ "herb", L["Herbs"], L["Show all herbs on your maps"] }, { "ore", L["Ore"], L["Show all ore on your maps"] },
-		{ "chest", L["Chests"], L["Show all chests on your maps"] }, { "none", L["None"] },
-		{ "skill", L["My skill"], L["Only herbs and ore your Herbalism or Mining can gather (the rest stay listed, dimmed)"] },
-	}
-	local kw = math.floor((LIST_W - 12 - 12) / 5)
-	for i, k in ipairs(KINDS) do
-		local b = T.Chip(mid, k[2], kw, 22)
-		b:SetPoint("TOPLEFT", 6 + (i - 1) * (kw + 3), -6)
-		b:SetScript("OnClick", function()
-			if k[1] == "skill" then
-				ns.db.settings.nodesMySkill = not ns.db.settings.nodesMySkill
-				ns:Notify()
-			else
-				ns:ShowNodeKind(k[1])
-			end
-			Refresh()
-		end)
-		b.skill = k[1] == "skill"
-		b:HookScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip:AddLine(k[1] == "none" and L["Hide all herbs, ore and chests"] or k[3], 1, 1, 1, true)
-			GameTooltip:Show()
-		end)
-		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-		mid.kindBtns[i] = b
-	end
-
-	-- column header: what the list shows; hover it for what the icons and colors mean
-	mid.cols = CreateFrame("Frame", nil, mid)
-	mid.cols:SetHeight(16)
-	mid.cols:SetPoint("LEFT", 8, 0)
-	mid.cols:SetPoint("RIGHT", -14, 0)
-	mid.colL = T.Text(mid.cols, 9, "label")
-	mid.colL:SetPoint("LEFT", 2, 0)
-	mid.colR = T.Text(mid.cols, 9, "label")
-	mid.colR:SetPoint("RIGHT", -22, 0)
-	local colLine = T.Divider(mid.cols, LIST_W - 22)
-	colLine:SetPoint("BOTTOMLEFT", 0, 0)
-	mid.cols:EnableMouse(true)
-	mid.cols:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(L["What the list shows"])
-		if self.right and self.right ~= "" then GameTooltip:AddLine(self.rightTip or "", 0.8, 0.8, 0.8, true) end
-		if self.mobs then
-			GameTooltip:AddLine(" ")
-			GameTooltip:AddLine("|T" .. RANK_ICON.rare[1] .. ":0:0:0:0:64:64:0:64:0:64:209:212:219|t " .. ns.Hex("text") .. L["Rare|r (silver name)"])
-			GameTooltip:AddLine("|T" .. RANK_ICON.elite[1] .. ":0:0:0:0:64:64:0:64:0:64:255:209:77|t |cfff2c76b" .. L["Elite|r (gold name)"])
-			GameTooltip:AddLine("|T" .. RANK_ICON.rareelite[1] .. ":0:0:0:0:64:64:0:64:0:64:158:196:255|t |cff9fc4ff" .. L["Rare elite|r (blue name)"])
-			GameTooltip:AddLine("|T" .. RANK_ICON.worldboss[1] .. ":0|t |cffff9a4a" .. L["Boss|r"])
-			GameTooltip:AddLine("|T" .. FRIENDLY_ICON[1] .. ":0|t |cff88cc88" .. L["Friendly NPC|r (green name)"])
-			GameTooltip:AddLine("|T" .. ns.ICON_PATH .. "8:0|t " .. L["Pin: click to track (bright when tracked)"], 1, 1, 1)
-			GameTooltip:AddLine(L["[12-14]: its level"], 0.8, 0.8, 0.8)
-		end
-		GameTooltip:Show()
-	end)
-	mid.cols:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-	-- filter chips
-	local CHIPS = {
-		{ L["Rares"], function() return s.filters.rare end, function() s.filters.rare = not s.filters.rare end, L["Only rare mobs"] },
-		{ L["Elites"], function() return s.filters.elite end, function() s.filters.elite = not s.filters.elite end, L["Only elites (and rare elites, bosses)"] },
-		{ L["My level"], function() return s.filters.level end, function() s.filters.level = not s.filters.level end, L["Only mobs near your level (-6 to +4)"] },
-		{ L["No friendly"], function() return s.hideFriendly end, function() s.hideFriendly = not s.hideFriendly end, L["Hide friendly NPCs"] },
-	}
-	mid.chips = {}
-	local chipW = math.floor((LIST_W - 12 - 9) / 4)
-	for i, c in ipairs(CHIPS) do
-		local b = T.Chip(mid, c[1], chipW, 18)
-		b.fontSize = 10
-		b:SetPoint("TOPLEFT", 6 + (i - 1) * (chipW + 3), -32)
-		b.get = c[2]
-		b:SetScript("OnClick", function() c[3](); Refresh(true) end)
-		b:HookScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip:AddLine(c[4], 1, 1, 1)
-			GameTooltip:Show()
-		end)
-		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-		mid.chips[i] = b
-	end
-
-	listObj = createList(mid)
-	listObj.scroll:SetPoint("TOPLEFT", 6, -70)
-	listObj.scroll:SetPoint("BOTTOMRIGHT", -14, 8)
-
-	-- right: details
-	det = CreateFrame("Frame", nil, win)
-	det:SetPoint("TOPLEFT", mid, "TOPRIGHT", 8, 0)
-	det:SetPoint("BOTTOMRIGHT", -12, 12)
-	T.Glass(det, "panel")
-	det.empty = T.Text(det, 12, "muted")
+	det = CreateFrame("Frame", nil, parent)
+	det:SetWidth(DET_W)
+	det:SetPoint("TOPRIGHT", 0, 0)
+	det:SetPoint("BOTTOMRIGHT", 0, 0)
+	local line = T.VLine(det)
+	line:SetPoint("TOPRIGHT", det, "TOPLEFT", -PAD + 1, PAD)
+	line:SetPoint("BOTTOMRIGHT", det, "BOTTOMLEFT", -PAD + 1, -PAD)
+	det.empty = T.Text(det, 12, "faint")
 	det.empty:SetPoint("CENTER")
-	det.empty:SetWidth(220)
-	det.empty:SetText(L["Select a mob to see where it spawns.\n\nThe pin at the end of a row tracks it; right-click a row for more."])
+	det.empty:SetWidth(240)
+	det.empty:SetText(L["Select a mob to see where it spawns.\n\nThe star at the end of a row tracks it; right-click a row for more."])
 
 	local c = CreateFrame("Frame", nil, det)
-	c:SetPoint("TOPLEFT", 10, -8)
-	c:SetPoint("BOTTOMRIGHT", -10, 8)
+	c:SetAllPoints()
 	det.content = c
-	det.name = T.Text(c, 19, "title")
-	det.name:SetPoint("TOPLEFT", 0, -2)
-	det.name:SetPoint("RIGHT", 0, 0)
+	det.mk = CreateFrame("Frame", nil, c)
+	det.mk:SetSize(34, 34)
+	det.mk:SetPoint("TOPLEFT", 0, 0)
+	det.name = T.Text(c, 20, "title")
+	det.name:SetPoint("TOPLEFT", det.mk, "TOPRIGHT", 10, 2)
+	det.name:SetPoint("RIGHT", c, "RIGHT", 0, 0)
 	det.name:SetJustifyH("LEFT")
 	det.name:SetWordWrap(false)
-	det.sub = T.Text(c, 11, "muted")
+	det.sub = T.Text(c, 12, "faint")
 	det.sub:SetPoint("TOPLEFT", det.name, "BOTTOMLEFT", 0, -2)
-	local function line(anchor, size)
-		local fs = T.Text(c, size or 11)
-		fs:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
-		fs:SetPoint("RIGHT", c, "RIGHT", 0, 0)
-		fs:SetJustifyH("LEFT")
-		fs:SetWordWrap(false)
-		return fs
+	det.sub:SetPoint("RIGHT", c, "RIGHT", 0, 0)
+	det.sub:SetJustifyH("LEFT")
+	det.sub:SetWordWrap(false)
+
+	-- map preview: the spawns on the zone's map, zoomed in on them
+	local pv = CreateFrame("Button", nil, c)
+	pv:SetSize(PREVIEW_W, PREVIEW_H)
+	pv:SetPoint("TOPLEFT", 0, -46)
+	pv.shape = T.Shape(pv, "r6", "OVERLAY", 6)
+	T.Paint(pv.shape, function(o) o:Set(nil, { "border", T.LINE_A + 0.06 }) end)
+	pv.canvas = CreateFrame("Frame", nil, pv)
+	pv.canvas:SetPoint("TOPLEFT", 1, -1)
+	pv.canvas:SetSize(PREVIEW_W - 2, PREVIEW_H - 2)
+	pv.canvas:SetClipsChildren(true)
+	local bg = pv.canvas:CreateTexture(nil, "BACKGROUND", nil, -8)
+	bg:SetAllPoints()
+	bg:SetColorTexture(0.15, 0.19, 0.24, 1)
+	local tint = pv.canvas:CreateTexture(nil, "ARTWORK", nil, 7)
+	tint:SetAllPoints()
+	T.Gradient(tint, "VERTICAL", 0.06, 0.07, 0.11, 0.35, 0.06, 0.07, 0.11, 0.05)
+	pv.noArt = T.Text(pv.canvas, 11, "faint")
+	pv.noArt:SetPoint("CENTER")
+	pv.noArt:SetText(L["(map image unavailable)"])
+	pv.zoom = T.Text(pv.canvas, 10, "num-faint")
+	pv.zoom:SetPoint("BOTTOMRIGHT", -6, 5)
+	pv.player = pv.canvas:CreateTexture(nil, "OVERLAY", nil, 7)
+	pv.player:SetSize(7, 7)
+	pv.player:SetColorTexture(0.4, 1, 1, 1)
+	pv:SetScript("OnClick", function()
+		local m = state.mapList and state.mapList[state.mapIdx]
+		if state.selected and m then ns:Preview(state.selected, m[1]) end
+	end)
+	pv:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L["Click to open on the world map"], 1, 1, 1)
+		GameTooltip:AddLine(L["Big icons: your sightings. Small: database."], 0.8, 0.8, 0.8)
+		GameTooltip:AddLine(L["Faded icons: killed recently, probably not back yet"], 0.8, 0.8, 0.8)
+		GameTooltip:AddLine(L["Lines: patrol routes. Cyan square: you"], 0.4, 1, 1)
+		if view.z > 1 then GameTooltip:AddLine(L["Zoomed in on the spawns"], 0.8, 0.8, 0.8) end
+		GameTooltip:Show()
+	end)
+	pv:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	det.preview = pv
+
+	-- the zone shown, and < > when it spawns in several
+	det.zone = T.Text(c, 11, "dim")
+	det.zone:SetPoint("TOPLEFT", pv, "BOTTOMLEFT", 2, -7)
+	det.zone:SetJustifyH("LEFT")
+	det.zone:SetWordWrap(false)
+	det.next = T.Button(c, "chev", 22, 20, "icon")
+	det.next:SetPoint("TOPRIGHT", pv, "BOTTOMRIGHT", 0, -4)
+	det.prev = T.Button(c, "chevl", 22, 20, "icon")
+	det.prev:SetPoint("RIGHT", det.next, "LEFT", -2, 0)
+	det.zone:SetPoint("RIGHT", det.prev, "LEFT", -6, 0)
+	det.prev:SetScript("OnClick", function()
+		local n = state.mapList and #state.mapList or 1
+		state.mapIdx = ((state.mapIdx - 2) % n) + 1
+		updateDetail()
+	end)
+	det.next:SetScript("OnClick", function()
+		local n = state.mapList and #state.mapList or 1
+		state.mapIdx = (state.mapIdx % n) + 1
+		updateDetail()
+	end)
+
+	-- three tiles: respawn, last kill, up?
+	det.tiles = {}
+	local tw = math.floor((DET_W - 12) / 3)
+	for i = 1, 3 do
+		local t = CreateFrame("Frame", nil, c)
+		t:SetSize(tw, 46)
+		if i == 1 then t:SetPoint("TOPLEFT", det.zone, "BOTTOMLEFT", -2, -10) else t:SetPoint("LEFT", det.tiles[i - 1], "RIGHT", 6, 0) end
+		T.Glass(t, "panel")
+		t.label = T.Text(t, 10, "label")
+		t.label:SetPoint("TOPLEFT", 10, -8)
+		t.value = T.Text(t, 15, "num")
+		t.value:SetPoint("TOPLEFT", t.label, "BOTTOMLEFT", 0, -3)
+		t.value:SetPoint("RIGHT", -6, 0)
+		t.value:SetJustifyH("LEFT")
+		t.value:SetWordWrap(false)
+		det.tiles[i] = t
 	end
-	det.level = line(det.sub, 12)
-	det.counts = line(det.level)
-	det.timers = line(det.counts)
-	det.drops = line(det.timers)
-	-- hover the drops line for the full list
+	local div = T.Divider(c, DET_W)
+	div:SetPoint("TOPLEFT", det.tiles[1], "BOTTOMLEFT", 0, -12)
+
+	-- drops: name and chance, most likely first
+	det.dropsTitle = T.Section(c, 12)
+	det.dropsTitle:SetPoint("TOPLEFT", div, "BOTTOMLEFT", 0, -12)
+	det.dropsTitle:SetText(L["Drops"])
+	det.worth = T.Text(c, 11, "faint")
+	det.worth:SetPoint("RIGHT", c, "RIGHT", 0, 0)
+	det.worth:SetPoint("BOTTOM", det.dropsTitle, "BOTTOM", 0, 0)
+	det.worth:SetJustifyH("RIGHT")
+	det.dropLines = {}
+	for i = 1, 8 do
+		local ln = CreateFrame("Frame", nil, c)
+		ln:SetHeight(18)
+		ln:SetPoint("TOPLEFT", det.dropsTitle, "BOTTOMLEFT", 0, -6 - (i - 1) * 18)
+		ln:SetPoint("RIGHT", c, "RIGHT", 0, 0)
+		ln.r = T.Text(ln, 12, "num")
+		ln.r:SetPoint("RIGHT", 0, 0)
+		ln.l = T.Text(ln, 12, "dim")
+		ln.l:SetPoint("LEFT", 0, 0)
+		ln.l:SetPoint("RIGHT", ln.r, "LEFT", -8, 0)
+		ln.l:SetJustifyH("LEFT")
+		ln.l:SetWordWrap(false)
+		det.dropLines[i] = ln
+	end
+	det.dropsNone = T.Text(c, 12, "faint")
+	det.dropsNone:SetPoint("TOPLEFT", det.dropsTitle, "BOTTOMLEFT", 0, -6)
+	det.dropsNone:SetText(L["No known drops|r"])
+	-- the full list on hover
 	local dropsHit = CreateFrame("Frame", nil, c)
-	dropsHit:SetAllPoints(det.drops)
+	dropsHit:SetPoint("TOPLEFT", det.dropsTitle, "TOPLEFT", 0, 4)
+	dropsHit:SetPoint("RIGHT", c, "RIGHT")
+	dropsHit:SetHeight(28 + 18 * 8)
 	dropsHit:EnableMouse(true)
+	det.dropsMore = T.Text(c, 11, "faint")
+	det.dropsMore:SetPoint("BOTTOMLEFT", dropsHit, "BOTTOMLEFT", 0, 0)
 	dropsHit:SetScript("OnEnter", function(self)
-		local ids = det.dropIDs or {}
+		local ids = rawget(det, "dropIDs") or {}
 		local skins = state.selected and ns:SkinsOf(state.selected) or {}
 		if #ids == 0 and #skins == 0 then return end
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:AddLine(L["Drops"])
 		local any = #skins > 0
 		for i = 1, math.min(#ids, 25) do
@@ -1702,169 +2097,322 @@ local function build()
 	end)
 	dropsHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-	-- zone switcher
-	det.prev = T.Button(c, "<", 22, 20, "ghost")
-	det.prev:SetPoint("TOPLEFT", det.drops, "BOTTOMLEFT", 0, -8)
-	det.next = T.Button(c, ">", 22, 20, "ghost")
-	det.next:SetPoint("LEFT", det.prev, "RIGHT", 3, 0)
-	det.zone = T.Text(c, 12, "gold")
-	det.zone:SetPoint("LEFT", det.next, "RIGHT", 7, 0)
-	det.zone:SetPoint("RIGHT", c, "RIGHT", 0, 0)
-	det.zone:SetJustifyH("LEFT")
-	det.zone:SetWordWrap(false)
-	det.prev:SetScript("OnClick", function()
-		local n = state.mapList and #state.mapList or 1
-		state.mapIdx = ((state.mapIdx - 2) % n) + 1
-		updateDetail()
-	end)
-	det.next:SetScript("OnClick", function()
-		local n = state.mapList and #state.mapList or 1
-		state.mapIdx = (state.mapIdx % n) + 1
-		updateDetail()
-	end)
-
-	-- map preview: a gold-framed scrying glass
-	local pv = CreateFrame("Button", nil, c)
-	pv:SetSize(PREVIEW_W + 4, PREVIEW_H + 4)
-	pv:SetPoint("TOPLEFT", det.prev, "BOTTOMLEFT", 0, -6)
-	pv.frameEdge = T.Edge(pv, "OVERLAY", 5, 1, 1, 1, 1)
-	pv.frameEdge:SetRole("border", 0.9)
-	pv.canvas = CreateFrame("Frame", nil, pv)
-	pv.canvas:SetPoint("TOPLEFT", 2, -2)
-	pv.canvas:SetSize(PREVIEW_W, PREVIEW_H)
-	pv.canvas:SetClipsChildren(true)
-	local bg = pv.canvas:CreateTexture(nil, "BACKGROUND", nil, -8)
-	bg:SetAllPoints()
-	bg:SetColorTexture(0.05, 0.05, 0.08, 1)
-	local tint = pv.canvas:CreateTexture(nil, "ARTWORK", nil, 7)
-	tint:SetAllPoints()
-	T.Gradient(tint, "VERTICAL", 0, 0, 0, 0.18, 0, 0, 0, 0)
-	local glare = pv.canvas:CreateTexture(nil, "ARTWORK", nil, 7)
-	glare:SetPoint("TOPLEFT"); glare:SetPoint("TOPRIGHT"); glare:SetPoint("BOTTOM", pv.canvas, "CENTER", 0, 20)
-	T.Gradient(glare, "VERTICAL", 1, 1, 1, 0, 1, 1, 1, 0.06)
-	pv.noArt = T.Text(pv.canvas, 11, "muted")
-	pv.noArt:SetPoint("CENTER")
-	pv.noArt:SetText(L["(map image unavailable)"])
-	pv.zoom = T.Text(pv.canvas, 10, "faint")
-	pv.zoom:SetPoint("BOTTOMRIGHT", -5, 4)
-	pv.player = pv.canvas:CreateTexture(nil, "OVERLAY", nil, 7)
-	pv.player:SetSize(7, 7)
-	pv.player:SetColorTexture(0.4, 1, 1, 1)
-	pv:SetScript("OnClick", function()
-		local m = state.mapList and state.mapList[state.mapIdx]
-		if state.selected and m then ns:Preview(state.selected, m[1]) end
-	end)
-	pv:SetScript("OnEnter", function(self)
-		self.frameEdge:SetColor(T.C("accent", 1))
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(L["Click to open on the world map"], 1, 1, 1)
-		GameTooltip:AddLine(L["Big icons: your sightings. Small: database."], 0.8, 0.8, 0.8)
-		GameTooltip:AddLine(L["Faded icons: killed recently, probably not back yet"], 0.8, 0.8, 0.8)
-		GameTooltip:AddLine(L["Lines: patrol routes. Cyan square: you"], 0.4, 1, 1)
-		if view.z > 1 then GameTooltip:AddLine(L["Zoomed in on the spawns"], 0.8, 0.8, 0.8) end
-		GameTooltip:Show()
-	end)
-	pv:SetScript("OnLeave", function(self)
-		self.frameEdge:SetColor(T.C("border", 0.9))
-		GameTooltip:Hide()
-	end)
-	det.preview = pv
-
-	-- actions: one big Track button, then small icon buttons for the rest (only the ones that apply)
-	det.track = T.Button(c, L["Track"], PREVIEW_W + 4, 28, "primary")
-	det.track.fontSize = 13
-	det.track:SetPoint("TOPLEFT", pv, "BOTTOMLEFT", 0, -10)
-	det.track:SetScript("OnClick", function()
-		if state.tab == "gathering" then
-			if state.nodeSel then ns:SetNodeShown(state.nodeSel, not ns:NodeShown(state.nodeSel)) end
-		elseif state.selected then ns:ToggleTrack(state.selected) end
-	end)
+	-- actions, along the bottom: Track (filled when tracking), Waypoint, Route, and more
 	local function currentMap()
 		local m = state.mapList and state.mapList[state.mapIdx]
 		return m and m[1]
 	end
-	local function iconButton(icon, tip, onClick)
-		local b = T.Button(c, "", 38, 30)
-		b.img = b:CreateTexture(nil, "ARTWORK")
-		b.img:SetSize(20, 20)
-		b.img:SetPoint("CENTER")
-		b.img:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		b.img:SetTexture(icon)
-		b.tip = tip
-		b:SetScript("OnClick", onClick)
+	det.track = T.Button(c, L["Track"], 84, 32, "primary", "star")
+	det.track:SetPoint("BOTTOMLEFT", 0, 0)
+	det.track:SetScript("OnClick", function() if state.selected then ns:ToggleTrack(state.selected) end end)
+	-- tracking: the light button; not tracking: a plain one
+	local trackSel = det.track.SetSelected
+	function det.track:SetSelected(on)
+		self.isOn = on
+		trackSel(self, false)
+	end
+	det.way = T.Button(c, L["Waypoint"], 96, 32, nil, "pin")
+	det.way:SetPoint("LEFT", det.track, "RIGHT", 6, 0)
+	det.way:SetScript("OnClick", function() if state.selected then ns:SetWaypoint(state.selected) end end)
+	tip(det.way, { L["Waypoint to nearest spawn"] })
+	det.route = T.Button(c, L["Route"], 72, 32, nil, "route")
+	det.route:SetPoint("LEFT", det.way, "RIGHT", 6, 0)
+	det.route:SetScript("OnClick", function() if state.selected then ns:RouteForMob(state.selected, currentMap()) end end)
+	tip(det.route, { L["Farm route"], L["A short loop through this mob's spawns in the zone shown"] })
+	det.more = T.Button(c, "more", 30, 32, nil, "more")
+	det.more:SetText("")
+	det.more:SetPoint("LEFT", det.route, "RIGHT", 6, 0)
+	det.more:SetScript("OnClick", function() if state.selected then ns:MobMenu(state.selected, currentMap(), { noDetails = true }) end end)
+	tip(det.more, { L["More"], L["Everything you can do with it (same as right-clicking it in the list)"] })
+	return det
+end
+
+local function buildFarmCard(parent)
+	local T = ns.Theme
+	local card = CreateFrame("Frame", nil, parent)
+	card:SetWidth(DET_W - 20)
+	card:SetPoint("TOPRIGHT", 0, -38)
+	card:SetPoint("BOTTOMRIGHT", 0, 0)
+	T.Glass(card, "panel")
+	card.title = T.Section(card, 12)
+	card.title:SetPoint("TOPLEFT", 12, -12)
+	card.title:SetText(L["Compared"])
+	card.bars = {}
+	for i = 1, 6 do
+		local bar = CreateFrame("Frame", nil, card)
+		bar:SetHeight(18)
+		bar:SetPoint("TOPLEFT", 12, -36 - (i - 1) * 22)
+		bar:SetPoint("RIGHT", -12, 0)
+		bar.name = T.Text(bar, 11, "dim")
+		bar.name:SetPoint("LEFT", 0, 0)
+		bar.name:SetWidth(96)
+		bar.name:SetJustifyH("LEFT")
+		bar.name:SetWordWrap(false)
+		bar.value = T.Text(bar, 11, "num-dim")
+		bar.value:SetPoint("RIGHT", 0, 0)
+		bar.value:SetWidth(52)
+		bar.value:SetJustifyH("RIGHT")
+		bar.track = CreateFrame("Frame", nil, bar)
+		bar.track:SetHeight(8)
+		bar.track:SetPoint("LEFT", bar.name, "RIGHT", 6, 0)
+		bar.track:SetPoint("RIGHT", bar.value, "LEFT", -6, 0)
+		local tr = T.Slice(bar.track:CreateTexture(nil, "BACKGROUND"), "pill_xs")
+		tr:SetAllPoints()
+		T.Paint(tr, function(t) t:SetVertexColor(1, 1, 1, T.WASH_A + 0.02) end)
+		bar.fill = T.Slice(bar.track:CreateTexture(nil, "ARTWORK"), "pill_xs")
+		bar.fill:SetPoint("TOPLEFT"); bar.fill:SetPoint("BOTTOMLEFT")
+		T.Paint(bar.fill, function(t, P) t:SetVertexColor(P.money[1], P.money[2], P.money[3], 1) end)
+		card.bars[i] = bar
+	end
+	local div = T.Divider(card, DET_W - 44)
+	div:SetPoint("TOPLEFT", 12, -36 - 6 * 22 - 4)
+	card.note = T.Text(card, 12, "dim")
+	card.note:SetPoint("TOPLEFT", div, "BOTTOMLEFT", 0, -10)
+	card.note:SetPoint("RIGHT", -12, 0)
+	card.note:SetJustifyH("LEFT")
+	card.start = T.Button(card, L["Start farm route"], DET_W - 44, 32, "primary", "route")
+	card.start:SetPoint("BOTTOMLEFT", 12, 12)
+	card.start:SetPoint("BOTTOMRIGHT", -12, 12)
+	card.start:SetScript("OnClick", function() local sel = rawget(card, "sel"); if sel and sel.start then sel.start() end end)
+	return card
+end
+
+local function buildRaresTop(parent)
+	local T = ns.Theme
+	local top = CreateFrame("Frame", nil, parent)
+	top:SetPoint("TOPLEFT", 0, 0)
+	top:SetPoint("BOTTOMRIGHT", 0, 0)
+	top.views = {}
+	local prev
+	for _, v in ipairs({ { "live", L["Live & timers"] }, { "log", L["Rare log"] }, { "watch", L["Watchlist"] } }) do
+		local b = T.Chip(top, v[2])
+		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 0, 0) end
+		b:SetScript("OnClick", function() state.rareView = v[1]; selectMob(nil); Refresh(true) end)
+		top.views[v[1]] = b
+		prev = b
+	end
+	-- the rare that's up right now
+	local live = CreateFrame("Frame", nil, top)
+	live:SetHeight(64)
+	live:SetPoint("TOPLEFT", 0, -36)
+	live:SetPoint("RIGHT", 0, 0)
+	live.shape = T.Shape(live, "r6", "BACKGROUND")
+	T.Paint(live.shape, function(o) o:Set({ "accent", 0.10 }, { "border", T.LINE_A }) end)
+	live.mk = CreateFrame("Frame", nil, live)
+	live.mk:SetSize(36, 36)
+	live.mk:SetPoint("LEFT", 12, 0)
+	live.name = T.Text(live, 15, "strong")
+	live.name:SetPoint("TOPLEFT", 60, -14)
+	live.sub = T.Text(live, 12, "dim")
+	live.sub:SetPoint("TOPLEFT", live.name, "BOTTOMLEFT", 0, -3)
+	live.way = T.Button(live, L["Waypoint"], 110, 30, "primary", "pin")
+	live.way:SetPoint("RIGHT", -12, 0)
+	live.way:SetScript("OnClick", function()
+		local e = rawget(live, "e")
+		if e then ns:WaypointAt(e.m, e.x, e.y, e.name) elseif rawget(live, "id") then ns:SetWaypoint(live.id) end
+	end)
+	top.live = live
+	-- alerts, at the bottom
+	top.bell = T.Icon(top, "bell", 14, "faint")
+	top.bell:SetPoint("BOTTOMLEFT", 0, 4)
+	top.foot = T.Text(top, 12, "faint")
+	top.foot:SetPoint("LEFT", top.bell, "RIGHT", 8, 0)
+	return top
+end
+
+local function build()
+	local T = ns.Theme
+	ns:EnsureData()
+	local s = ns.db.settings
+	win = T.Window("FantasyGlassSpotterFrame", s.windowW or W, s.windowH or H, L["Fantasy Glass Spotter"])
+	win:SetScale(s.windowScale or 1)
+
+	-- one search for everything, in the header: mobs, items, herbs and ore, zones
+	win.search = T.SearchBox(win, 240, 30, L["Search mobs, items, herbs..."])
+	win.search:SetPoint("TOPRIGHT", -84, -11)
+	win.search:HookScript("OnTextChanged", function(self)
+		local q = self:GetText() or ""
+		if q ~= "" and (state.tab ~= "search" or state.item) then
+			state.tab, state.item = "search", nil
+		end
+		if state.tab == "search" then selectMob(nil); Refresh(true) end
+	end)
+	win.search:SetScript("OnEnterPressed", function(self) rememberSearch(self:GetText()); self:ClearFocus() end)
+
+	-- compact mode: a narrow window with just the list
+	win.compactBtn = T.Button(win, "compact", 28, 28, "icon")
+	win.compactBtn:SetPoint("RIGHT", win.close, "LEFT", -4, 0)
+	win.compactBtn:SetScript("OnClick", function() ns:SetCompact(not s.compact) end)
+	tip(win.compactBtn, function()
+		return { s.compact and L["Full window"] or L["Compact window"], s.compact and L["Details, settings and the full sidebar"] or L["Just the list, to keep open while you play"] }
+	end)
+
+	-- resizing
+	win:SetResizable(true)
+	if win.SetResizeBounds then
+		pcall(win.SetResizeBounds, win, MIN_W, MIN_H, MAX_W, MAX_H)
+	elseif win.SetMinResize then
+		pcall(win.SetMinResize, win, MIN_W, MIN_H)
+		pcall(win.SetMaxResize, win, MAX_W, MAX_H)
+	end
+	local grip = CreateFrame("Button", nil, win)
+	grip:SetSize(16, 16)
+	grip:SetPoint("BOTTOMRIGHT", -3, 3)
+	grip:SetFrameLevel(win:GetFrameLevel() + 20)
+	grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+	grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+	grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+	grip:SetAlpha(0.5)
+	grip:SetScript("OnMouseDown", function() win:StartSizing("BOTTOMRIGHT") end)
+	grip:SetScript("OnMouseUp", function()
+		win:StopMovingOrSizing()
+		if s.compact then s.compactH = math.floor(win:GetHeight())
+		else s.windowW, s.windowH = math.floor(win:GetWidth()), math.floor(win:GetHeight()) end
+		layout()
+	end)
+	win:SetScript("OnSizeChanged", function() layout() end)
+
+	-- sidebar
+	local rail = T.VLine(win)
+	rail:SetPoint("TOPLEFT", SIDEBAR, -T.HEADER_H)
+	rail:SetPoint("BOTTOMLEFT", SIDEBAR, 1)
+	win.rail = rail
+	win.navButtons = {}
+	for i, t in ipairs(TABS) do
+		local b = T.Button(win, t[2], SIDEBAR - 20, 36, "nav", t[3])
+		b:SetPoint("TOPLEFT", 10, -(T.HEADER_H + 14) - (i - 1) * 40)
+		b:SetScript("OnClick", function() setTab(t[1]) end)
+		b.name = t[2]
+		tabButtons[t[1]] = b
+		win.navButtons[#win.navButtons + 1] = b
+	end
+	-- at the bottom: track your target, and whether you're recording
+	local targetBtn = T.Button(win, L["Track target"], SIDEBAR - 20, 30, nil, "target")
+	targetBtn:SetPoint("BOTTOMLEFT", 10, 48)
+	targetBtn:SetScript("OnClick", function() ns:TrackTarget() end)
+	local recBtn = T.Button(win, "", SIDEBAR - 20, 30, "ghost", "rec")
+	recBtn:SetPoint("BOTTOMLEFT", 10, 12)
+	recBtn.labelX = 12
+	recBtn:SetScript("OnClick", function()
+		s.record = not s.record
+		ns:Notify()
+	end)
+	local function updateRec()
+		recBtn:SetText(s.record and L["Recording"] or L["Not recording"])
+		local c = s.record and T.P.good or T.P.bad
+		recBtn.icon:SetVertexColor(c[1], c[2], c[3], 1)
+	end
+	recBtn:HookScript("OnEnter", function(self)
+		updateRec()
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L["Click to turn recording "] .. (s.record and L["off"] or L["on"]), 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	recBtn:HookScript("OnLeave", function() updateRec(); GameTooltip:Hide() end)
+	ns:OnChange(updateRec)
+	updateRec()
+	win.targetBtn, win.recBtn = targetBtn, recBtn
+	-- in compact mode the labels are hidden: the name shows on hover
+	for _, b in ipairs(win.navButtons) do
 		b:HookScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			local t = type(self.tip) == "function" and self.tip() or self.tip
-			GameTooltip:AddLine(t[1], 1, 1, 1)
-			if t[2] then GameTooltip:AddLine(t[2], 0.8, 0.8, 0.8, true) end
+			if not s.compact then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(self.name)
 			GameTooltip:Show()
 		end)
 		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-		return b
-	end
-	local I = ns.MENU_ICON
-	det.showMap = iconButton(I.map, function()
-		return { state.tab == "gathering" and L["Open map"] or L["Show on map"], state.tab ~= "gathering" and L["Shows its spawns on the world map without tracking it"] or nil }
-	end, function()
-		local m = currentMap()
-		if state.tab == "gathering" then
-			if state.nodeSel and m then
-				ns:SetNodeShown(state.nodeSel, true)
-				if not InCombatLockdown() then
-					if not WorldMapFrame:IsShown() then ToggleWorldMap() end
-					WorldMapFrame:SetMapID(m)
-				end
-			end
-		elseif state.selected then ns:Preview(state.selected, m) end
-	end)
-	det.way = iconButton(I.way, function()
-		return { state.tab == "gathering" and L["Waypoint to the nearest one"] or L["Waypoint to nearest spawn"] }
-	end, function()
-		if state.tab == "gathering" then
-			if state.nodeSel then
-				local m, x, y = ns:NearestNode(state.nodeSel)
-				if m then ns:WaypointAt(m, x, y, state.nodeSel) else ns:Print(L["None in your zone."]) end
-			end
-		elseif state.selected then ns:SetWaypoint(state.selected) end
-	end)
-	det.route = iconButton(I.route, function()
-		return { L["Farm route"], state.tab == "gathering" and L["A short loop through them in the zone shown"] or L["A short loop through this mob's spawns in the zone shown"] }
-	end, function()
-		if state.tab == "gathering" then
-			if state.nodeSel then ns:RouteForNode(state.nodeSel, currentMap()) end
-		elseif state.selected then ns:RouteForMob(state.selected, currentMap()) end
-	end)
-	det.watch = iconButton(I.watch, function()
-		local on = state.selected and ns.db.watchlist[state.selected]
-		return { on and L["Unwatch"] or L["Watch rare"], L["With rare alerts set to Watchlist, only watched rares alert you."] }
-	end, function() if state.selected then ns:ToggleWatch(state.selected) end end)
-	det.forget = iconButton(I.forget, { L["Forget my data"], L["Deletes your own sightings of this mob (the database keeps its spots)"] }, function()
-		local id = state.selected
-		if id and ns.db.mobs[id] then
-			ns.db.mobs[id] = nil
-			ns:Print(L["Forgot your recordings of "] .. (ns:MobInfo(id) and ns:MobInfo(id).name or id))
-			ns:Notify()
-		end
-	end)
-	det.more = iconButton("Interface\\Icons\\INV_Misc_Gear_01", { L["More"], L["Everything you can do with it (same as right-clicking it in the list)"] }, function()
-		if state.tab == "gathering" then
-			if state.nodeSel then ns:NodeMenu(state.nodeSel, currentMap()) end
-		elseif state.selected then ns:MobMenu(state.selected, currentMap(), { noDetails = true }) end
-	end)
-	det.actions = { det.showMap, det.way, det.route, det.watch, det.forget, det.more }
-	-- lays out the icon buttons that are shown, left to right under Track
-	function det:PlaceActions()
-		local prevB
-		for _, b in ipairs(self.actions) do
-			if b:IsShown() then
-				b:ClearAllPoints()
-				if prevB then b:SetPoint("LEFT", prevB, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", self.track, "BOTTOMLEFT", 0, -8) end
-				prevB = b
-			end
-		end
 	end
 
-	settingsPanel = buildSettings(win)
+	-- the page area
+	body = CreateFrame("Frame", nil, win)
+	body:SetPoint("TOPLEFT", SIDEBAR + PAD, -(T.HEADER_H + PAD))
+	body:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+
+	buildDetails(body)
+	farmCard = buildFarmCard(body)
+	raresTop = buildRaresTop(body)
+
+	-- the list, with its top row of chips and its column header
+	mid = CreateFrame("Frame", nil, body)
+	mid:SetPoint("TOPLEFT", 0, 0)
+	mid:SetPoint("BOTTOMLEFT", 0, 0)
+	mid:SetPoint("RIGHT", det, "LEFT", -PAD, 0)
+	mid.title = T.Section(mid, 12)
+	mid.title:SetPoint("TOPLEFT", 0, -7)
+	local CHIPS = {
+		{ L["All"], function() local f = ns.db.settings.filters; return not (f.rare or f.elite or f.level) end,
+			function() local f = ns.db.settings.filters; f.rare, f.elite, f.level = false, false, false end, L["Every mob (no filter)"] },
+		{ L["Rares"], function() return s.filters.rare end, function() s.filters.rare = not s.filters.rare end, L["Only rare mobs"] },
+		{ L["Elites"], function() return s.filters.elite end, function() s.filters.elite = not s.filters.elite end, L["Only elites (and rare elites, bosses)"] },
+		{ L["My level"], function() return s.filters.level end, function() s.filters.level = not s.filters.level end, L["Only mobs near your level (-6 to +4)"] },
+	}
+	mid.chips = {}
+	local prev
+	for i, c in ipairs(CHIPS) do
+		local b = T.Chip(mid, c[1])
+		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 0, 0) end
+		b.get = function() return c[2]() and true or false end
+		b:SetScript("OnClick", function() c[3](); Refresh(true) end)
+		tip(b, { c[4] })
+		mid.chips[i] = b
+		prev = b
+	end
+	-- chips on the right: back, and for an item's droppers: map, route, best places
+	mid.back = T.Chip(mid, L["< Zones"])
+	mid.back:SetScript("OnClick", function()
+		if state.tab == "search" then state.item = nil elseif state.tab == "farm" then state.farmItem = nil else state.zone = nil end
+		selectMob(nil)
+		Refresh(true)
+	end)
+	mid.mapAll = T.Chip(mid, L["Map"])
+	mid.mapAll:SetScript("OnClick", function()
+		if state.item then ns:PreviewMany(ns:DroppersOf(state.item), ns:ItemName(state.item)) end
+	end)
+	tip(mid.mapAll, { L["Show every mob that drops this on the world map"] })
+	mid.routeItem = T.Chip(mid, L["Route"])
+	mid.routeItem:SetScript("OnClick", function() if state.item then ns:RouteForItem(state.item) end end)
+	tip(mid.routeItem, { L["Farming route through the spawns of every mob that drops this"] })
+	mid.bestItem = T.Chip(mid, L["Best"])
+	mid.bestItem:SetScript("OnClick", function()
+		if not state.item then return end
+		state.farmItem, state.tab, state.farmSel = state.item, "farm", 1
+		selectMob(nil)
+		Refresh(true)
+	end)
+	tip(mid.bestItem, { L["The best places to farm this at your level"] })
+	mid.farmMobs = T.Chip(mid, L["Gold / hour"])
+	mid.farmMobs:SetScript("OnClick", function() state.farmMode, state.farmSel = "mobs", 1; Refresh(true) end)
+	tip(mid.farmMobs, { L["Rank mobs to farm"] })
+	mid.farmGather = T.Chip(mid, L["Herbs & ore"])
+	mid.farmGather:SetScript("OnClick", function() state.farmMode, state.farmSel = "gather", 1; Refresh(true) end)
+	tip(mid.farmGather, { L["Rank zones for the herbs and ore you can gather"] })
+
+	-- column header: what the list shows
+	mid.cols = CreateFrame("Frame", nil, mid)
+	mid.cols:SetHeight(14)
+	mid.colL = T.Text(mid.cols, 10, "label")
+	mid.colL:SetPoint("LEFT", 10, 0)
+	mid.colL:SetJustifyH("LEFT")
+	mid.colR = T.Text(mid.cols, 10, "label")
+	mid.colR:SetPoint("RIGHT", -38, 0)
+	mid.colR:SetJustifyH("RIGHT")
+	mid.cols:EnableMouse(true)
+	mid.cols:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L["What the list shows"])
+		if self.rightTip then GameTooltip:AddLine(self.rightTip, 0.8, 0.8, 0.8, true) end
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine(L["Crown: elite. Sparkles: rare. Gold star: tracked."], 1, 1, 1, true)
+		GameTooltip:AddLine(L["[12-14]: its level"], 0.8, 0.8, 0.8)
+		GameTooltip:Show()
+	end)
+	mid.cols:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+	listObj = createList(mid, 400)
+
+	gath = buildGathering(body)
+	gath:Hide()
+	settingsPanel = buildSettings(body)
 	settingsPanel:Hide()
 
 	win:SetScript("OnShow", function()
@@ -1876,36 +2424,38 @@ local function build()
 	win:Hide()
 end
 
--- compact: icon-only sidebar and the list; full: everything
-local COMPACT_SIDE = 36
+-- compact: an icon-only sidebar and the list; full: everything
+local COMPACT_SIDE = 56
+local COMPACT_LIST = 330
 function ns:ApplyCompact()
 	if not win then return end
 	local s = self.db.settings
 	local c = s.compact and true or false
 	local side = c and COMPACT_SIDE or SIDEBAR
 	for _, b in ipairs(win.navButtons) do
-		b:SetWidth(side)
+		b:SetWidth(side - 20)
 		b.label:SetAlpha(c and 0 or 1)
 	end
-	win.rail:SetWidth(side)
+	win.rail:ClearAllPoints()
+	win.rail:SetPoint("TOPLEFT", side, -ns.Theme.HEADER_H)
+	win.rail:SetPoint("BOTTOMLEFT", side, 1)
 	win.targetBtn:SetShown(not c)
 	win.recBtn:SetShown(not c)
-	mid:ClearAllPoints()
-	mid:SetPoint("TOPLEFT", side + 4, -46)
-	mid:SetPoint("BOTTOMLEFT", side + 4, 12)
-	mid:SetWidth(LIST_W)
+	body:ClearAllPoints()
+	body:SetPoint("TOPLEFT", side + PAD, -(ns.Theme.HEADER_H + PAD))
+	body:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 	win.title:SetShown(not c)
+	win.subtitle:SetShown(not c)
 	win.search:ClearAllPoints()
 	if c then
-		win.search:SetPoint("TOPLEFT", 40, -9)
-		win.search:SetPoint("RIGHT", win, "RIGHT", -70, 0)
+		win.search:SetPoint("TOPLEFT", 52, -11)
+		win.search:SetPoint("RIGHT", win.compactBtn, "LEFT", -6, 0)
 	else
-		win.search:SetWidth(220)
-		win.search:SetPoint("TOPRIGHT", -70, -9)
+		win.search:SetWidth(240)
+		win.search:SetPoint("RIGHT", win.compactBtn, "LEFT", -8, 0)
 	end
-	win.compactBtn.img:SetTexture(c and "Interface\\Buttons\\UI-Panel-BiggerButton-Up" or "Interface\\Buttons\\UI-Panel-SmallerButton-Up")
-	local w = c and (side + 4 + LIST_W + 12) or (s.windowW or W)
-	local h = c and (s.compactH or 480) or (s.windowH or H)
+	local w = c and (side + PAD + COMPACT_LIST + PAD) or (s.windowW or W)
+	local h = c and (s.compactH or 520) or (s.windowH or H)
 	if win.SetResizeBounds then
 		pcall(win.SetResizeBounds, win, c and w or MIN_W, c and 360 or MIN_H, c and w or MAX_W, MAX_H)
 	elseif win.SetMinResize then
@@ -1938,7 +2488,7 @@ end
 function ns:ShowMob(npcID)
 	if not win then build() end
 	selectMob(npcID)
-	if not state.tab or state.tab == "settings" then state.tab = "search" end
+	if not state.tab or state.tab == "settings" or state.tab == "gathering" or state.tab == "farm" or state.tab == "rares" then state.tab = "search" end
 	if win:IsShown() then Refresh() else win:Show() end
 end
 

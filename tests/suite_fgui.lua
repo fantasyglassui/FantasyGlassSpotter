@@ -172,8 +172,11 @@ local function rowsShown() local out = {} for _, f in ipairs(frames) do if rawge
 local function hexGUID(npc, spawnT) return string.format("Creature-0-1-0-1-%d-0000%06X", npc, spawnT % 8388608) end
 
 
--- with Fantasy Glass UI
+-- with Fantasy Glass UI: Spotter keeps its own Frosted HUD look until the player chooses the theme
 local T = ns.Theme
+check(math.abs(T.P.accent[1] - 0.353) < 1e-3 and T.FONT:find("Inter%-Regular"), "Frosted HUD by default, even with Fantasy Glass UI")
+ns.db.settings.fguiTheme = true
+T.Refresh(); T.Repaint()
 check(math.abs(T.P.accent[1] - 0.80) < 1e-6 and math.abs(T.P.accent[3] - 1.0) < 1e-6, "accent taken from Fantasy Glass UI's theme")
 check(T.FONT:find("Tomorrow%-Medium") and T.FONT_TITLE:find("Tomorrow%-SemiBold"), "fonts taken from Fantasy Glass UI")
 check(FGUI_CALLS.tool == "fgspotter:window" and FGUI_CALLS.guide, "registered on the Tools tab and in the guide")

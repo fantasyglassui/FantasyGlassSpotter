@@ -15,14 +15,14 @@ end
 
 local function build()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterCopyFrame", 520, 360, "")
+	win = T.Window("FantasyGlassSpotterCopyFrame", 520, 372, "")
 	win:SetFrameStrata("DIALOG")
 	hint = T.Text(win, 12)
-	hint:SetPoint("TOPLEFT", 16, -46)
+	hint:SetPoint("TOPLEFT", 16, -58)
 	hint:SetPoint("RIGHT", -16, 0)
 	hint:SetJustifyH("LEFT")
 	local frame = CreateFrame("Frame", nil, win)
-	frame:SetPoint("TOPLEFT", 14, -84)
+	frame:SetPoint("TOPLEFT", 14, -96)
 	frame:SetPoint("BOTTOMRIGHT", -14, 48)
 	T.Glass(frame, "inset")
 	local sf = CreateFrame("ScrollFrame", nil, frame)

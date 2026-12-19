@@ -58,8 +58,9 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 - **Search** on the world map, **filters** (rares, elites, your level), **sharing** with friends by
   code and live with your party, raid or guild.
 - **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.
-- **[Fantasy Glass UI](https://fantasyglassui.com) support**: it takes your theme's colors and
-  lettering, is dressed in Starcut, and adds itself to the Tools tab and info bar.
+- **[Fantasy Glass UI](https://fantasyglassui.com) support**: Spotter adds itself to the Tools tab and
+  info bar, and can take your theme's colors and lettering (Settings > Advanced) instead of its own
+  Frosted HUD look.
 - **Easy to use**: a track pin on every row, right-click menus everywhere, one search for mobs, items,
   herbs and zones, a map preview that zooms in on the spawns, and a compact window to keep open while you play.
 - **Key bindings** for the window, tracking or watching your target, a waypoint to the nearest
@@ -89,7 +90,7 @@ Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
 | `FantasyGlassSpotter/` | The add-on |
 | `FantasyGlassSpotter_Data/` | The spawn, route, loot, node and name data, loaded when first needed |
 | `tests/` | The test suite: the add-on runs against a mock of the game's API (`npm install && npm test`) |
-| `tools/` | Builds the data from QuestieDB, imports the WoW Forever data pack, merges players' contributions, draws the logo (`logo.py`) |
+| `tools/` | Builds the data from QuestieDB, imports the WoW Forever data pack, merges players' contributions, draws the logo (`logo.py`), the map markers (`pins.py`) and the interface pieces (`ui_art.py`) |
 | `contributions/` | Players' spawn data codes, merged into `FantasyGlassSpotter_Data/Community.lua` |
 | `media/` | The logo and screenshots |
 | `site/` | The [Spotter website](https://spotter.fantasyglassui.com/), built from the data by `tools/build_site.js` and published by the Website workflow |
@@ -152,5 +153,6 @@ The data is used under the GNU GPL v3, as QuestieDB's maintainers allow, so Fant
 licensed under the **GNU General Public License v3**: see [LICENSE](LICENSE).
 Copyright (c) 2026 DustyMouse.
 
-OpenMap and Fantasy Glass UI support use their public APIs; none of their code is included. The Exo 2 font
-(`FantasyGlassSpotter/Media/Fonts`) is under the SIL Open Font License (see `Exo2-OFL.txt`).
+OpenMap and Fantasy Glass UI support use their public APIs; none of their code is included. The fonts in
+`FantasyGlassSpotter/Media/Fonts` (Inter, Cinzel, Space Grotesk and JetBrains Mono) are under the SIL Open Font
+License (see the `*-OFL.txt` files there).

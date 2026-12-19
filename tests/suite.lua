@@ -571,11 +571,9 @@ ns.version = realVersion
 -- 22. accents too pale for white lettering get dark lettering
 local T = ns.Theme
 local saved = T.P.accent
-T.P.accent = { 0.92, 0.92, 0.95 }
 local r = T.Ink()
-check(r < 0.5, "pale accent: dark lettering on accent fills")
-T.P.accent = { 0.2, 0.5, 1.0 }
-check(T.Ink() == 1, "strong accent: white lettering")
+check(r < 0.5 and T.Pale(T.P.btn), "Frosted HUD: dark lettering on the light buttons")
+check(T.Pale({ 0.92, 0.92, 0.95 }) and not T.Pale({ 0.2, 0.5, 1.0 }), "pale and strong colours told apart")
 T.P.accent = saved
 
 -- 23. the public API
@@ -645,10 +643,10 @@ ns:ToggleWindow("search")
 FantasyGlassSpotterFrame.search:SetText("Hogger"); FantasyGlassSpotterFrame.search:Fire("OnTextChanged")
 local hogRow
 for _, f in ipairs(rowsShown()) do if f.item.npcID == hogID then hogRow = f end end
-check(hogRow and rawget(hogRow, "pin") and hogRow.pin:IsShown(), "a mob row has a track pin")
-hogRow.pin:Fire("OnClick")
+check(hogRow and rawget(hogRow, "star") and hogRow.star:IsShown(), "a mob row has a track star")
+hogRow.star:Fire("OnClick")
 check(ns.db.tracked[hogID], "the pin tracks with one click")
-hogRow.pin:Fire("OnClick")
+hogRow.star:Fire("OnClick")
 check(not ns.db.tracked[hogID], "and stops tracking with another")
 hogRow:Fire("OnClick", "RightButton")
 local menu = FantasyGlassSpotterMenu
@@ -666,7 +664,7 @@ ns.CloseMenu()
 
 -- details: one Track button, icon buttons only where they apply
 ns:ShowMob(hogID)
-check(textShown("|T" .. ns.ICON_PATH .. ns.db.tracked[hogID] .. ":0|t Tracking - click to stop"), "the Track button says it's tracking")
+check(textShown("Tracking"), "the Track button says it's tracking")
 check(not textAny("Forget my data") or not textAny("Forget my data"):IsShown(), "no greyed-out buttons")
 local uhk = 6585
 ns:ShowMob(uhk)
@@ -707,7 +705,7 @@ check(shown and ns.db.tracked[shown], "a new tab selects its own first mob (" ..
 -- compact window
 ns:SetCompact(true)
 local fw = FantasyGlassSpotterFrame
-check(fw:GetWidth() == 36 + 4 + 270 + 12, "compact window is narrow: " .. fw:GetWidth())
+check(fw:GetWidth() == 56 + 16 + 330 + 16, "compact window is narrow: " .. fw:GetWidth())
 ns:SetCompact(false)
 check(fw:GetWidth() >= 700 and not ns.db.settings.compact, "and back to full")
 ns:SetCompact(true)
@@ -1221,7 +1219,7 @@ do
   ns:ToggleWindow("settings")
   local adv = textAny("Advanced settings") or textAny("Hide advanced settings")
   check(adv ~= nil, "Settings has an Advanced button")
-  check(textAny("Record mobs I see") ~= nil and textAny("Set up for:") ~= nil, "essentials and presets show")
+  check(textAny("Record mobs I see") ~= nil and textAny("SET UP FOR") ~= nil, "essentials and presets show")
   if adv:GetText() == "Hide advanced settings" then adv:Fire("OnClick") end
   check(adv:GetText() == "Advanced settings", "Advanced starts closed")
   adv:Fire("OnClick")
@@ -1388,7 +1386,7 @@ end
 -- 34. the Frosted HUD look
 do
   local T = ns.Theme
-  check(T.FONT_TITLE:find("Cinzel") and T.FONT_NUM:find("JetBrainsMono") and T.FONT:find("Exo2"), "Cinzel titles, Exo 2 text, JetBrains Mono numbers")
+  check(T.FONT_TITLE:find("Cinzel") and T.FONT_NUM:find("JetBrainsMono") and T.FONT:find("Inter") and T.FONT_SECTION:find("SpaceGrotesk"), "Cinzel titles, Inter text, Space Grotesk labels, JetBrains Mono numbers")
   check(T.Upper("|cff112233Gold|r per hour |TInterface\\Icons\\x:0|t") == "|cff112233GOLD|r PER HOUR |TINTERFACE\\ICONS\\X:0|t", "capitals keep colour and icon codes working")
   local fs = T.Section(UIParent)
   fs:SetText("Rare timers")

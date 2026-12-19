@@ -101,11 +101,11 @@ end
 
 local function build()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterContributeFrame", 560, 470, L["Contribute data"])
+	win = T.Window("FantasyGlassSpotterContributeFrame", 560, 482, L["Contribute data"])
 	win:SetFrameStrata("DIALOG")
 
 	local intro = T.Text(win, 12)
-	intro:SetPoint("TOPLEFT", 16, -48)
+	intro:SetPoint("TOPLEFT", 16, -60)
 	intro:SetPoint("RIGHT", -16, 0)
 	intro:SetJustifyH("LEFT")
 	intro:SetText(L["The bundled database comes from Classic, so some WoW: Forever mobs and spots are missing. Your recordings can fill the gaps for everyone."]

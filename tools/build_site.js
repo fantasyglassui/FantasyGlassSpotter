@@ -104,7 +104,7 @@ fs.writeFileSync(path.join(out, 'data', 'meta.json'), JSON.stringify({
   built: new Date().toISOString().slice(0, 10),
 }));
 for (const f of fs.readdirSync(path.join(root, 'site'))) fs.copyFileSync(path.join(root, 'site', f), path.join(out, f));
-for (const f of ['Cinzel-SemiBold.ttf', 'Exo2-Medium.ttf', 'Exo2-SemiBold.ttf', 'Cinzel-OFL.txt', 'Exo2-OFL.txt']) {
+for (const f of ['Cinzel-SemiBold.ttf', 'Inter-Regular.ttf', 'Inter-Medium.ttf', 'Inter-SemiBold.ttf', 'SpaceGrotesk-SemiBold.ttf', 'JetBrainsMono-Medium.ttf', 'Cinzel-OFL.txt', 'Inter-OFL.txt', 'SpaceGrotesk-OFL.txt', 'JetBrainsMono-OFL.txt']) {
   fs.copyFileSync(path.join(root, 'FantasyGlassSpotter', 'Media', 'Fonts', f), path.join(out, 'fonts', f));
 }
 fs.copyFileSync(path.join(root, 'media', 'icon.svg'), path.join(out, 'icon.svg'));

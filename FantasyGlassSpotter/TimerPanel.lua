@@ -54,6 +54,9 @@ local function status(id)
 	return 5, hex("faint") .. (seen and (L["Seen "] .. ns.FormatDuration(now - seen) .. L[" ago"]) or L["No sightings yet"]) .. "|r", math.huge
 end
 
+ns.TimerStatus = function(_, id) return status(id) end
+ns.LastSeen = function(_, id) return lastSeen(id) end
+
 local function entries()
 	local ids, seen = {}, {}
 	local function add(id) if id and not seen[id] then seen[id] = true; ids[#ids + 1] = id end end
@@ -73,6 +76,7 @@ local function entries()
 	end)
 	return list
 end
+ns.TimerEntries = function() return entries() end
 
 local function makeRow(i)
 	local T = ns.Theme
@@ -135,9 +139,8 @@ local function build()
 	local close = CreateFrame("Button", nil, panel)
 	close:SetSize(16, 16)
 	close:SetPoint("TOPRIGHT", -6, -5)
-	local cx = T.Text(close, 13, "gold")
+	local cx = T.Icon(close, "x", 12, "faint")
 	cx:SetPoint("CENTER")
-	cx:SetText("x")
 	close:SetScript("OnClick", function()
 		ns.db.settings.timerPanel = false
 		ns:Print(L["Rare timer panel hidden. Turn it back on in Settings or with /fgs timers."])

@@ -117,11 +117,11 @@ end
 
 local function build()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterReportFrame", 560, 470, L["Report a problem"])
+	win = T.Window("FantasyGlassSpotterReportFrame", 560, 482, L["Report a problem"])
 	win:SetFrameStrata("DIALOG")
 
 	local steps = T.Text(win, 12)
-	steps:SetPoint("TOPLEFT", 16, -46)
+	steps:SetPoint("TOPLEFT", 16, -58)
 	steps:SetPoint("RIGHT", -16, 0)
 	steps:SetJustifyH("LEFT")
 	steps:SetText(L["1. Click "] .. ns.Hex("accent") .. L["Copy report|r, then press Ctrl+C (Cmd+C on a Mac).\n"]

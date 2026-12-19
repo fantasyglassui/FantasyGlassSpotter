@@ -6,6 +6,12 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
 	{
+		version = "2.2.0",
+		{ L["The Frosted HUD layout"], L["A new main window: line-icon sidebar, rounded buttons and filters, rows with markers and a second line, and details with a map, respawn tiles and drops."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
+		{ L["A Rares page"], L["Live and timed rares with their status, the rare that's up now on top with a Waypoint button, the rare log and your watchlist."], "Interface\\Icons\\INV_Misc_PocketWatch_01" },
+		{ L["Your own look, or your theme"], L["With Fantasy Glass UI installed Spotter keeps its Frosted HUD look; Settings > Advanced takes your theme's colours and fonts instead."], "Interface\\Icons\\INV_Misc_Gear_01" },
+	},
+	{
 		version = "2.1.0",
 		{ L["A frosted look"], L["Navy glass, Cinzel titles and every number in a monospaced font, so columns line up."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
 		{ L["Smarter gathering"], L["Nodes learn how long they take to come back, picks are shared, herbs, ore and chests have their own shapes, and My skill hides what you can't gather yet."], "Interface\\Icons\\INV_Misc_Flower_02" },
@@ -56,12 +62,12 @@ end
 
 local function build(entry)
 	local T = ns.Theme
-	local h = 120 + #entry * 64
+	local h = 132 + #entry * 64
 	win = T.Window("FantasyGlassSpotterWhatsNew", 520, h, L["What's new"])
 	win:SetFrameStrata("DIALOG")
 
 	local intro = T.Text(win, 12, "dim")
-	intro:SetPoint("TOPLEFT", 16, -48)
+	intro:SetPoint("TOPLEFT", 16, -60)
 	intro:SetText(string.format(L["Fantasy Glass Spotter %s"], entry.version))
 
 	local y = -70

@@ -108,18 +108,18 @@ local win, eb, status
 
 local function buildWindow()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterShareFrame", 540, 420, L["Share sightings"])
+	win = T.Window("FantasyGlassSpotterShareFrame", 540, 432, L["Share sightings"])
 	win:SetFrameStrata("DIALOG")
 
 	local help = T.Text(win, 12)
-	help:SetPoint("TOPLEFT", 16, -46)
+	help:SetPoint("TOPLEFT", 16, -64)
 	help:SetPoint("RIGHT", -16, 0)
 	help:SetJustifyH("LEFT")
 	help:SetText(L["Export makes a code with your sightings: press Ctrl+C to copy it and send it to a friend."]
 		.. L[" To import, paste a friend's code below (Ctrl+V) and press Import. Their points merge with yours."])
 
 	local box = CreateFrame("Frame", nil, win)
-	box:SetPoint("TOPLEFT", 14, -92)
+	box:SetPoint("TOPLEFT", 14, -104)
 	box:SetPoint("BOTTOMRIGHT", -14, 76)
 	T.Glass(box, "inset")
 

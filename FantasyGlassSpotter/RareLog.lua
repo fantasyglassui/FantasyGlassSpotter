@@ -119,25 +119,25 @@ end
 
 local function build()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterRareLogFrame", 520, 480, L["Rare log"])
+	win = T.Window("FantasyGlassSpotterRareLogFrame", 520, 492, L["Rare log"])
 	win:SetFrameStrata("DIALOG")
 
 	local FILTERS = { { "all", L["All"] }, { "zone", L["This zone"] }, { "watched", L["Watched"] } }
 	local prev
 	for _, f in ipairs(FILTERS) do
 		local b = T.Chip(win, f[2], 90, 22)
-		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 14, -46) end
+		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 14, -58) end
 		b.key = f[1]
 		b:SetScript("OnClick", function() filter = f[1]; update() end)
 		filterChips[#filterChips + 1] = b
 		prev = b
 	end
 	local clear = T.Button(win, L["Clear log"], 90, 22, "ghost")
-	clear:SetPoint("TOPRIGHT", -14, -46)
+	clear:SetPoint("TOPRIGHT", -14, -58)
 	clear:SetScript("OnClick", function() StaticPopup_Show("FANTASYGLASSSPOTTER_CLEAR_RARELOG") end)
 
 	local box = CreateFrame("Frame", nil, win)
-	box:SetPoint("TOPLEFT", 12, -76)
+	box:SetPoint("TOPLEFT", 12, -88)
 	box:SetPoint("BOTTOMRIGHT", -12, 34)
 	T.Glass(box, "inset")
 	area = T.Scroll(box, 520 - 24 - 20, ROW_H * 2)

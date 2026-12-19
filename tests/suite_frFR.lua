@@ -157,7 +157,7 @@ check(ns:ResolveMob("tyrant devilsaur") == 6500, "English mob names work on a Fr
 ns:ToggleWindow("settings")
 local seen = {}
 for _, f in ipairs(frames) do if f._st and f._st.text then seen[f._st.text] = true end end
-check(seen["Paramètres"] and seen["Suivis"] and seen["Cette zone"], "window shows French tabs and title")
+check(seen["Paramètres"] and seen["Suivis"] and seen["Apparitions"], "window shows French tabs and title")
 check(string.format(L["You've seen it here %d time%s"], 3, "s") == "Vous l'avez vu ici 3 fois", "French drops the English plural: " .. string.format(L["You've seen it here %d time%s"], 3, "s"))
 check(string.format(L["%s ago"], "5m") == "il y a 5m", "times read the French way round")
 local okP, eP = pcall(ns.RunDiagnostics, ns)

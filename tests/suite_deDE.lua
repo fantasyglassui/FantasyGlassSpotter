@@ -161,7 +161,7 @@ check(BINDING_NAME_FANTASYGLASSSPOTTER_TRACKTARGET == "Mein Ziel verfolgen", "ke
 ns:ToggleWindow("settings")
 local seen = {}
 for _, f in ipairs(frames) do if f._st and f._st.text then seen[f._st.text] = true end end
-check(seen["Einstellungen"] and seen["Verfolgt"] and seen["Diese Zone"], "window shows German tabs and title")
+check(seen["Einstellungen"] and seen["Verfolgt"] and seen[L["Zones"]] and L["Zones"] ~= "Zones", "window shows German tabs and title")
 check(string.format(L["You've seen it here %d time%s"], 3, "s") == "Hier 3-mal gesehen", "German drops the English plural: " .. string.format(L["You've seen it here %d time%s"], 3, "s"))
 check(string.format(L["Imported %d mob%s, %d new spawn point%s%s."], 2, "s", 5, "s", "") == "2 Mobs importiert, neue Spawnpunkte: 5.", "German import message")
 local okP, eP = pcall(ns.RunDiagnostics, ns)

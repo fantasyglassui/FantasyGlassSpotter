@@ -1,3 +1,15 @@
+## 2.2.0
+
+- **The Frosted HUD layout, as in the mock-ups.** The main window is rebuilt: a header with what you're looking at under the title and the search beside it, a sidebar with line icons (Spawns, Tracked, Rares, Zones, Gathering, Farm, Settings), rounded buttons and pill-shaped filters, and list rows with a glass marker, the mob's level and zone, a second line (rank, respawn, tracked) and its spawn count.
+- **Details beside the list:** the mob's marker and name, a map of its spawns, three tiles (respawn, last kill, is it up?), its drops with their chances, and Track, Waypoint and Route along the bottom.
+- **New Rares page:** live and timed rares with their status (up now, back in ~3m, should be up), the rare that's up right now on top with a Waypoint button, the rare log and your watchlist.
+- **Gathering** shows herbs on the left and ore and chests on the right, each with a box to show it on your maps, and a button for a route through what's shown in your zone.
+- **Farm** ranks the best places with a bar chart beside them and a Start farm route button.
+- **Settings** opens with four cards (Rares, Gathering, Farming, Everything), then the essentials in two columns; the rest is under Advanced settings.
+- **Spotter keeps its own look with Fantasy Glass UI installed.** Its theme's colours and fonts are now a choice: Settings > Advanced > Use my Fantasy Glass UI theme. The Tools tab, info bar and notices work either way.
+- New fonts: Inter for text and Space Grotesk for section labels (SIL Open Font License); Exo 2 is gone. The welcome panel, alert cards and other windows follow the new look.
+- The website uses the same fonts.
+
 ## 2.1.0
 
 - **New look: Frosted HUD.** Navy glass windows with Cinzel titles, small uppercase section labels, and every number (gold, timers, distances, counts) in a monospaced font so columns line up and read at a glance. Gold amounts are shown in gold. With Fantasy Glass UI installed, Spotter still follows your theme's colours and fonts. Russian keeps Exo 2 for titles; Chinese and Korean use the game's own font.

@@ -13,7 +13,7 @@ local L = ns.L
 local function clock() return GetTime and GetTime() or time() end
 
 local MAX_CARDS = 3
-local CARD_W, CARD_H = 300, 50
+local CARD_W, CARD_H = 320, 58
 local LIFETIME = { rare = 90, group = 90, tracked = 60, soon = 40, bags = 20 }
 local GREY_LEVELS = 10          -- rares this far below your level aren't worth an alert (unless watched)
 local SOON_AHEAD = 60           -- "should be up soon": this many seconds before the respawn is due
@@ -146,20 +146,22 @@ local function makeCard()
 	c:SetSize(CARD_W, CARD_H)
 	T.Glass(c, "window")
 	c.icon = c:CreateTexture(nil, "ARTWORK")
-	c.icon:SetSize(28, 28)
-	c.icon:SetPoint("LEFT", 10, 0)
-	c.kind = T.Section(c, 10)
-	c.kind:SetPoint("TOPLEFT", 46, -7)
+	c.icon:SetSize(30, 30)
+	c.icon:SetPoint("LEFT", 12, 0)
+	c.kind = T.Text(c, 9, "label")
+	c.kind:SetPoint("TOPLEFT", 52, -7)
 	c.name = T.Text(c, 14, "strong")
-	c.name:SetPoint("TOPLEFT", 46, -19)
-	c.name:SetPoint("RIGHT", c, "RIGHT", -96, 0)
+	c.name:SetPoint("TOPLEFT", 52, -18)
+	c.name:SetPoint("RIGHT", c, "RIGHT", -124, 0)
 	c.name:SetJustifyH("LEFT")
 	c.name:SetWordWrap(false)
 	c.where = T.Text(c, 11, "num-money")
-	c.where:SetPoint("TOPRIGHT", -32, -8)
-	c.where:SetJustifyH("RIGHT")
-	c.way = T.Button(c, L["Waypoint"], 72, 20, "primary")
-	c.way:SetPoint("BOTTOMRIGHT", -30, 6)
+	c.where:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -2)
+	c.where:SetPoint("RIGHT", c, "RIGHT", -124, 0)
+	c.where:SetJustifyH("LEFT")
+	c.where:SetWordWrap(false)
+	c.way = T.Button(c, L["Waypoint"], 84, 26, "primary")
+	c.way:SetPoint("RIGHT", -32, 0)
 	c.way:SetScript("OnClick", function()
 		local a = c.alert
 		if a and a.mapID then ns:WaypointAt(a.mapID, a.x, a.y, a.name) end
@@ -167,9 +169,8 @@ local function makeCard()
 	c.close = CreateFrame("Button", nil, c)
 	c.close:SetSize(18, 18)
 	c.close:SetPoint("TOPRIGHT", -6, -5)
-	local cx = T.Text(c.close, 13, "gold")
+	local cx = T.Icon(c.close, "x", 12, "faint")
 	cx:SetPoint("CENTER")
-	cx:SetText("x")
 	c.close:SetScript("OnClick", function() removeCard(c) end)
 	c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	c:RegisterForDrag("LeftButton")

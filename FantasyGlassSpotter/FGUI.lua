@@ -1,6 +1,7 @@
 -- Fantasy Glass Spotter: working with Fantasy Glass UI (FantasyGlassUI_API, see its API.md).
--- Everything here is optional: without Fantasy Glass UI, Fantasy Glass Spotter dresses itself
--- in the same Glass: Smoke look.
+-- Everything here is optional. Spotter keeps its own Frosted HUD look unless the player chooses
+-- "Use my Fantasy Glass UI theme" (Settings > Advanced); the Tools tab, info bar, notices and guide
+-- work either way.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -53,11 +54,12 @@ f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function()
 	local api = FG()
 	if not api then return end
-	-- colors and fonts from the player's theme, and again on every change
+	-- colors and fonts from the player's theme (when chosen), and again on every change
 	T.Refresh()
 	T.Repaint()
 	if api.OnThemeChanged then
 		pcall(api.OnThemeChanged, function()
+			if not T.UsesFGUI() then return end
 			T.Refresh()
 			T.Repaint()
 			ns:Notify()

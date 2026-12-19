@@ -79,6 +79,7 @@ local defaults = {
 		vignettes = true,      -- use rare markers (vignettes) if the client has them
 		livePins = true,       -- live pins for rares whose marker is visible
 		pauseScan = true,      -- no scanning in dungeons, battlegrounds and cities (Tools.lua)
+		fguiTheme = false,     -- with Fantasy Glass UI: take its theme's colours and fonts instead of Frosted HUD
 		nameplateTags = true,  -- a mark over tracked mobs' and rares' nameplates
 		tooltipLines = true,   -- respawn, worth and price lines in unit and item tooltips
 		rareAlerts = "all",    -- "all", "watchlist" or "off"
