@@ -328,7 +328,7 @@ function ns:RefreshWorldMap()
 
 	-- gathering nodes
 	if s.nodeWorldmap and ns.AnyNodesShown and ns:AnyNodesShown() then
-		for name in pairs(s.nodes) do
+		for _, name in ipairs(ns:NodesShownNow()) do
 			local icon = ns:NodeIcon(name)
 			local kind = ns.nodes[name] and ns.nodes[name][1]
 			for srcMap in pairs(ns:NodeMaps(name)) do

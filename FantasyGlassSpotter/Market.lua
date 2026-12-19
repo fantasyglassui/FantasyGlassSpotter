@@ -11,6 +11,7 @@ local SHARE = 0.15            -- market price: where the cheapest 15% of listed 
 local SCAN_EVERY = 15 * 60    -- the game's limit on full scans
 local CHUNK = 2000            -- listings read per frame, so the game doesn't stall
 local QUIET = 1.5             -- seconds without new data before the listings are read
+local TREND_GAP = 3 * 3600    -- a scan this much older is kept to compare prices with
 
 local ahOpen = false
 local scan                    -- the scan in progress: { asked, waiting }
@@ -52,6 +53,24 @@ function ns:MarketPrice(itemID)
 	return nil
 end
 
+-- how an item's price moved since the scan before: change (0.12 = up 12%), seconds between the scans
+function ns:PriceTrend(itemID)
+	local s = self.db and self.db.market[key()]
+	local now, before = s and s.prices and s.prices[itemID], s and s.prev and s.prev[itemID]
+	if not (now and before and before > 0) then return nil end
+	return (now - before) / before, (s.t or 0) - (s.prevT or 0)
+end
+
+-- "up 12%" / "down 8%" / "steady", coloured
+function ns:TrendText(itemID)
+	local change, gap = self:PriceTrend(itemID)
+	if not change then return nil end
+	local pct = math.floor(math.abs(change) * 100 + 0.5)
+	if pct < 3 then return ns.Hex("faint") .. L["steady"] .. "|r" end
+	return (change > 0 and (ns.Hex("good") .. string.format(L["up %d%%"], pct)) or (ns.Hex("bad") .. string.format(L["down %d%%"], pct)))
+		.. "|r" .. ns.Hex("faint") .. " " .. string.format(L["since %s ago"], ns.FormatDuration(gap)) .. "|r"
+end
+
 -- the last scan on this realm and faction: time, listings read, items priced (nil if none)
 function ns:MarketScanInfo()
 	local s = self.db and self.db.market[key()]
@@ -60,6 +79,24 @@ function ns:MarketScanInfo()
 end
 
 function ns:AuctionHouseOpen() return ahOpen end
+
+-- is an item worth farming? "Best: Murloc Forager, 1 in 4 kills · 45s each" (nil when no chance counted)
+function ns:ItemWorthText(itemID)
+	local best, bestChance
+	for _, id in ipairs(self:DroppersOf(itemID)) do
+		local c = self:DropRate(itemID, id)
+		if c and c > 0 and (not bestChance or c > bestChance) then best, bestChance = id, c end
+	end
+	if not best then return nil end
+	local each = self:MarketPrice(itemID)
+	local per = math.max(1, math.floor(1 / bestChance + 0.5))
+	local name = self:NpcName(best) or (L["NPC "] .. best)
+	local text = ns.Hex("faint") .. L["Best: "] .. "|r" .. name .. ns.Hex("faint") .. " · "
+		.. (per == 1 and L["almost every kill"] or string.format(L["1 in %d kills"], per))
+	if each then text = text .. " · " .. ns.Hex("money") .. string.format(L["%s each"], ns.MoneyText(each, true)) .. "|r" .. ns.Hex("faint")
+		.. " · " .. string.format(L["~%s a kill"], ns.MoneyText(each * bestChance, true)) end
+	return text .. "|r"
+end
 
 -- what one kill of a mob is worth on average: its drops (chance x price, for drops players
 -- counted) and, separately, skinning it; nil when nothing it gives has a chance and a price
@@ -130,6 +167,13 @@ local function finish(units, listings)
 		s.asked = nil
 		ns:Print(L["The Auction House sent no listings. Try again in a few minutes."])
 		return
+	end
+	-- the previous scan's prices stay for comparing (once a scan is at least 3 hours old), so prices
+	-- show whether they've gone up or down
+	if s.t and s.t > 0 and time() - s.t >= TREND_GAP and s.prices then
+		local prev = {}
+		for id, p in pairs(s.prices) do if prices[id] then prev[id] = p end end
+		s.prev, s.prevT = prev, s.t
 	end
 	s.prices, s.t, s.listings, s.items = prices, time(), listings, items
 	ns:Print(string.format(L["Auction House scanned: %d listings, prices for %d items."], listings, items))

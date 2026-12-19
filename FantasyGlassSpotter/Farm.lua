@@ -15,6 +15,7 @@ local CACHE_FOR = 60
 local SKINNING = 393
 
 local cache
+local gatherCache
 
 -- can you skin? (then skinning counts towards a mob's worth)
 function ns:CanSkin()
@@ -130,7 +131,71 @@ function ns:BestFarmSpots(itemID, limit)
 	return out
 end
 
-function ns:ForgetFarmSpots() cache = nil end
+function ns:ForgetFarmSpots() cache, gatherCache = nil, nil end
+
+---------------------------------------------------------------------------
+-- The best places to gather: for each zone, every herb (or ore) you can pick there, how many you'd
+-- reach an hour on a loop through them, and what that's worth. The loop's length is estimated from
+-- how many spots there are and the area they cover (no route is worked out), so this stays cheap.
+---------------------------------------------------------------------------
+local SPEED = 10              -- yards a second, mounted and weaving between nodes
+local GATHER_TIME = 5         -- seconds to pick one
+local UP_SHARE = 0.3          -- about this share of a zone's spots holds a node at any time
+local YIELD = { herb = 1.6, ore = 2.0 }  -- items a node gives, on average
+local MIN_SPOTS = 8
+
+function ns:BestGatherSpots(limit)
+	limit = limit or 20
+	if not self:EnsureData() then return {} end
+	local key = (self:GatherSkill("herb") or -1) .. ":" .. (self:GatherSkill("ore") or -1) .. ":" .. (self.db.settings.priceSource or "")
+	if gatherCache and gatherCache.key == key and time() - gatherCache.t < CACHE_FOR then return gatherCache.list end
+	local zones = {}            -- ["kind:map"] = { kind, mapID, names = {}, spots = n, value = sum of price x yield over spots }
+	for name, d in pairs(self.nodes) do
+		local kind = d[1]
+		if (kind == "herb" or kind == "ore") and self:CanGather(name) then
+			local each = d[3] and self:MarketPrice(d[3])
+			for mapID in pairs(self:NodeMaps(name)) do
+				if farmable(mapID) then
+					local n = #self:NodePoints(name, mapID)
+					local z = zones[kind .. ":" .. mapID]
+					if not z then z = { kind = kind, mapID = mapID, names = {}, spots = 0, value = 0, pts = {} }; zones[kind .. ":" .. mapID] = z end
+					z.names[#z.names + 1] = name
+					z.spots = z.spots + n
+					z.value = z.value + n * (each or 0) * YIELD[kind]
+					for _, p in ipairs(self:NodePoints(name, mapID)) do z.pts[#z.pts + 1] = p end
+				end
+			end
+		end
+	end
+	local out = {}
+	for _, z in pairs(zones) do
+		local w, h = self.MapYards(z.mapID)
+		if z.spots >= MIN_SPOTS and w and z.value > 0 then
+			local x0, x1, y0, y1 = 1, 0, 1, 0
+			for _, p in ipairs(z.pts) do
+				if p.x < x0 then x0 = p.x end
+				if p.x > x1 then x1 = p.x end
+				if p.y < y0 then y0 = p.y end
+				if p.y > y1 then y1 = p.y end
+			end
+			local area = math.max(1, (x1 - x0) * w) * math.max(1, (y1 - y0) * h)
+			local lap = 0.7124 * math.sqrt(z.spots * area)        -- a shortest loop through scattered points
+			local up = z.spots * UP_SHARE
+			local lapTime = lap / SPEED + up * GATHER_TIME
+			local perHour = up * 3600 / lapTime
+			local gold = perHour * z.value / z.spots
+			table.sort(z.names, function(a, b) return #self:NodePoints(a, z.mapID) > #self:NodePoints(b, z.mapID) end)
+			out[#out + 1] = { kind = z.kind, mapID = z.mapID, names = z.names, spots = z.spots, perHour = perHour, gold = gold, lap = lap }
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.gold ~= b.gold then return a.gold > b.gold end
+		return a.mapID < b.mapID
+	end)
+	while #out > limit do table.remove(out) end
+	gatherCache = { key = key, t = time(), list = out }
+	return out
+end
 
 -- short money for narrow columns: 12.3g, 45s, 8c
 function ns.MoneyShort(copper)

@@ -9,6 +9,8 @@ Writes FantasyGlassSpotter/Media/Pins/*.tga (64 px):
   rim         the ring and its shine (white, tinted in the game)
   rim_elite   the ring with a crown on top, for elites
   rim_rare    the ring with two sparkles, for rares
+  rim_diamond a diamond rim, for ore (so it differs from herbs by shape, not only colour)
+  rim_square  a square rim, for chests
   mask        the disc's inside, to round item icons
   gem         a small cut gem: the mark for mobs you haven't marked
   glow        a soft halo for tracked mobs (drawn additive)
@@ -51,6 +53,26 @@ def ring(extra=""):
             f'<path d="M{x0:.1f},{y0:.1f} A{shine_r},{shine_r} 0 0 1 {x1:.1f},{y1:.1f}" fill="none" '
             f'stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/>' + extra)
     return doc(body, defs)
+
+def shape_rim(path_d):
+    """a rim of another shape, outlined dark inside and out, with a shine"""
+    defs = ('<linearGradient id="r" x1="0" y1="0" x2="0" y2="1">'
+            '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9bccb"/></linearGradient>')
+    body = (f'<path d="{path_d}" fill="none" stroke="{OUT}" stroke-width="7" stroke-linejoin="round"/>'
+            f'<path d="{path_d}" fill="none" stroke="url(#r)" stroke-width="3.6" stroke-linejoin="round"/>')
+    return doc(body, defs)
+
+def diamond():
+    cx, cy = C
+    r = R + 3
+    return shape_rim(f"M{cx},{cy - r} L{cx + r},{cy} L{cx},{cy + r} L{cx - r},{cy} Z")
+
+def square():
+    cx, cy = C
+    r = R - 2
+    return shape_rim(f"M{cx - r + 4},{cy - r} H{cx + r - 4} Q{cx + r},{cy - r} {cx + r},{cy - r + 4} V{cy + r - 4} "
+                     f"Q{cx + r},{cy + r} {cx + r - 4},{cy + r} H{cx - r + 4} Q{cx - r},{cy + r} {cx - r},{cy + r - 4} "
+                     f"V{cy - r + 4} Q{cx - r},{cy - r} {cx - r + 4},{cy - r} Z")
 
 def crown():
     cx, cy = C
@@ -144,7 +166,7 @@ def main():
     dest = os.path.join(root, "FantasyGlassSpotter", "Media", "Pins")
     os.makedirs(dest, exist_ok=True)
     svgs = {"base": base(), "rim": ring(), "rim_elite": ring(crown()), "rim_rare": ring(rare()),
-            "mask": mask(), "gem": gem(), "glow": glow()}
+            "mask": mask(), "gem": gem(), "glow": glow(), "rim_diamond": diamond(), "rim_square": square()}
     images = {}
     for name, text in svgs.items():
         img = png(text, S)

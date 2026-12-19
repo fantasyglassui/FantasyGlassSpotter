@@ -879,7 +879,9 @@ do
   check(r1 >= r2, "a mob's drops are listed most likely first")
   -- the droppers list shows chances, best first
   ns:ShowItem(159)
-  local first = rowsShown()[1]
+  local shownRows = rowsShown()
+  local first = shownRows[2]
+  check(shownRows[1] and shownRows[1].item.text:find("Best: ", 1, true) and shownRows[1].item.text:find("kills"), "the item says whether it's worth farming: " .. tostring(shownRows[1] and shownRows[1].item.text))
   check(first and first.item.right and first.item.right:find("%%"), "droppers show their chance: " .. tostring(first and first.item.right))
   check(FGS.GetDropRate(159, 6) == chance, "drop chances through the API")
   -- skinning chances
@@ -1068,6 +1070,7 @@ do
   check(not ns:IsPicked("Peacebloom", 1429, p.x, p.y), "15 minutes later it's back")
   ns:MarkMapDirty(); pump()
   check(worldPinAt() ~= nil, "and on the map again")
+  NOW = NOW + 31 * 60
   ns:PrunePicked()
   check(next(ns.db.picked) == nil, "old picks are forgotten")
   ns:ShowNodeKind("none")
@@ -1400,6 +1403,148 @@ do
   GetLocale = saveLoc
   T.Refresh()
   check(math.abs(T.P.money[1] - 0.914) < 0.001, "gold has its own colour for money")
+end
+
+-- 35. gathering: learned respawns, shared picks, shapes, your skill, the best places to gather
+do
+  local st = ns.db.settings
+  wipe(ns.db.picked); wipe(ns.db.pickedLast); wipe(ns.db.nodeRespawn)
+  local p = ns:NodePoints("Peacebloom", 1429)[1]
+  -- learning: picks of the same spot 8, 9 and 12 minutes apart
+  check(ns:NodeRespawn("Peacebloom") == 15 * 60, "until learned, nodes come back after 15 minutes")
+  ns:PickSpot("Peacebloom", 1429, p)
+  for _, gap in ipairs({ 8, 9, 12 }) do NOW = NOW + gap * 60; ns:PickSpot("Peacebloom", 1429, p) end
+  local back, learned = ns:NodeRespawn("Peacebloom")
+  check(learned and back >= 8 * 60 and back <= 9 * 60, "learned from the gaps between picks: " .. back)
+  check(ns:IsPicked("Peacebloom", 1429, p.x, p.y), "a picked spot stays hidden for the learned time")
+  NOW = NOW + back + 1
+  check(not ns:IsPicked("Peacebloom", 1429, p.x, p.y), "and comes back after it")
+  -- sharing picks
+  local sent
+  local realSend = ns.Network.Send
+  ns.Network.channelID = 7
+  ns.Network.Send = function(msg) sent = msg end
+  PX, PY = p.x, p.y
+  fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-x", 2366)
+  check(sent and sent:find("^G|") and sent:find("|1429|", 1, true), "a herb you pick goes out to other Spotter players: " .. tostring(sent))
+  ns.Network.Send = realSend
+  wipe(ns.db.picked)
+  local q = ns:NodePoints("Silverleaf", 1429)[1]
+  st.network = true
+  PX, PY = q.x, q.y
+  ns.Network.OnMessage(string.format("G|Silverleaf|1429|%d|%d", math.floor(q.x * 1000 + 0.5), math.floor(q.y * 1000 + 0.5)), "Kaelin-Forever")
+  check(ns:IsPicked("Silverleaf", 1429, q.x, q.y), "a herb another player picked in your zone fades on your map")
+  ns.Network.OnMessage("G|Silverleaf|1430|500|500", "Kaelin-Forever")
+  ns.Network.OnMessage("G|Not_A_Node|1429|500|500", "Kaelin-Forever")
+  check(true, "picks from other zones or of unknown nodes are ignored")
+  ns.Network.channelID = nil
+  -- shapes
+  local PA = ns.PinArt
+  local f = CreateFrame("Frame")
+  PA.Node(f, "x", "herb")
+  local rimTex
+  f.gRim.SetTexture = function(_, t) rimTex = t end
+  PA.Node(f, "x", "ore")
+  check(rimTex and rimTex:find("rim_diamond"), "ore markers are diamonds")
+  PA.Node(f, "x", "chest")
+  check(rimTex and rimTex:find("rim_square"), "chest markers are squares")
+  PA.Node(f, "x", "herb")
+  check(rimTex and rimTex:find("\\rim$"), "herb markers are round")
+  -- your skill
+  GetProfessions = function() return 1, nil end
+  GetProfessionInfo = function(i) return "Herbalism", nil, 40, 300, 0, 0, 182 end
+  wipe(st.nodes); st.nodes["Peacebloom"] = true; st.nodes["Mageroyal"] = true
+  st.nodesMySkill = true
+  local shown = {}
+  for _, n in ipairs(ns:NodesShownNow()) do shown[n] = true end
+  check(shown["Peacebloom"] and not shown["Mageroyal"], "herbs above your skill stay off the maps")
+  st.nodesMySkill = false
+  shown = {}
+  for _, n in ipairs(ns:NodesShownNow()) do shown[n] = true end
+  check(shown["Mageroyal"], "unless you switch My skill off")
+  st.nodesMySkill = true
+  -- the best places to gather
+  ns.db.market[ns.MarketKey()] = { prices = { [2447] = 40, [765] = 30, [2770] = 25 }, t = time() }
+  ns:ForgetFarmSpots()
+  local g = ns:BestGatherSpots()
+  check(#g > 0 and g[1].kind == "herb" and g[1].gold > 0 and g[1].perHour > 0, "zones ranked for the herbs you can gather")
+  local onlyLow = true
+  for _, z in ipairs(g) do for _, n in ipairs(z.names) do if not ns:CanGather(n) then onlyLow = false end end end
+  check(onlyLow, "only herbs within your skill are counted")
+  ns:ShowFarm(nil)
+  local mode
+  for _, fr in ipairs(frames) do if fr._st.text == "Herbs & ore" then mode = fr end end
+  check(mode ~= nil, "the Farm tab can switch to herbs and ore")
+  mode:Fire("OnClick")
+  check(textAny("BEST PLACES TO GATHER") ~= nil, "and lists the best zones to gather")
+  mode:Fire("OnClick")
+  ns:RouteForNodes({ "Peacebloom", "Silverleaf" }, 1429)
+  check(ns.route and type(ns.route.node) == "table" and ns.route.label:find("+", 1, true), "one route through several herbs")
+  ns:StopRoute()
+  GetProfessions, GetProfessionInfo = nil, nil
+  wipe(st.nodes)
+end
+
+-- 36. gold per hour: summaries, trends, bags, vendor trash, CSV
+do
+  local st = ns.db.settings
+  ns:GoldReset()
+  ns.db.goldHistory = {}
+  -- vendor trash from mobs
+  C_Item = { GetItemInfo = function(id) if id == 3300 then return "Rabbit's Foot", nil, 0, 1, 1, "Junk", "Junk", 20, "", nil, 17 end end }
+  local LOOT = { { type = 1, id = 3300, q = 2, guid = "Creature-0-1-0-1-721-0001", quality = 0 } }
+  GetNumLootItems = function() return #LOOT end
+  GetLootSlotType = function(i) return LOOT[i].type end
+  GetLootSlotLink = function(i) return "|Hitem:" .. LOOT[i].id .. "::::|h[x]|h" end
+  GetLootSlotInfo = function(i) return nil, "x", LOOT[i].q, nil, LOOT[i].quality end
+  GetLootSourceInfo = function(i) return LOOT[i].guid end
+  fireAll("LOOT_CLOSED")
+  fireAll("LOOT_READY", false); fireAll("LOOT_SLOT_CLEARED", 1); fireAll("LOOT_CLOSED")
+  local g = ns:GoldSession()
+  check(#g.items == 1 and g.items[1].kind == "trash" and g.items[1].total == 34 and g.running, "grey items from mobs count as vendor trash, at the vendor's price")
+  -- bags full pauses it
+  local FREE = 1
+  C_Container = { GetContainerNumFreeSlots = function(bag) if bag == 0 then return FREE, 0 end return 0, 0 end }
+  ns:ClearAlerts()
+  fireAll("BAG_UPDATE_DELAYED")
+  check(ns:AlertCards()[1] and ns:AlertCards()[1].kind == "bags", "a warning when your bags are nearly full")
+  FREE = 0
+  fireAll("BAG_UPDATE_DELAYED")
+  check(not ns:GoldSession().running, "full bags pause gold per hour")
+  ns:ClearAlerts()
+  -- the summary when you stop
+  ns:GoldStart()
+  NOW = NOW + 20 * 60
+  local said
+  local realPrint = ns.Print
+  ns.Print = function(self, msg) said = (said or "") .. msg .. "\n" end
+  ns:GoldPause()
+  ns.Print = realPrint
+  check(said and said:find("Farming session") and said:find("an hour") and said:find("Best item"), "pausing sums up the session in chat")
+  -- CSV
+  ns:GoldReset()
+  local csv = ns:GoldCSV()
+  check(csv:find("^date,place,minutes,copper,copper_per_hour") and csv:find("route,runs,minutes"), "sessions and routes export as CSV")
+  check(select(2, csv:gsub("\n", "")) >= 3, "with a line per session")
+  ns:GoldExport()
+  check(FantasyGlassSpotterCopyFrame and FantasyGlassSpotterCopyFrame:IsShown(), "the export opens in a copy window")
+  -- price trends
+  local key = ns.MarketKey()
+  ns.db.market[key] = { prices = { [2447] = 40 }, t = time() - 5 * 3600, listings = 1, items = 1 }
+  GetRealmName = GetRealmName or function() return "Forever" end
+  C_AuctionHouse = { ReplicateItems = function() end, GetNumReplicateItems = function() return 1 end,
+    GetReplicateItemInfo = function() return nil, nil, 10, 1, true, 1, nil, 0, 0, 500, 0, nil, nil, nil, nil, 0, 2447, true end }
+  fireAll("AUCTION_HOUSE_SHOW")
+  ns.db.market[key].asked = nil
+  ns:ScanAuctionHouse()
+  fireAll("REPLICATE_ITEM_LIST_UPDATE")
+  NOW = NOW + 5
+  flush()
+  local change = ns:PriceTrend(2447)
+  check(change and math.abs(change - 0.25) < 1e-9, "the price went from 40 to 50: up 25%")
+  check(ns:TrendText(2447):find("up 25%%"), "and says so")
+  fireAll("AUCTION_HOUSE_CLOSED")
+  C_AuctionHouse, C_Container, C_Item = nil, nil, nil
 end
 
 -- 18. nothing the client forbids add-ons

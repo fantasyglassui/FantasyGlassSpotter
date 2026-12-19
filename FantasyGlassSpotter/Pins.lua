@@ -1,6 +1,7 @@
 -- Fantasy Glass Spotter: glass map markers (art: Media\Pins, drawn by tools/pins.py)
 -- A dark glass disc with a tinted rim: a mob's mark (or a small gem) inside, a crown for elites,
--- sparkles for rares; herbs, ore and chests show their item rounded inside a green, copper or gold rim.
+-- sparkles for rares; herbs, ore and chests show their item inside a green circle, a copper diamond or a
+-- gold square (shape and colour both, for colour-blind players).
 -- Used by the world map and minimap; "Glass map markers" off in Settings brings back the plain icons.
 
 local ADDON, ns = ...
@@ -92,7 +93,8 @@ end
 function P.Node(pin, icon, kind)
 	build(pin)
 	showGlass(pin, true)
-	pin.gRim:SetTexture(DIR .. "rim")
+	-- herbs round, ore a diamond, chests a square: told apart by shape as well as colour
+	pin.gRim:SetTexture(DIR .. (kind == "ore" and "rim_diamond" or kind == "chest" and "rim_square" or "rim"))
 	local c = P.KIND_COLOR[kind] or SILVER
 	pin.gRim:SetVertexColor(c[1], c[2], c[3])
 	pin.gMark:Hide()

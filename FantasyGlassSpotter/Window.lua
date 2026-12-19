@@ -558,7 +558,38 @@ local function message(text)
 end
 
 -- the best places to farm (Farm.lua), or where to farm one item
+-- the best zones to gather herbs or ore you can pick
+local function gatherItems()
+	mid.header:SetText(L["Best places to gather"])
+	local spots = ns:BestGatherSpots()
+	if #spots == 0 then
+		return message(L["Nothing to rank yet: no herbs or ore you can gather have prices. Scan the Auction House, or learn Herbalism or Mining."])
+	end
+	local items = {}
+	for _, sp in ipairs(spots) do
+		local d = ns.nodes[sp.names[1]]
+		local names = #sp.names <= 3 and table.concat(sp.names, ", ") or string.format(L["%s + %d more"], table.concat({ sp.names[1], sp.names[2] }, ", "), #sp.names - 2)
+		items[#items + 1] = {
+			text = ns.GetMapName(sp.mapID) .. ns.Hex("faint") .. "  " .. (sp.kind == "herb" and L["Herbs"] or L["Ore"]) .. "|r",
+			icon = ns:NodeIcon(sp.names[1]),
+			right = ns.MoneyShort(sp.gold),
+			tooltip = {
+				{ names, 1, 1, 1 },
+				{ string.format(L["~%s an hour (an estimate)"], ns.MoneyText(sp.gold, true)), 1, 0.85, 0.4 },
+				{ string.format(L["%d spots, ~%d nodes an hour on a %d yard loop"], sp.spots, math.floor(sp.perHour + 0.5), math.floor(sp.lap / 10 + 0.5) * 10), 0.85, 0.85, 0.85 },
+				{ L["Click: show them and start a route through them"], 0.4, 0.8, 1 },
+			},
+			onClick = function()
+				ns:RouteForNodes(sp.names, sp.mapID)
+				Refresh()
+			end,
+		}
+	end
+	return items
+end
+
 local function farmItems()
+	if state.farmMode == "gather" and not state.farmItem then return gatherItems() end
 	local item = state.farmItem
 	local level = UnitLevel and UnitLevel("player") or 1
 	mid.header:SetText(item and string.format(L["Where to farm %s"], ns:ItemName(item) or (L["Item "] .. item))
@@ -647,14 +678,17 @@ local function buildItems()
 			end
 			local here = cur and ns:NodeCount(name, cur) or 0
 			local shown = ns:NodeShown(name)
+			local can = ns:CanGather(name)
 			items[#items + 1] = {
-				text = (shown and ns.Hex("text") or ns.Hex("dim")) .. name .. "|r" .. (d[2] > 0 and (ns.Hex("faint") .. " (" .. d[2] .. ")|r") or ""),
+				text = (not can and ns.Hex("faint") or shown and ns.Hex("text") or ns.Hex("dim")) .. name .. "|r"
+					.. (d[2] > 0 and ((can and ns.Hex("faint") or ns.Hex("warn")) .. " (" .. d[2] .. ")|r") or ""),
 				right = here > 0 and (ns.Hex("good") .. here .. L[" here|r"]) or tostring(ns:NodeCount(name)),
 				icon = ns:NodeIcon(name),
 				iconAlpha = shown and 1 or 0.45,
 				selected = shown,
 				tooltip = {
-					{ L["Click: show / hide on your maps"], 0.4, 0.8, 1 },
+					can and { L["Click: show / hide on your maps"], 0.4, 0.8, 1 }
+						or { string.format(L["Needs skill %d: above yours, so it stays off the maps while My skill is on"], d[2]), 1, 0.78, 0.35 },
 					{ L["Shift-click: farming route through them"], 0.4, 0.8, 1 },
 					{ L["Right-click: everything you can do with it"], 0.4, 0.8, 1 },
 				},
@@ -690,6 +724,8 @@ local function buildItems()
 				return byLevel(a, b)
 			end)
 			if #items == 0 then return message(L["No droppers match the filters."]) end
+			local worth = ns:ItemWorthText(item)
+			if worth then table.insert(items, 1, { text = worth }) end
 			return items
 		end
 		local q = strtrim(win.search:GetText() or "")
@@ -823,11 +859,16 @@ Refresh = function(resetScroll)
 	mid.mapAll:SetShown(droppers)
 	mid.routeItem:SetShown(droppers)
 	mid.bestItem:SetShown(droppers)
+	mid.farmMode:SetShown(farm and not state.farmItem)
+	mid.farmMode:SetText(state.farmMode == "gather" and L["Mobs"] or L["Herbs & ore"])
 	-- the header gets all the room the buttons beside it leave
 	local room = 8
-	for _, b in ipairs({ mid.back, mid.mapAll, mid.routeItem, mid.bestItem }) do if b:IsShown() then room = room + b:GetWidth() + 4 end end
+	for _, b in ipairs({ mid.back, mid.mapAll, mid.routeItem, mid.bestItem, mid.farmMode }) do if b:IsShown() then room = room + b:GetWidth() + 4 end end
 	mid.header:SetPoint("RIGHT", -room, 0)
-	for _, b in ipairs(mid.kindBtns) do b:SetShown(gathering) end
+	for _, b in ipairs(mid.kindBtns) do
+		b:SetShown(gathering)
+		if b.skill then b:SetSelected(ns.db.settings.nodesMySkill and true or false) end
+	end
 
 	-- filters (at the top, with how many are on) where the list holds mobs
 	local chips = not gathering and not zoneIndex and state.tab ~= "tracked" and not farm
@@ -1456,6 +1497,18 @@ local function build()
 		GameTooltip:Show()
 	end)
 	mid.routeItem:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	mid.farmMode = T.Chip(mid, L["Herbs & ore"], 96, 20)
+	mid.farmMode:SetPoint("TOPRIGHT", -6, -6)
+	mid.farmMode:SetScript("OnClick", function()
+		state.farmMode = state.farmMode == "gather" and "mobs" or "gather"
+		Refresh(true)
+	end)
+	mid.farmMode:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(state.farmMode == "gather" and L["Rank mobs to farm instead"] or L["Rank zones for the herbs and ore you can gather"], 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	mid.farmMode:HookScript("OnLeave", function() GameTooltip:Hide() end)
 	mid.bestItem = T.Chip(mid, L["Best"], 44, 20)
 	mid.bestItem:SetPoint("RIGHT", mid.routeItem, "LEFT", -4, 0)
 	mid.bestItem:SetScript("OnClick", function()
@@ -1474,15 +1527,25 @@ local function build()
 	local KINDS = {
 		{ "herb", L["Herbs"], L["Show all herbs on your maps"] }, { "ore", L["Ore"], L["Show all ore on your maps"] },
 		{ "chest", L["Chests"], L["Show all chests on your maps"] }, { "none", L["None"] },
+		{ "skill", L["My skill"], L["Only herbs and ore your Herbalism or Mining can gather (the rest stay listed, dimmed)"] },
 	}
-	local kw = math.floor((LIST_W - 12 - 9) / 4)
+	local kw = math.floor((LIST_W - 12 - 12) / 5)
 	for i, k in ipairs(KINDS) do
 		local b = T.Chip(mid, k[2], kw, 22)
 		b:SetPoint("TOPLEFT", 6 + (i - 1) * (kw + 3), -6)
-		b:SetScript("OnClick", function() ns:ShowNodeKind(k[1]); Refresh() end)
+		b:SetScript("OnClick", function()
+			if k[1] == "skill" then
+				ns.db.settings.nodesMySkill = not ns.db.settings.nodesMySkill
+				ns:Notify()
+			else
+				ns:ShowNodeKind(k[1])
+			end
+			Refresh()
+		end)
+		b.skill = k[1] == "skill"
 		b:HookScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip:AddLine(k[1] == "none" and L["Hide all herbs, ore and chests"] or k[3], 1, 1, 1)
+			GameTooltip:AddLine(k[1] == "none" and L["Hide all herbs, ore and chests"] or k[3], 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
 		b:HookScript("OnLeave", function() GameTooltip:Hide() end)

@@ -14,7 +14,7 @@ local HELP = {
 	L["/fgs share  - export / import sightings with friends"],
 	L["/fgs rares  - the rare log"],
 	L["/fgs timers  - show / hide the rare timer panel"],
-	L["/fgs gold [start | pause | reset | history | routes]  - gold per hour from what you gather and skin"],
+	L["/fgs gold [start | pause | reset | history | routes | export]  - gold per hour from what you gather and skin"],
 	L["/fgs best [item]  - the best places to farm at your level, or for an item"],
 	L["/fgs scan  - scan the Auction House for market prices (with it open)"],
 	L["/fgs price <item>  - an item's market price"],
@@ -139,6 +139,7 @@ local function handler(msg)
 		elseif r == "reset" then ns:GoldReset(); ns:Print(L["Gold per hour: reset."])
 		elseif r == "history" then ns:GoldPrintHistory()
 		elseif r == "routes" then ns:GoldPrintRoutes()
+		elseif r == "export" or r == "csv" then ns:GoldExport()
 		else ns:ToggleGoldPanel() end
 	elseif cmd == "best" or cmd == "where" then
 		local item
@@ -155,7 +156,9 @@ local function handler(msg)
 		local p, src, age = ns:MarketPrice(id)
 		local name = ns:ItemName(id) or (L["Item "] .. id)
 		if not p then ns:Print(string.format(L["%s: no price yet. Scan the Auction House with /fgs scan."], name))
-		elseif src == "ah" then ns:Print(string.format(L["%s: %s each (Auction House, scanned %s ago)"], name, ns.MoneyText(p), ns.FormatDuration(age or 0)))
+		elseif src == "ah" then
+			local trend = ns:TrendText(id)
+			ns:Print(string.format(L["%s: %s each (Auction House, scanned %s ago)"], name, ns.MoneyText(p), ns.FormatDuration(age or 0)) .. (trend and ("  " .. trend) or ""))
 		else ns:Print(string.format(L["%s: %s each (what a vendor pays)"], name, ns.MoneyText(p))) end
 	elseif cmd == "route" or cmd == "farm" then
 		-- "... all": the whole zone, not just the area with the most spawns

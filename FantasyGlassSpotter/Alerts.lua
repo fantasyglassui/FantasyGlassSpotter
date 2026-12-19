@@ -14,7 +14,7 @@ local function clock() return GetTime and GetTime() or time() end
 
 local MAX_CARDS = 3
 local CARD_W, CARD_H = 300, 50
-local LIFETIME = { rare = 90, group = 90, tracked = 60, soon = 40 }
+local LIFETIME = { rare = 90, group = 90, tracked = 60, soon = 40, bags = 20 }
 local GREY_LEVELS = 10          -- rares this far below your level aren't worth an alert (unless watched)
 local SOON_AHEAD = 60           -- "should be up soon": this many seconds before the respawn is due
 local COMBAT_STALE = 60         -- an alert that waited out a fight longer than this is dropped
@@ -27,7 +27,7 @@ ns.ALERT_SOUNDS = {
 	{ key = "bell", label = L["Bell"], kit = function() return SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_3 or 12889 end },
 	{ key = "none", label = L["Silent"] },
 }
-ns.ALERT_KIND_LABEL = { rare = L["Rare"], group = L["Group rare"], tracked = L["Tracked mob"], soon = L["Respawn due"] }
+ns.ALERT_KIND_LABEL = { rare = L["Rare"], group = L["Group rare"], tracked = L["Tracked mob"], soon = L["Respawn due"], bags = L["Gold per hour"] }
 
 local function soundFor(kind)
 	local key = ns.db.settings.alertSounds and ns.db.settings.alertSounds[kind]
@@ -177,7 +177,7 @@ local function makeCard()
 	c:SetScript("OnDragStop", function() holder:StopMovingOrSizing(); savePos() end)
 	c:SetScript("OnClick", function(_, button)
 		local a = c.alert
-		if not a then return end
+		if not a or not a.npcID or a.npcID == 0 then return end
 		if button == "RightButton" then ns:MobMenu(a.npcID, a.mapID, a.mapID and { seenAt = { a.mapID, a.x, a.y } } or nil)
 		else ns:ShowMob(a.npcID) end
 	end)
@@ -231,6 +231,7 @@ local function showCard(a)
 	local PA = ns.PinArt
 	local mark = ns.db.tracked[a.npcID]
 	c.icon:SetTexture(mark and (ns.ICON_PATH .. mark) or (a.kind == "soon" and "Interface\\Icons\\INV_Misc_PocketWatch_01")
+		or (a.kind == "bags" and "Interface\\Icons\\INV_Misc_Bag_08")
 		or (PA and "Interface\\AddOns\\FantasyGlassSpotter\\Media\\Pins\\gem") or (ns.ICON_PATH .. 8))
 	c.kind:SetText(a.label or ns.ALERT_KIND_LABEL[a.kind] or "")
 	c.name:SetText(a.name or "")

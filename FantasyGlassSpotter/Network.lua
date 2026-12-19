@@ -132,6 +132,19 @@ function Net.SharePatrol(npcID, mapID, flat)
 	Net.Send(string.format("P|%d|%d|%s", npcID, mapID, table.concat(pts, ",")))
 end
 
+-- a herb, vein or chest you gathered (G|name|mapID|x|y): it fades on other players' maps too
+function Net.SharePick(name, mapID, x, y)
+	if not Net.channelID then return end
+	Net.Send(string.format("G|%s|%d|%d|%d", ns.Share.SafeName(name), mapID, coord(x), coord(y)))
+end
+
+local function receivePick(enc, mapID, x, y)
+	local name = enc:gsub("_", " ")
+	if not ns.nodes or not ns.nodes[name] or ns.PlayerMapPos() ~= mapID then return end
+	local p = ns:NodeNear(name, mapID, x, y, 15)
+	if p and not ns:IsPicked(name, mapID, p.x, p.y) then ns:PickSpot(name, mapID, p, true) end
+end
+
 -- your measured respawn times (R|npcID|seconds|measurements), at most once an hour per mob
 function Net.ShareRespawn(npcID)
 	if not Net.channelID then return end
@@ -227,6 +240,13 @@ function Net.OnMessage(text, sender)
 	if not allow(sender) then Net.stats.ignored = Net.stats.ignored + 1; return end
 	Net.stats.received = Net.stats.received + 1
 	local kind, a, b, c, d, e, f, g, h = strsplit("|", text)
+	if kind == "G" then
+		local mapID, x, y = tonumber(b), tonumber(c), tonumber(d)
+		if type(a) == "string" and #a <= 60 and mapID and x and y and x >= 0 and x <= 1000 and y >= 0 and y <= 1000 then
+			if ns:EnsureData() then receivePick(a, mapID, x / 1000, y / 1000) end
+		end
+		return
+	end
 	local npcID = tonumber(a)
 	if not npcID or npcID <= 0 or npcID > 10000000 then return end
 	local who = Ambiguate and Ambiguate(sender, "short") or sender

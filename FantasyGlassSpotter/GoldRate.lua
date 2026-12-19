@@ -8,10 +8,10 @@
 local ADDON, ns = ...
 local L = ns.L
 
-local KINDS = { "herb", "ore", "skin", "fish", "chest", "mob", "money" }
+local KINDS = { "herb", "ore", "skin", "fish", "chest", "mob", "trash", "money" }
 local KIND_LABEL = {
 	herb = L["Herbs"], ore = L["Ore"], skin = L["Skinning"], fish = L["Fishing"],
-	chest = L["Chests"], mob = L["Mob drops"], money = L["Coin looted"],
+	chest = L["Chests"], mob = L["Mob drops"], trash = L["Vendor trash"], money = L["Coin looted"],
 }
 ns.GOLD_KINDS, ns.GOLD_KIND_LABEL = KINDS, KIND_LABEL
 
@@ -99,7 +99,10 @@ local function valueOf(items, money)
 	local v = 0
 	for k, q in pairs(items) do
 		local kind, id = k:match("^(%a+):(%d+)$")
-		if id and counts(kind) then v = v + (ns:MarketPrice(tonumber(id)) or 0) * q end
+		if id and counts(kind) then
+			local each = kind == "trash" and ns:VendorPrice(tonumber(id)) or ns:MarketPrice(tonumber(id))
+			v = v + (each or 0) * q
+		end
 	end
 	if counts("money") then v = v + (money or 0) end
 	return v
@@ -134,7 +137,8 @@ function ns:GoldSession()
 		local kind, id = k:match("^(%a+):(%d+)$")
 		id = tonumber(id)
 		if id and counts(kind) then
-			local each, src = self:MarketPrice(id)
+			local each, src
+			if kind == "trash" then each, src = self:VendorPrice(id), "vendor" else each, src = self:MarketPrice(id) end
 			local total = (each or 0) * q
 			value = value + total
 			if not each then unpriced = unpriced + 1 end
@@ -161,8 +165,10 @@ end
 
 function ns:GoldPause()
 	local s = session()
+	local was = s.running
 	pause(s)
 	s.manual = true            -- stays paused until you start it again
+	if was then self:GoldSummary(L["paused"]) end
 	self:UpdateGoldPanel()
 end
 
@@ -195,6 +201,29 @@ function ns:RouteGoldRates()
 	return out
 end
 
+-- your farming sessions and route records as CSV, to paste into a spreadsheet
+function ns:GoldCSV()
+	local lines = { "date,place,minutes,copper,copper_per_hour" }
+	local function q(s) s = tostring(s or ""); if s:find('[,"]') then s = '"' .. s:gsub('"', '""') .. '"' end return s end
+	for i = #self.db.goldHistory, 1, -1 do
+		local e = self.db.goldHistory[i]
+		lines[#lines + 1] = table.concat({ date("%Y-%m-%d %H:%M", e.t), q(e.r or (e.z and self.GetMapName(e.z)) or ""),
+			math.floor(e.s / 60 + 0.5), e.v, math.floor(e.v * 3600 / math.max(e.s, 1)) }, ",")
+	end
+	lines[#lines + 1] = ""
+	lines[#lines + 1] = "route,runs,minutes,copper,copper_per_hour"
+	for _, r in ipairs(self:RouteGoldRates()) do
+		local st = self.db.routeStats[r.label]
+		lines[#lines + 1] = table.concat({ q(r.label), r.runs, math.floor(r.seconds / 60 + 0.5), math.floor(r.rate * r.seconds / 3600), math.floor(r.rate) }, ",")
+	end
+	return table.concat(lines, "\n")
+end
+
+function ns:GoldExport()
+	self:ShowCopyText(L["Farming sessions as CSV"], self:GoldCSV(),
+		L["Press Ctrl+C (Cmd+C on a Mac), then paste into a spreadsheet. Amounts are in copper."])
+end
+
 function ns:GoldPrintRoutes()
 	local list = self:RouteGoldRates()
 	if #list == 0 then self:Print(L["No farming routes timed yet: start a route, then farm with gold per hour counting."]) return end
@@ -207,6 +236,7 @@ end
 
 -- ends the session; one worth keeping goes into the history, and its routes into their records
 function ns:GoldReset()
+	if self.db.goldSession.running then self:GoldSummary(L["ended"]) end
 	local g = self:GoldSession()
 	if g.value > 0 and g.seconds >= MIN_RATE_TIME then
 		local routes = {}
@@ -237,12 +267,32 @@ function ns:GoldPrintHistory()
 	end
 end
 
+-- a few lines in chat when you stop farming: how long, how much, how fast, the best item
+local SUMMARY_MIN = 5 * 60
+function ns:GoldSummary(why)
+	local g = self:GoldSession()
+	if g.value <= 0 or g.seconds < SUMMARY_MIN then return nil end
+	local s = self.db.goldSession
+	local route
+	for label in pairs(s.byRoute or {}) do route = route and (route .. ", " .. label) or label end
+	local where = route or (g.zone and self.GetMapName(g.zone)) or "?"
+	local line = string.format(L["Farming session (%s): %s on %s: %s, %s an hour."], why, self.FormatDuration(g.seconds), where,
+		self.MoneyText(g.value), self.MoneyText(g.rate or 0))
+	self:Print(line)
+	local best = g.items[1]
+	if best and best.total > 0 then
+		self:Print(string.format(L["Best item: %s x%d (%s)."], self:ItemName(best.id) or (L["Item "] .. best.id), best.q, self.MoneyText(best.total)))
+	end
+	return line
+end
+
 -- pause after a while without counted loot; that idle time doesn't count
 local function checkIdle()
 	local s = ns.db.goldSession
 	local idle = (ns.db.settings.goldIdle or 10) * 60
 	if s.running and idle > 0 and s.lastLoot and ns.Now() - s.lastLoot > idle then
 		pause(s, math.max(s.started, s.lastLoot))
+		ns:GoldSummary(L["paused, no loot for a while"])
 	end
 end
 
@@ -266,12 +316,56 @@ local function lootReady()
 			local link = GetLootSlotLink and GetLootSlotLink(slot)
 			local id = link and tonumber(link:match("item:(%d+)"))
 			if id then
-				local _, _, qty = GetLootSlotInfo(slot)
-				pending[slot] = { id = id, q = tonumber(qty) or 1, kind = classify(guid, id, fishing) }
+				local _, _, qty, _, quality = GetLootSlotInfo(slot)
+				local kind = classify(guid, id, fishing)
+				-- grey items from mobs only ever sell to a vendor
+				if kind == "mob" and quality == 0 then kind = "trash" end
+				pending[slot] = { id = id, q = tonumber(qty) or 1, kind = kind }
 			end
 		end
 	end
 end
+
+-- free bag slots (nil when the game won't say)
+function ns:FreeBagSlots()
+	local f = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
+	if not f then return nil end
+	local free = 0
+	for bag = 0, 4 do
+		local ok, n, family = pcall(f, bag)
+		if ok and type(n) == "number" and (family == nil or family == 0) then free = free + n end
+	end
+	return free
+end
+
+-- full bags end a farming run: pause the session (so the time doesn't count) and say so
+local bagWarned
+local function checkBags()
+	local s = ns.db.goldSession
+	if not s.running then bagWarned = nil; return end
+	local free = ns:FreeBagSlots()
+	if not free then return end
+	if free == 0 then
+		pause(s)
+		bagWarned = nil
+		ns:Alert("bags:" .. time(), 0, L["Bags full: gold per hour paused."], { kind = "bags", name = L["Bags full"] })
+		ns:GoldSummary(L["bags full"])
+		ns:UpdateGoldPanel()
+	elseif free <= 2 and not bagWarned then
+		bagWarned = true
+		ns:Alert("bagsLow:" .. time(), 0, string.format(L["%d bag slots left."], free), { kind = "bags", name = string.format(L["%d bag slots left"], free) })
+	elseif free > 2 then
+		bagWarned = nil
+	end
+end
+
+local bagEv = CreateFrame("Frame")
+bagEv:RegisterEvent("BAG_UPDATE_DELAYED")
+bagEv:SetScript("OnEvent", function()
+	if not ns.db then return end
+	local ok, err = pcall(checkBags)
+	if not ok then ns:LogError("bags", err) end
+end)
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("LOOT_READY")
@@ -347,6 +441,7 @@ local function openMenu()
 	entries[#entries + 1] = { L["Reset (keeps it in the history)"], function() ns:GoldReset() end }
 	entries[#entries + 1] = { L["Past sessions in chat"], function() ns:GoldPrintHistory() end }
 	entries[#entries + 1] = { L["Your farming routes in chat"], function() ns:GoldPrintRoutes() end }
+	entries[#entries + 1] = { L["Export sessions (CSV)"], function() ns:GoldExport() end }
 	for _, kind in ipairs(KINDS) do
 		local on = st.goldCount[kind]
 		entries[#entries + 1] = { (on and "|cff7aff7a[x]|r " or "[ ] ") .. string.format(L["Count %s"], KIND_LABEL[kind]), function()
@@ -393,6 +488,8 @@ local function makeRow(i)
 		GameTooltip:AddDoubleLine(KIND_LABEL[e.kind] or e.kind, "x" .. e.q, 0.8, 0.8, 0.8, 1, 1, 1)
 		if e.each then
 			GameTooltip:AddDoubleLine(e.src == "ah" and L["Auction House, each"] or L["Vendor, each"], ns.MoneyText(e.each), 0.8, 0.8, 0.8, 1, 1, 1)
+			local trend = e.src == "ah" and ns:TrendText(e.id)
+			if trend then GameTooltip:AddDoubleLine(L["Price"], trend, 0.8, 0.8, 0.8, 1, 1, 1) end
 		else
 			GameTooltip:AddLine(L["No price yet: scan the Auction House"], 1, 0.6, 0.4)
 		end

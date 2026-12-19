@@ -152,7 +152,35 @@ end
 -- likely back, and farming routes skip it
 ---------------------------------------------------------------------------
 local PICK_YARDS = 30            -- you stand this close to a node to gather it
-local PICK_BACK = 15 * 60        -- herbs and veins take about this long to come back
+local PICK_BACK = 15 * 60        -- herbs and veins take about this long to come back, until learned
+local LEARN_MIN, LEARN_MAX = 5 * 60, 45 * 60   -- learned times are kept within these
+local REMEMBER = 2 * 3600        -- a spot's last pick is remembered this long, to time the next one
+local SAMPLES = 20
+
+-- how long a node type takes to come back: learned from the shortest gaps between picks of the
+-- same spot (yours and other Spotter players'), else 15 minutes
+function ns:NodeRespawn(name)
+	local list = self.db.nodeRespawn[name]
+	if not list or #list < 3 then return PICK_BACK, false end
+	local s = {}
+	for i, v in ipairs(list) do s[i] = v end
+	table.sort(s)
+	local v = s[math.max(1, math.floor(#s * 0.25 + 0.5))]
+	return math.max(LEARN_MIN, math.min(LEARN_MAX, v)), true
+end
+
+local function learn(name, key)
+	local db = ns.db
+	local last = db.pickedLast[key]
+	local now = time()
+	if last and now - last >= 3 * 60 and now - last <= REMEMBER then
+		local list = db.nodeRespawn[name] or {}
+		db.nodeRespawn[name] = list
+		list[#list + 1] = now - last
+		while #list > SAMPLES do table.remove(list, 1) end
+	end
+	db.pickedLast[key] = now
+end
 
 -- gathering casts: spell -> kind (other ranks and Forever's own spells match by name)
 local CAST_KIND = {
@@ -182,18 +210,53 @@ end
 
 function ns:IsPicked(name, mapID, x, y)
 	local t = self.db.picked[pickKey(name, mapID, x, y)]
-	return t and time() - t < PICK_BACK or false
+	return t and time() - t < (self:NodeRespawn(name)) or false
+end
+
+-- mark one node spot picked (yours, or one another Spotter player gathered)
+function ns:PickSpot(name, mapID, p, fromOthers)
+	local key = pickKey(name, mapID, p.x, p.y)
+	if not fromOthers then learn(name, key) end
+	self.db.picked[key] = time()
+	if self.MarkMapDirty then self:MarkMapDirty() end
+	if self.MarkMinimapDirty then self:MarkMinimapDirty() end
+	local back = self:NodeRespawn(name)
+	C_Timer.After(back + 1, function()
+		if ns.MarkMapDirty then ns:MarkMapDirty() end
+		if ns.MarkMinimapDirty then ns:MarkMinimapDirty() end
+	end)
+end
+
+-- the node of this name nearest a point on a map, within yards
+function ns:NodeNear(name, mapID, x, y, yards)
+	if not (self.nodes and self.nodes[name]) then return nil end
+	local w, h = self.MapYards(mapID)
+	w, h = w or 1000, h or 667
+	local best, bestD
+	for _, p in ipairs(self:NodePoints(name, mapID)) do
+		local dx, dy = (p.x - x) * w, (p.y - y) * h
+		local d = dx * dx + dy * dy
+		if d <= yards * yards and (not bestD or d < bestD) then best, bestD = p, d end
+	end
+	return best
 end
 
 -- is any node of this route stop picked? (stops stand for nodes within 25 yards)
-function ns:StopPicked(name, mapID, stop)
+function ns:StopPicked(names, mapID, stop)
 	local w, h = self.MapYards(mapID)
 	w, h = w or 1000, h or 667
-	for _, p in ipairs(self:NodePoints(name, mapID)) do
-		local dx, dy = (p.x - stop.x) * w, (p.y - stop.y) * h
-		if dx * dx + dy * dy <= 30 * 30 and not self:IsPicked(name, mapID, p.x, p.y) then return false end
+	if type(names) == "string" then names = { names } end
+	local any = false
+	for _, name in ipairs(names) do
+		for _, p in ipairs(self:NodePoints(name, mapID)) do
+			local dx, dy = (p.x - stop.x) * w, (p.y - stop.y) * h
+			if dx * dx + dy * dy <= 30 * 30 then
+				any = true
+				if not self:IsPicked(name, mapID, p.x, p.y) then return false end
+			end
+		end
 	end
-	return true
+	return any
 end
 
 -- the node of this kind you're standing at: hide it for a while
@@ -211,14 +274,8 @@ function ns:MarkPicked(kind)
 		end
 	end
 	if not best then return nil end
-	self.db.picked[pickKey(best.node, mapID, best.x, best.y)] = time()
-	if self.MarkMapDirty then self:MarkMapDirty() end
-	if self.MarkMinimapDirty then self:MarkMinimapDirty() end
-	-- back on the maps once it's likely grown again
-	C_Timer.After(PICK_BACK + 1, function()
-		if ns.MarkMapDirty then ns:MarkMapDirty() end
-		if ns.MarkMinimapDirty then ns:MarkMinimapDirty() end
-	end)
+	self:PickSpot(best.node, mapID, best)
+	if self.Network and self.Network.SharePick then self.Network.SharePick(best.node, mapID, best.x, best.y) end
 	return best.node, best
 end
 
@@ -226,8 +283,52 @@ end
 function ns:PrunePicked()
 	local now = time()
 	for k, t in pairs(self.db.picked) do
-		if now - t >= PICK_BACK then self.db.picked[k] = nil end
+		if now - t >= LEARN_MAX then self.db.picked[k] = nil end
 	end
+	for k, t in pairs(self.db.pickedLast) do
+		if now - t >= REMEMBER then self.db.pickedLast[k] = nil end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Your gathering skill: herbs and ore above it can be left off the maps
+---------------------------------------------------------------------------
+local SKILL_LINE = { herb = 182, ore = 186 }
+-- your Herbalism or Mining skill (nil: you don't have it, or the game won't say)
+function ns:GatherSkill(kind)
+	local line = SKILL_LINE[kind]
+	if not line or not (GetProfessions and GetProfessionInfo) then return nil end
+	local ok, a, b = pcall(GetProfessions)
+	if not ok then return nil end
+	for _, i in ipairs({ a, b }) do
+		local r = { pcall(GetProfessionInfo, i) }
+		if r[1] and r[8] == line then return r[4] end
+	end
+	return nil
+end
+
+-- can you gather this node type? (true when the game doesn't say)
+function ns:CanGather(name)
+	local d = self.nodes and self.nodes[name]
+	if not d then return false end
+	local skill = self:GatherSkill(d[1])
+	return not skill or (d[2] or 0) <= skill
+end
+
+-- the node types to draw right now
+function ns:NodesShownNow()
+	local out = {}
+	for name in pairs(self.db.settings.nodes) do
+		if self:NodeShownNow(name) then out[#out + 1] = name end
+	end
+	return out
+end
+
+-- is this node type shown on the maps right now? (picked by you, and within your skill)
+function ns:NodeShownNow(name)
+	if not self.db.settings.nodes[name] then return false end
+	if self.db.settings.nodesMySkill and not self:CanGather(name) then return false end
+	return true
 end
 
 local pickEv = CreateFrame("Frame")

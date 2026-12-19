@@ -364,6 +364,21 @@ function ns:RouteForNode(name, mapID)
 	self:SetNodeShown(name, true)
 end
 
+-- one loop through several herbs or ores (e.g. everything you can pick in a zone)
+function ns:RouteForNodes(names, mapID)
+	if #names == 1 then return self:RouteForNode(names[1], mapID) end
+	local byMap = {}
+	for _, name in ipairs(names) do
+		for m in pairs(self:NodeMaps(name)) do
+			byMap[m] = byMap[m] or {}
+			for _, p in ipairs(self:NodePoints(name, m)) do table.insert(byMap[m], p) end
+		end
+	end
+	local label = #names <= 2 and table.concat(names, " + ") or string.format(L["%s + %d more"], names[1], #names - 1)
+	self:StartRoute(byMap, label, { mapID = mapID, kind = "node", node = names })
+	for _, name in ipairs(names) do self:SetNodeShown(name, true) end
+end
+
 ---------------------------------------------------------------------------
 -- Guidance
 ---------------------------------------------------------------------------

@@ -219,7 +219,8 @@ function ns:RefreshMinimap()
 
 	-- gathering nodes near you (from the map's grid, not the whole zone)
 	if hasNodes then
-		local shown = self.db.settings.nodes
+		local shown = {}
+		for _, name in ipairs(self:NodesShownNow()) do shown[name] = true end
 		for _, p in ipairs(self:NodesNear(mapID, px, py, radiusYards)) do
 			local name = p.node
 			if shown[name] and nodeUsed < 150 then

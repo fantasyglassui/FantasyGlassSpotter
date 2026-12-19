@@ -47,7 +47,9 @@ local defaults = {
 	goldSession = {},    -- the gold-per-hour session in progress (GoldRate.lua)
 	goldHistory = {},    -- finished sessions, newest first: { t, s, v, z }
 	routeStats = {},     -- gold per hour by farming route: [label] = { runs, v, s, t } (GoldRate.lua)
-	picked = {},         -- nodes you gathered, hidden until they're likely back: ["name|map|x:y"] = time (Gathering.lua)
+	picked = {},
+	pickedLast = {},     -- a spot's last pick, to time the next one: ["name|map|x:y"] = time
+	nodeRespawn = {},    -- learned gaps between picks of one spot: [name] = { seconds, ... }         -- nodes you gathered, hidden until they're likely back: ["name|map|x:y"] = time (Gathering.lua)
 	settings = {
 		record = true,    -- record mobs you see (turn off for a read-only viewer)
 		bundled = true,   -- use the bundled spawn database (Data.lua)
@@ -64,7 +66,7 @@ local defaults = {
 		otherAddons = true,    -- spots from other installed add-ons (Sources.lua)
 		fguiToasts = false,    -- with Fantasy Glass UI: alerts as its notices instead of Spotter's cards
 		flashTaskbar = true,   -- flash the game's taskbar icon with an alert
-		alertSounds = { rare = "warning", group = "ping", tracked = "ready", soon = "bell" },
+		alertSounds = { rare = "warning", group = "ping", tracked = "ready", soon = "bell", bags = "bell" },
 		routes = true,         -- draw patrol routes
 		edgeArrow = true,      -- minimap rim arrow to the nearest tracked spawn
 		shareParty = true,     -- share sightings/alerts with party & raid members running Fantasy Glass Spotter
@@ -82,11 +84,12 @@ local defaults = {
 		timerPanel = true,     -- the on-screen rare timer panel
 		panelLocked = false,   -- the on-screen panel (rare timers, gold per hour) can't be dragged
 		routeAutoAdvance = true, -- farming route: move to the next stop when you reach one
+		nodesMySkill = true,   -- leave herbs and ore above your skill off the maps
 		glassPins = true,      -- glass map markers (Pins.lua); off: the plain icons
 		goldPanel = true,      -- the gold-per-hour panel (shows once a session has loot)
 		goldAutoStart = true,  -- a session starts with the first counted loot
 		goldIdle = 10,         -- minutes without counted loot before a session pauses (0: never)
-		goldCount = { herb = true, ore = true, skin = true, fish = true, chest = false, mob = false, money = false },
+		goldCount = { herb = true, ore = true, skin = true, fish = true, chest = false, mob = false, trash = true, money = false },
 		priceSource = "ah",    -- "ah": Auction House prices (vendor when there's none), "vendor"
 		autoScan = false,      -- scan the Auction House when it opens (at most once an hour)
 		windowScale = 1,

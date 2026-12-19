@@ -28,6 +28,7 @@ MapPins.lua
 MinimapPins.lua
 Route.lua
 Timers.lua
+CopyBox.lua
 Alerts.lua
 Panel.lua
 TimerPanel.lua
