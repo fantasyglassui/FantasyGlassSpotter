@@ -38,7 +38,7 @@
 - **French interface.** Fantasy Glass Spotter now speaks French on French clients.
 
 **Website**
-- The **Spotter website** shows every mob's spawns, drops and skinning, items' best droppers, herbs, ore and zones, built from the add-on's data: https://fantasyglassui.github.io/FantasyGlassSpotter/
+- The **Spotter website** shows every mob's spawns, drops and skinning, items' best droppers, herbs, ore and zones, built from the add-on's data: https://spotter.fantasyglassui.com/
 
 ## 2.0.1
 

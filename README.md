@@ -8,7 +8,7 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 (interface 16001), in a fantasy glass look.
 
 **[Download on CurseForge](https://www.curseforge.com/wow/addons/fantasy-glass-spotter)** ·
-**[Spotter website](https://fantasyglassui.github.io/FantasyGlassSpotter/)** ·
+**[Spotter website](https://spotter.fantasyglassui.com/)** ·
 **[Report a bug or suggest an idea](../../issues/new/choose)** · **[What's changed](RELEASE.md)**
 
 <p align="center">
@@ -92,7 +92,7 @@ Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
 | `tools/` | Builds the data from QuestieDB, imports the WoW Forever data pack, merges players' contributions, draws the logo (`logo.py`) |
 | `contributions/` | Players' spawn data codes, merged into `FantasyGlassSpotter_Data/Community.lua` |
 | `media/` | The logo and screenshots |
-| `site/` | The [Spotter website](https://fantasyglassui.github.io/FantasyGlassSpotter/), built from the data by `tools/build_site.js` and published by the Website workflow |
+| `site/` | The [Spotter website](https://spotter.fantasyglassui.com/), built from the data by `tools/build_site.js` and published by the Website workflow |
 
 ## Releasing
 
