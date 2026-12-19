@@ -49,12 +49,16 @@ local function onEnter(self)
 	if ns.RoutesFor and ns:RoutesFor(self.npcID) then GameTooltip:AddLine(L["Patrols: see the line on the map"], 0.6, 0.8, 1) end
 	if p.t then GameTooltip:AddLine(L["Last seen: "] .. date("%Y-%m-%d %H:%M", p.t), 0.6, 0.6, 0.6) end
 	GameTooltip:AddLine(" ")
-	GameTooltip:AddLine(L["Right-click: track, waypoint, farm route..."], 0.4, 0.8, 1)
+	GameTooltip:AddLine(L["Click: waypoint here.  Right-click: track, farm route..."], 0.4, 0.8, 1)
 	GameTooltip:Show()
 end
 
 local function onClick(self, button)
-	if button == "RightButton" then ns:MobMenu(self.npcID, self.srcMap) end
+	if button == "RightButton" then ns:MobMenu(self.npcID, self.srcMap)
+	else
+		local info = ns:MobInfo(self.npcID)
+		ns:WaypointAt(self.srcMap, self.zx, self.zy, info and info.name or ("NPC " .. self.npcID))
+	end
 end
 
 -- gathering node pins
@@ -69,14 +73,17 @@ local function getNodePin(i)
 	pin.border = pin:CreateTexture(nil, "ARTWORK")
 	pin.border:SetPoint("TOPLEFT", -1, 1); pin.border:SetPoint("BOTTOMRIGHT", 1, -1)
 	pin.border:SetColorTexture(0, 0, 0, 0.8)
-	pin:RegisterForClicks("RightButtonUp")
-	pin:SetScript("OnClick", function(self) ns:NodeMenu(self.node, self.srcMap) end)
+	pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	pin:SetScript("OnClick", function(self, button)
+		if button == "RightButton" then ns:NodeMenu(self.node, self.srcMap)
+		else ns:WaypointAt(self.srcMap, self.zx, self.zy, self.node) end
+	end)
 	pin:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine("|T" .. ns:NodeIcon(self.node) .. ":0|t " .. self.node)
 		GameTooltip:AddLine(ns:NodeSkillText(self.node), 0.8, 0.8, 0.8)
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", ns.GetMapName(self.srcMap), self.zx * 100, self.zy * 100), 0.8, 0.8, 0.8)
-		GameTooltip:AddLine(L["Right-click: hide this type, waypoint, farm route"], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Click: waypoint here.  Right-click: hide this type, farm route"], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -98,6 +105,74 @@ local function getStopPin()
 	stopPin.tex:SetPoint("CENTER")
 	stopPin.tex:SetTexture(ns.ICON_PATH .. 1)
 	return stopPin
+end
+
+-- the route editor: every stop as a numbered glass dot you can drag
+local editPins, editUsed = {}, 0
+local function cursorOnCanvas()
+	local x, y = GetCursorPosition()
+	local es = canvas:GetEffectiveScale()
+	local l, t, cw, ch = canvas:GetLeft(), canvas:GetTop(), canvas:GetWidth(), canvas:GetHeight()
+	if not (l and t and cw and cw > 0 and ch > 0) then return nil end
+	return (x / es - l) / cw, (t - y / es) / ch
+end
+ns.MapCursor = cursorOnCanvas
+local function getEditPin(i)
+	local pin = editPins[i]
+	if pin then return pin end
+	pin = CreateFrame("Button", nil, canvas)
+	pin.tex = pin:CreateTexture(nil, "ARTWORK")
+	pin.tex:SetAllPoints()
+	pin.tex:SetTexture("Interface\\Common\\Indicator-Gray")
+	pin.num = pin:CreateFontString(nil, "OVERLAY")
+	pin.num:SetFont(ns.Theme.FONT_NUM or ns.Theme.FONT, 10, "OUTLINE")
+	pin.num:SetPoint("CENTER")
+	pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	pin:RegisterForDrag("LeftButton")
+	pin:SetScript("OnDragStart", function(self)
+		self.dragging = true
+		self:SetScript("OnUpdate", function(p)
+			local x, y = cursorOnCanvas()
+			if x then
+				p:ClearAllPoints()
+				p:SetPoint("CENTER", canvas, "TOPLEFT", x * canvas:GetWidth(), -y * canvas:GetHeight())
+			end
+		end)
+	end)
+	pin:SetScript("OnDragStop", function(self)
+		self:SetScript("OnUpdate", nil)
+		self.dragging = nil
+		local x, y = cursorOnCanvas()
+		if x then ns:RouteMoveStop(self.stop, x, y) end
+	end)
+	pin:SetScript("OnClick", function(self, button)
+		if IsShiftKeyDown() or button == "RightButton" then ns:RouteRemoveStop(self.stop)
+		else ns:RouteSetCurrent(self.stop) end
+	end)
+	pin:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(string.format(L["Stop %d"], self.stop))
+		GameTooltip:AddLine(L["Drag to move. Click: go here next. Shift-click or right-click: remove."], 0.4, 0.8, 1, true)
+		GameTooltip:Show()
+	end)
+	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	editPins[i] = pin
+	return pin
+end
+
+-- alt-click the map while editing: a new stop there
+local function hookEditClicks()
+	local sc = WorldMapFrame and rawget(WorldMapFrame, "ScrollContainer")
+	local target = sc or canvas
+	if not target or not target.HookScript or ns.editClickHooked then return end
+	ns.editClickHooked = true
+	target:HookScript("OnMouseUp", function(_, button)
+		if button ~= "LeftButton" or not ns.routeEditing or not (IsAltKeyDown and IsAltKeyDown()) then return end
+		local R = ns.route
+		if not R or WorldMapFrame:GetMapID() ~= R.mapID then return end
+		local x, y = cursorOnCanvas()
+		if x and x >= 0 and x <= 1 and y >= 0 and y <= 1 then ns:RouteAddStop(x, y) end
+	end)
 end
 
 -- live rare pins: the rare marker's icon in a pulsing arcane ring, with a name label
@@ -141,14 +216,16 @@ local function getLivePin(i)
 			GameTooltip:AddLine(clean, 0.8, 0.8, 0.8)
 		end
 		GameTooltip:AddLine(L["Live position from its rare marker"], 0.6, 0.8, 1)
-		GameTooltip:AddLine(L["Right-click: track, waypoint, farm route..."], 0.4, 0.8, 1)
+		GameTooltip:AddLine(L["Click: waypoint here.  Right-click: track, farm route..."], 0.4, 0.8, 1)
 		GameTooltip:Show()
 	end)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	pin:RegisterForClicks("RightButtonUp")
-	pin:SetScript("OnClick", function(self)
+	pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	pin:SetScript("OnClick", function(self, button)
 		local e = self.entry
-		if e then ns:MobMenu(e.id, e.m, { seenAt = { e.m, e.x, e.y } }) end
+		if not e then return end
+		if button == "RightButton" then ns:MobMenu(e.id, e.m, { seenAt = { e.m, e.x, e.y } })
+		else ns:WaypointAt(e.m, e.x, e.y, e.name) end
 	end)
 	livePins[i] = pin
 	return pin
@@ -160,7 +237,7 @@ local function getPin(i)
 		pin = CreateFrame("Button", nil, canvas)
 		pin.tex = pin:CreateTexture(nil, "OVERLAY")
 		pin.tex:SetAllPoints()
-		pin:RegisterForClicks("RightButtonUp")
+		pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		pin:SetScript("OnEnter", onEnter)
 		pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		pin:SetScript("OnClick", onClick)
@@ -212,6 +289,8 @@ function ns:RefreshWorldMap()
 	for i = 1, nodeUsed do nodePins[i]:Hide() end
 	nodeUsed = 0
 	if stopPin then stopPin:Hide() end
+	for i = 1, editUsed do if not editPins[i].dragging then editPins[i]:Hide() end end
+	editUsed = 0
 	if routeLines then routeLines:Begin() end
 	local s = self.db.settings
 	if not s.worldmap or not WorldMapFrame:IsShown() then return end
@@ -376,6 +455,25 @@ function ns:RefreshWorldMap()
 				if x1 and x2 and n > 1 then
 					routeLines:Add(1, canvas, x1 * w, -y1 * h, x2 * w, -y2 * h, 0, 0, 0, 0.6, th + 2)
 					routeLines:Add(2, canvas, x1 * w, -y1 * h, x2 * w, -y2 * h, 0.35, 0.85, 1, 0.9, th)
+				end
+			end
+			-- editing (only on the route's own zone map, where the map's position is the zone's)
+			if self.routeEditing and mapID == R.mapID and not stitched then
+				hookEditClicks()
+				for i, st in ipairs(R.stops) do
+					local pin = getEditPin(i)
+					editUsed = i
+					pin.stop = i
+					if not pin.dragging then
+						local es = size * 1.1
+						pin:SetSize(es, es)
+						pin.num:SetText(i)
+						pin.tex:SetVertexColor(i == R.idx and 0.95 or 0.35, i == R.idx and 0.78 or 0.85, i == R.idx and 0.42 or 1, 1)
+						pin:ClearAllPoints()
+						pin:SetPoint("CENTER", canvas, "TOPLEFT", st.x * w, -st.y * h)
+						pin:SetFrameLevel(level + 6)
+						pin:Show()
+					end
 				end
 			end
 			local cur = R.stops[R.idx]

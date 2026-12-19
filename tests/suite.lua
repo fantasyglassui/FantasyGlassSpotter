@@ -1547,6 +1547,77 @@ do
   C_AuctionHouse, C_Container, C_Item = nil, nil, nil
 end
 
+-- 37. routes: save, share codes, the editor, waypoints from map markers
+do
+  ns:StopRoute()
+  ns.db.savedRoutes = {}
+  ns:LoadRoute({ mapID = 12, label = "Kobolds", kind = "mob", stops = { { x = 0.40, y = 0.50 }, { x = 0.45, y = 0.55 }, { x = 0.50, y = 0.50 } } }, true)
+  check(ns.route and #ns.route.stops == 3 and ns.route.length > 0, "a loop runs exactly as given")
+  ns:SaveRoute("Kobold loop")
+  check(ns.db.savedRoutes["Kobold loop"] and #ns.db.savedRoutes["Kobold loop"].stops == 3, "a route can be saved by name")
+  ns:StopRoute()
+  check(ns:LoadSavedRoute("kobold LOOP") and ns.route.saved == "Kobold loop" and #ns.route.stops == 3, "and loaded again (any case)")
+  -- codes
+  ns.route.node = nil
+  local code = ns:RouteCode()
+  check(code and code:find("^FGSR1;12;mob;Kobolds;"), "a route turns into a code: " .. tostring(code))
+  local def = ns:ParseRouteCode(code)
+  check(def and def.mapID == 12 and #def.stops == 3 and math.abs(def.stops[2].x - 0.45) < 0.001 and def.label == "Kobolds", "and back, coordinates intact")
+  local bad, why = ns:ParseRouteCode(code:sub(1, -6) .. "zz;" .. code:sub(-2))
+  check(not bad and why, "a changed or cut code is refused: " .. tostring(why))
+  check(not ns:ParseRouteCode("hello"), "random text isn't a route")
+  local evil = "FGSR1;12;mob;|cffff0000Hi|r;Peacebloom~Not a node;" .. string.rep("0a0a", 2)
+  local s2 = 0
+  for i = 1, #evil do s2 = (s2 * 31 + evil:byte(i)) % 1296 end
+  local B = "0123456789abcdefghijklmnopqrstuvwxyz"
+  evil = evil .. ";" .. B:sub(math.floor(s2 / 36) + 1, math.floor(s2 / 36) + 1) .. B:sub(s2 % 36 + 1, s2 % 36 + 1)
+  local d2 = ns:ParseRouteCode(evil)
+  check(d2 and not d2.label:find("|", 1, true), "codes from others can't carry colour or escape codes: " .. tostring(d2 and d2.label))
+  check(d2 and d2.node and #d2.node == 1 and d2.node[1] == "Peacebloom", "and only name herbs and ore Spotter knows")
+  ns:ShareRoute()
+  check(FantasyGlassSpotterCopyFrame:IsShown(), "sharing shows the code to copy")
+  ns:StopRoute()
+  check(ns:ImportRoute(code) and #ns.route.stops == 3, "an imported code starts the route")
+  -- the editor
+  ns:EditRoute(true)
+  check(ns.routeEditing, "the editor turns on")
+  ns:RouteSetCurrent(2)
+  ns:RouteAddStop(0.6, 0.6)
+  check(#ns.route.stops == 4 and ns.route.idx == 3 and ns.route.stops[3].x == 0.6, "a stop is added after the current one")
+  ns:RouteMoveStop(3, 0.7, 0.65)
+  check(ns.route.stops[3].x == 0.7 and ns.route.stops[3].y == 0.65, "stops move")
+  ns:RouteRemoveStop(1)
+  check(#ns.route.stops == 3 and ns.route.idx == 2, "and are removed, the current stop kept")
+  ns:SaveRoute()
+  check(#ns.db.savedRoutes["Kobolds"].stops == 3, "the edited loop saves under its name")
+  ns:StopRoute()
+  check(not ns.routeEditing, "stopping the route ends editing")
+  for i = 1, 35 do ns.db.savedRoutes["r" .. i] = { mapID = 12, stops = { { x = 0.5, y = 0.5 } }, t = i } end
+  ns:LoadRoute({ mapID = 12, label = "x", stops = { { x = 0.1, y = 0.1 } } }, true)
+  ns:SaveRoute("newest")
+  local n = 0
+  for _ in pairs(ns.db.savedRoutes) do n = n + 1 end
+  check(n == 30 and ns.db.savedRoutes.newest and not ns.db.savedRoutes.r1, "saved routes stay at 30, oldest dropped")
+  ns:DeleteSavedRoute("newest")
+  check(not ns.db.savedRoutes.newest, "saved routes can be deleted")
+  ns:StopRoute()
+  ns.db.savedRoutes = {}
+  -- waypoint from a map marker: a left click
+  local wp
+  local realWP = ns.WaypointAt
+  ns.WaypointAt = function(self, m, x, y, title) wp = { m, x, y, title } end
+  ns.db.settings.nodeWorldmap = true
+  ns:SetNodeShown("Peacebloom", true)
+  WorldMapFrame:Show()
+  ns:RefreshWorldMap()
+  local nodePin
+  for _, f in ipairs(frames) do if f.node == "Peacebloom" and f.zx then nodePin = f; break end end
+  if nodePin then nodePin:GetScript("OnClick")(nodePin, "LeftButton") end
+  ns.WaypointAt = realWP
+  check(wp and wp[4] == "Peacebloom" and wp[2] == nodePin.zx, "clicking a map marker puts a waypoint there, named")
+  ns:SetNodeShown("Peacebloom", false)
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

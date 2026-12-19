@@ -19,6 +19,7 @@ local HELP = {
 	L["/fgs scan  - scan the Auction House for market prices (with it open)"],
 	L["/fgs price <item>  - an item's market price"],
 	L["/fgs route <mob name> [all]  - farming route through its spawns (all = the whole zone; stop / next / prev)"],
+	L["/fgs route save <name> | load <name> | saved | share | import | edit | add  - keep, share and change routes"],
 	L["/fgs gather herbs | ore | chests | none | <node name>  - show nodes on your maps"],
 	L["/fgs watch <name>  - add / remove a rare on your watchlist"],
 	L["/fgs rarealerts all | watchlist | off  - which rares alert you"],
@@ -168,6 +169,15 @@ local function handler(msg)
 		if r == "stop" or r == "off" or r == "clear" then ns:StopRoute()
 		elseif r == "next" then ns:RouteStep(1)
 		elseif r == "prev" or r == "back" then ns:RouteStep(-1)
+		elseif r == "share" or r == "code" then ns:ShareRoute()
+		elseif r == "import" then ns:ImportRoutePrompt()
+		elseif r:match("^import%s+") then ns:ImportRoute(rest:match("^%S+%s+(.+)$"))
+		elseif r == "edit" then ns:EditRoute()
+		elseif r == "add" or r == "here" then ns:RouteAddStop()
+		elseif r == "saved" or r == "list" or r == "load" then ns:SavedRoutesMenu()
+		elseif r == "save" or r:match("^save%s+") then ns:SaveRoute(rest:match("^%S+%s+(.+)$"))
+		elseif r:match("^load%s+") then ns:LoadSavedRoute(rest:match("^%S+%s+(.+)$"))
+		elseif r:match("^delete%s+") then ns:DeleteSavedRoute(rest:match("^%S+%s+(.+)$"))
 		elseif rest == "" then
 			local id = ns.NpcIDFromGUID(UnitGUID("target"))
 			if id then ns:RouteForMob(id, nil, whole) else ns:Print(L["Use /fgs route <mob name>, or target a mob."]) end

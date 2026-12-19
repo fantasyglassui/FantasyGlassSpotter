@@ -314,6 +314,7 @@ function ns:StartRoute(pointsByMap, label, opts)
 			length = loopLength(stops, dist)
 		end
 	end
+	self.routeEditing = nil
 	self.route = {
 		mapID = mapID, stops = stops, idx = 1, label = label, length = length,
 		respawn = opts.respawn, kind = opts.kind, node = opts.node,
@@ -333,6 +334,7 @@ end
 function ns:StopRoute()
 	if not self.route then return end
 	self.route = nil
+	self.routeEditing = nil
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.HideRouteBar then self:HideRouteBar() end
 	self:Notify()
@@ -479,7 +481,7 @@ local bar
 local function buildBar()
 	local T = ns.Theme
 	bar = CreateFrame("Frame", "FantasyGlassSpotterRouteBar", UIParent)
-	bar:SetSize(330, 78)
+	bar:SetSize(372, 78)
 	bar:SetPoint("TOP", UIParent, "TOP", 0, -120)
 	bar:SetFrameStrata("MEDIUM")
 	bar:SetMovable(true)
@@ -513,6 +515,9 @@ local function buildBar()
 	local prevB = T.Button(bar, L["< Prev"], 56, 18)
 	prevB:SetPoint("RIGHT", nextB, "LEFT", -4, 0)
 	prevB:SetScript("OnClick", function() ns:RouteStep(-1) end)
+	local more = T.Button(bar, L["Route..."], 64, 18, "ghost")
+	more:SetPoint("RIGHT", prevB, "LEFT", -4, 0)
+	more:SetScript("OnClick", function() ns:RouteMenu() end)
 	bar.stopText = T.Text(bar, 11, "num-money")
 	bar.stopText:SetPoint("BOTTOMLEFT", 10, 9)
 	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(bar, "fgspotter:route", L["Spotter: farming route"]) end
@@ -524,7 +529,7 @@ function ns:UpdateRouteBar()
 	if not bar or not R then return end
 	bar.title:SetText(L["Farming: "] .. R.label)
 	bar.info:SetText(string.format(L["%s  -  %d stops  -  %s"], self.GetMapName(R.mapID), #R.stops, self:RouteTimeText()))
-	bar.advice:SetText(self:RouteAdvice() or (self.db.settings.routeAutoAdvance and L["The waypoint moves on when you reach each stop."] or L["Use Next to move the waypoint."]))
+	bar.advice:SetText(self.routeEditing and (ns.Hex("accent") .. L["Editing: drag stops on the world map, shift-click removes, alt-click adds."] .. "|r") or self:RouteAdvice() or (self.db.settings.routeAutoAdvance and L["The waypoint moves on when you reach each stop."] or L["Use Next to move the waypoint."]))
 	bar.stopText:SetText(string.format(L["Stop %d / %d%s"], R.idx, #R.stops, R.laps and R.laps > 0 and (L["  (lap "] .. (R.laps + 1) .. ")") or ""))
 end
 
@@ -536,4 +541,253 @@ end
 
 function ns:HideRouteBar()
 	if bar then bar:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- Saved loops, route codes and the route editor
+---------------------------------------------------------------------------
+local SAVED_MAX = 30       -- saved loops kept (the oldest goes)
+local MAX_STOPS = 200
+
+-- run a loop exactly as given (a saved or shared one, or one you edited): no clustering or reordering
+function ns:LoadRoute(def, quiet)
+	if not (def and def.mapID and def.stops and #def.stops > 0) then return false end
+	local stops = {}
+	for i, s in ipairs(def.stops) do
+		if i > MAX_STOPS then break end
+		stops[#stops + 1] = { x = s.x, y = s.y, n = s.n or 1 }
+	end
+	local node = def.node
+	if type(node) == "table" and #node == 1 then node = node[1] end
+	self.route = {
+		mapID = def.mapID, stops = stops, idx = 1, label = def.label or L["Your route"], kind = def.kind,
+		node = node, respawn = def.respawn, length = loopLength(stops, yardsFn(def.mapID)), saved = def.saved,
+	}
+	self:RouteWaypoint(true)
+	if self.MarkMapDirty then self:MarkMapDirty() end
+	if self.ShowRouteBar then self:ShowRouteBar() end
+	if not quiet then
+		self:Print(string.format(L["Farming route for %s in %s: %d stops, %s."], self.route.label, self.GetMapName(def.mapID), #stops, self:RouteTimeText()))
+	end
+	self:Notify()
+	return true
+end
+
+-- after the stops changed: new length, current stop kept in range
+local function routeChanged(R)
+	R.length = loopLength(R.stops, yardsFn(R.mapID))
+	if R.idx > #R.stops then R.idx = math.max(1, #R.stops) end
+	ns:RouteWaypoint(true)
+	if ns.MarkMapDirty then ns:MarkMapDirty() end
+	if ns.UpdateRouteBar then ns:UpdateRouteBar() end
+end
+
+local function asDef(R, name)
+	local stops = {}
+	for _, s in ipairs(R.stops) do stops[#stops + 1] = { x = s.x, y = s.y, n = s.n } end
+	return { mapID = R.mapID, label = R.label, kind = R.kind, node = R.node, respawn = R.respawn, stops = stops, saved = name }
+end
+
+function ns:SaveRoute(name)
+	local R = self.route
+	if not R then self:Print(L["No farming route is running."]); return false end
+	name = strtrim(name or "")
+	if name == "" then name = R.saved or R.label end
+	name = name:gsub("|", ""):sub(1, 40)
+	local def = asDef(R, name)
+	def.t = time()
+	self.db.savedRoutes[name] = def
+	R.saved = name
+	-- keep the newest ones
+	local list = {}
+	for n, d in pairs(self.db.savedRoutes) do list[#list + 1] = { n, d.t or 0 } end
+	if #list > SAVED_MAX then
+		table.sort(list, function(a, b) return a[2] > b[2] end)
+		for i = SAVED_MAX + 1, #list do self.db.savedRoutes[list[i][1]] = nil end
+	end
+	self:Print(string.format(L["Route saved as '%s'. Run it again with /fgs route load %s"], name, name))
+	if self.UpdateRouteBar then self:UpdateRouteBar() end
+	return true
+end
+
+function ns:SavedRouteNames()
+	local list = {}
+	for n, d in pairs(self.db.savedRoutes) do list[#list + 1] = { name = n, t = d.t or 0, def = d } end
+	table.sort(list, function(a, b) return a.t > b.t end)
+	return list
+end
+
+local function findSaved(name)
+	name = (name or ""):lower()
+	for n, d in pairs(ns.db.savedRoutes) do if n:lower() == name then return n, d end end
+end
+
+function ns:LoadSavedRoute(name)
+	local n, d = findSaved(name)
+	if not d then self:Print(string.format(L["No saved route called '%s'."], name or "")); return false end
+	d.t = time()
+	return self:LoadRoute(d)
+end
+
+function ns:DeleteSavedRoute(name)
+	local n = findSaved(name)
+	if not n then self:Print(string.format(L["No saved route called '%s'."], name or "")); return false end
+	self.db.savedRoutes[n] = nil
+	if self.route and self.route.saved == n then self.route.saved = nil end
+	self:Print(string.format(L["Saved route '%s' deleted."], n))
+	return true
+end
+
+function ns:SavedRoutesMenu()
+	local entries = {}
+	for _, e in ipairs(self:SavedRouteNames()) do
+		entries[#entries + 1] = { e.name .. ns.Hex("faint") .. "  " .. self.GetMapName(e.def.mapID) .. "|r", function() ns:LoadSavedRoute(e.name) end, ns.MENU_ICON and ns.MENU_ICON.route }
+	end
+	if #entries == 0 then entries[1] = { L["No saved routes yet"], nil, nil, disabled = true } end
+	entries[#entries + 1] = { L["Import a route code..."], function() ns:ImportRoutePrompt() end, "Interface\\Icons\\INV_Letter_15" }
+	return self:OpenMenu(L["Saved routes"], entries)
+end
+
+-- route codes: FGSR1;map;kind;label;nodes;stops;check  (stops are 2 base-36 digits per coordinate, 0-1000)
+local B36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+local function enc(v)
+	v = math.max(0, math.min(1000, math.floor(v * 1000 + 0.5)))
+	local hi, lo = math.floor(v / 36), v % 36
+	return B36:sub(hi + 1, hi + 1) .. B36:sub(lo + 1, lo + 1)
+end
+local function dec(s)
+	local hi, lo = B36:find(s:sub(1, 1), 1, true), B36:find(s:sub(2, 2), 1, true)
+	if not hi or not lo then return nil end
+	local v = (hi - 1) * 36 + (lo - 1)
+	if v > 1000 then return nil end
+	return v / 1000
+end
+local function checksum(s)
+	local sum = 0
+	for i = 1, #s do sum = (sum * 31 + s:byte(i)) % 1296 end
+	local hi, lo = math.floor(sum / 36), sum % 36
+	return B36:sub(hi + 1, hi + 1) .. B36:sub(lo + 1, lo + 1)
+end
+local function clean(s) return (tostring(s or ""):gsub("[|;~]", ""):sub(1, 40)) end
+
+function ns:RouteCode(R)
+	R = R or self.route
+	if not R then return nil end
+	local nodes = R.node
+	if type(nodes) == "string" then nodes = { nodes } end
+	local nodeParts = {}
+	for _, n in ipairs(nodes or {}) do nodeParts[#nodeParts + 1] = clean(n) end
+	local st = {}
+	for _, s in ipairs(R.stops) do st[#st + 1] = enc(s.x) .. enc(s.y) end
+	local body = table.concat({ "FGSR1", R.mapID, clean(R.kind), clean(R.label), table.concat(nodeParts, "~"), table.concat(st) }, ";")
+	return body .. ";" .. checksum(body)
+end
+
+-- reads a route code; returns a route definition, or nil and why
+function ns:ParseRouteCode(code)
+	code = strtrim((tostring(code or ""):gsub("[\r\n]", "")))   -- herb and ore names have spaces, so only line breaks go
+	local parts = { strsplit(";", code) }
+	if parts[1] ~= "FGSR1" or #parts ~= 7 then return nil, L["That isn't a Spotter route code."] end
+	local body = table.concat(parts, ";", 1, 6)
+	if checksum(body) ~= parts[7] then return nil, L["The route code is incomplete or changed. Copy all of it."] end
+	local mapID = tonumber(parts[2])
+	if not mapID or mapID < 1 or mapID ~= math.floor(mapID) then return nil, L["That isn't a Spotter route code."] end
+	local st = parts[6]
+	if #st == 0 or #st % 4 ~= 0 or #st / 4 > MAX_STOPS then return nil, L["That isn't a Spotter route code."] end
+	local stops = {}
+	for i = 1, #st, 4 do
+		local x, y = dec(st:sub(i, i + 1)), dec(st:sub(i + 2, i + 3))
+		if not x or not y then return nil, L["That isn't a Spotter route code."] end
+		stops[#stops + 1] = { x = x, y = y, n = 1 }
+	end
+	-- only herb and ore types this add-on knows
+	local nodes = {}
+	for n in (parts[5] or ""):gmatch("[^~]+") do
+		if self.nodes and self.nodes[n] then nodes[#nodes + 1] = n end
+	end
+	local kind = parts[3]
+	if kind ~= "mob" and kind ~= "node" and kind ~= "item" then kind = nil end
+	local label = clean(parts[4])
+	return { mapID = mapID, kind = kind, label = label ~= "" and label or L["Shared route"], node = #nodes > 0 and nodes or nil, stops = stops }
+end
+
+function ns:ShareRoute()
+	local code = self:RouteCode()
+	if not code then self:Print(L["No farming route is running."]); return end
+	self:ShowCopyText(L["Share this route"], code, L["Press Ctrl+C (Cmd+C on a Mac) to copy. Friends import it with /fgs route import."])
+end
+
+function ns:ImportRoute(code)
+	local def, why = self:ParseRouteCode(code)
+	if not def then self:Print(why); return false end
+	return self:LoadRoute(def)
+end
+
+function ns:ImportRoutePrompt()
+	self:AskPaste(L["Import a route"], L["Paste a route code (Ctrl+V), then click Import."], function(text) ns:ImportRoute(text) end)
+end
+
+-- the editor: on the world map, drag stops to move them, shift-click to remove, alt-click the map to add one
+function ns:EditRoute(on)
+	local R = self.route
+	if on == nil then on = not self.routeEditing end
+	if on and not R then self:Print(L["No farming route is running."]); return end
+	self.routeEditing = on and true or nil
+	if on then
+		self:Print(L["Editing the route on the world map: drag a stop to move it, shift-click to remove it, alt-click the map to add one after the current stop."])
+		if WorldMapFrame and not WorldMapFrame:IsShown() and OpenWorldMap then OpenWorldMap(R.mapID)
+		elseif WorldMapFrame and WorldMapFrame.SetMapID and WorldMapFrame:IsShown() then WorldMapFrame:SetMapID(R.mapID) end
+	end
+	if self.MarkMapDirty then self:MarkMapDirty() end
+	if self.UpdateRouteBar then self:UpdateRouteBar() end
+end
+
+function ns:RouteMoveStop(i, x, y)
+	local R = self.route
+	if not (R and R.stops[i]) then return end
+	R.stops[i].x, R.stops[i].y = math.max(0, math.min(1, x)), math.max(0, math.min(1, y))
+	routeChanged(R)
+end
+
+function ns:RouteRemoveStop(i)
+	local R = self.route
+	if not (R and R.stops[i]) then return end
+	if #R.stops <= 1 then self:Print(L["A route needs at least one stop. Use Stop to end it."]); return end
+	table.remove(R.stops, i)
+	if R.idx > i then R.idx = R.idx - 1 end
+	routeChanged(R)
+end
+
+-- a new stop after the current one (nil x/y: where you stand)
+function ns:RouteAddStop(x, y)
+	local R = self.route
+	if not R then return end
+	if not x then
+		local m, px, py = self.PlayerMapPos()
+		if m ~= R.mapID then self:Print(L["You're not in the route's zone."]); return end
+		x, y = px, py
+	end
+	if #R.stops >= MAX_STOPS then return end
+	table.insert(R.stops, R.idx + 1, { x = x, y = y, n = 1 })
+	R.idx = R.idx + 1
+	routeChanged(R)
+end
+
+function ns:RouteSetCurrent(i)
+	local R = self.route
+	if not (R and R.stops[i]) then return end
+	R.idx = i
+	routeChanged(R)
+end
+
+function ns:RouteMenu()
+	local R = self.route
+	if not R then return end
+	return self:OpenMenu(R.label, {
+		{ self.routeEditing and L["Stop editing"] or L["Edit stops on the map"], function() ns:EditRoute() end, "Interface\\Icons\\INV_Misc_Note_01" },
+		{ L["Add a stop where I stand"], function() ns:RouteAddStop() end, "Interface\\Icons\\Ability_Tracking" },
+		{ R.saved and string.format(L["Save (as '%s')"], R.saved) or L["Save this route"], function() ns:SaveRoute() end, "Interface\\Icons\\INV_Misc_Book_09" },
+		{ L["Share as a code"], function() ns:ShareRoute() end, "Interface\\Icons\\INV_Letter_15" },
+		{ L["Saved routes..."], function() ns:SavedRoutesMenu() end, ns.MENU_ICON and ns.MENU_ICON.route },
+	})
 end

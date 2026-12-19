@@ -46,6 +46,7 @@ local defaults = {
 	market = {},         -- Auction House prices: ["realm-faction"] = { prices = { [itemID] = copper }, t, listings, items } (Market.lua)
 	goldSession = {},    -- the gold-per-hour session in progress (GoldRate.lua)
 	goldHistory = {},    -- finished sessions, newest first: { t, s, v, z }
+	savedRoutes = {},    -- loops you saved: [name] = { mapID, label, kind, node, stops, t } (Route.lua)
 	routeStats = {},     -- gold per hour by farming route: [label] = { runs, v, s, t } (GoldRate.lua)
 	picked = {},
 	pickedLast = {},     -- a spot's last pick, to time the next one: ["name|map|x:y"] = time
