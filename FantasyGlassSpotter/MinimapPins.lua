@@ -193,37 +193,34 @@ function ns:RefreshMinimap()
 		end
 	end
 
-	-- gathering nodes near you
+	-- gathering nodes near you (from the map's grid, not the whole zone)
 	if hasNodes then
-		for name in pairs(self.db.settings.nodes) do
-			local pts = self:NodePoints(name, mapID)
-			if #pts > 0 then
-				local icon = self:NodeIcon(name)
-				for _, p in ipairs(pts) do
-					local east = (p.x - px) * mw
-					local north = -(p.y - py) * mh
-					if math.abs(east) <= radiusYards and math.abs(north) <= radiusYards and not self:IsPicked(name, mapID, p.x, p.y) then
-						local dist = math.sqrt(east * east + north * north)
-						if dist <= radiusYards * 0.95 and nodeUsed < 150 then
-							local ux, uy = east, north
-							if facing then ux, uy = east * cosF + north * sinF, -east * sinF + north * cosF end
-							nodeUsed = nodeUsed + 1
-							local n = getNodeIcon(nodeUsed)
-							n.node, n.dist = name, math.floor(dist + 0.5)
-							local PA = ns.PinArt
-							if PA and PA.On() then
-								n:SetSize(15, 15)
-								PA.Node(n, icon, self.nodes[name] and self.nodes[name][1])
-							else
-								if PA then PA.Plain(n) end
-								n:SetSize(11, 11)
-								n.tex:SetTexture(icon)
-							end
-							n:ClearAllPoints()
-							n:SetPoint("CENTER", Minimap, "CENTER", ux / radiusYards * radiusPx, uy / radiusYards * radiusPx)
-							n:Show()
-						end
+		local shown = self.db.settings.nodes
+		for _, p in ipairs(self:NodesNear(mapID, px, py, radiusYards)) do
+			local name = p.node
+			if shown[name] and nodeUsed < 150 then
+				local east = (p.x - px) * mw
+				local north = -(p.y - py) * mh
+				local dist = math.sqrt(east * east + north * north)
+				if dist <= radiusYards * 0.95 and not self:IsPicked(name, mapID, p.x, p.y) then
+					local ux, uy = east, north
+					if facing then ux, uy = east * cosF + north * sinF, -east * sinF + north * cosF end
+					nodeUsed = nodeUsed + 1
+					local n = getNodeIcon(nodeUsed)
+					n.node, n.dist = name, math.floor(dist + 0.5)
+					local PA = ns.PinArt
+					local icon = self:NodeIcon(name)
+					if PA and PA.On() then
+						n:SetSize(15, 15)
+						PA.Node(n, icon, self.nodes[name] and self.nodes[name][1])
+					else
+						if PA then PA.Plain(n) end
+						n:SetSize(11, 11)
+						n.tex:SetTexture(icon)
 					end
+					n:ClearAllPoints()
+					n:SetPoint("CENTER", Minimap, "CENTER", ux / radiusYards * radiusPx, uy / radiusYards * radiusPx)
+					n:Show()
 				end
 			end
 		end
@@ -280,14 +277,28 @@ function ns:RefreshMinimap()
 	end
 end
 
+-- redraw only when it would look different: you moved or turned, the zoom or the data changed,
+-- or once every 2 seconds (live rares move, spawns come due)
 local driver = CreateFrame("Frame")
-local t = 0
+local t, sinceFull = 0, 0
+local lastMap, lastX, lastY, lastFacing, lastZoom
+local changed = true
+ns:OnChange(function() changed = true end)
+function ns:MarkMinimapDirty() changed = true end
 driver:SetScript("OnUpdate", function(_, elapsed)
 	t = t + elapsed
 	if t < 0.1 then return end
+	sinceFull = sinceFull + t
 	t = 0
-	if ns.db and Minimap and Minimap:IsVisible() then
-		local ok, err = pcall(ns.RefreshMinimap, ns)
-		if not ok then ns:LogError("minimap", err) end
-	end
+	if not (ns.db and Minimap and Minimap:IsVisible()) then return end
+	local mapID, x, y = ns.PlayerMapPos()
+	local facing = GetPlayerFacing and ns.clean(GetPlayerFacing()) or 0
+	local zoom = Minimap:GetZoom() or 0
+	local moved = mapID ~= lastMap or not x or not lastX or math.abs(x - lastX) > 0.0004 or math.abs(y - lastY) > 0.0004
+	local turned = math.abs((facing or 0) - (lastFacing or 0)) > 0.02
+	if not (changed or moved or zoom ~= lastZoom or sinceFull >= 2 or (turned and GetCVar and GetCVar("rotateMinimap") == "1")) then return end
+	lastMap, lastX, lastY, lastFacing, lastZoom = mapID, x, y, facing, zoom
+	changed, sinceFull = false, 0
+	local ok, err = pcall(ns.RefreshMinimap, ns)
+	if not ok then ns:LogError("minimap", err) end
 end)

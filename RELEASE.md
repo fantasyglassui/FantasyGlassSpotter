@@ -1,3 +1,13 @@
+## 2.0.0
+
+- **Glass map markers**: every pin is redrawn in the Fantasy Glass style: a glass disc with a tinted rim, your mark inside tracked mobs, a crown on elites, sparkles on rares, and herbs, ore and chests rounded inside green, copper and gold rims. Settings > Advanced brings back the plain icons.
+- **Picked nodes disappear**: a herb, vein or chest you gather vanishes from the world map and minimap for 15 minutes, and herb and ore routes skip stops you've picked clean.
+- **Best places to farm** (new Farm tab, `/fgs best`): mobs around your level ranked by estimated gold per hour, from their best spawn area, respawn time, drop chances, market prices and skinning if you skin. An item's **Best** button (or `/fgs best <item>`) shows where you'd get the most of it.
+- **Gold per hour by route**: sessions remember the farming route you ran, the panel shows its rate over all your runs, and `/fgs gold routes` compares them.
+- **One panel**: the rare timers and gold per hour now share one on-screen panel, with one position and one lock (right-click it).
+- **Fewer settings**: "What will you use it for?" (Rares, Gathering, Farming, Everything) in the welcome and at the top of Settings sets everything that matters; Settings shows the essentials, the rest is under Advanced. Sharing with your group now also means keeping what they send; critters are never recorded.
+- **Lighter**: the minimap only redraws when you move, turn or zoom (or every 2 seconds), and finds nearby herbs and ore from a grid instead of scanning the whole zone. Saved data is tidied after each login: old kills and alert cooldowns, empty-spot counts gone stale, spots only someone else reported long ago, other realms' old price scans and the oldest route records. `/fgs diag` shows what's saved.
+
 ## 1.2.0
 
 - **Gold per hour** (`/fgs gold`, or a key binding): counts what you gather and skin, values it at market prices and shows gold per hour in a small glass panel, with the items that earned most. A session starts with your first herb, ore or skin and pauses after 10 minutes without loot (that time doesn't count). Right-click the panel to choose what counts (herbs, ore, skinning, fishing, chests, mob drops, coin), pause, reset or see past sessions.

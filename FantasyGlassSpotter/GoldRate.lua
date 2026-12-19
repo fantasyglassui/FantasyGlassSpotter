@@ -359,6 +359,7 @@ local function openMenu()
 		ns:UpdateGoldPanel()
 	end }
 	entries[#entries + 1] = { L["Scan the Auction House"], function() ns:ScanAuctionHouse() end, nil, disabled = not ns:AuctionHouseOpen() }
+	entries[#entries + 1] = { st.panelLocked and L["Unlock the panel"] or L["Lock the panel"], function() ns:TogglePanelLock() end }
 	ns:OpenMenu(L["Gold per hour"], entries)
 end
 
@@ -403,11 +404,6 @@ local function makeRow(i)
 	return row
 end
 
-local function savePos()
-	local point, _, relPoint, x, y = panel:GetPoint(1)
-	ns.db.settings.goldPos = { point, relPoint, x, y }
-end
-
 local function smallButton(parent, w, onClick)
 	local T = ns.Theme
 	local b = CreateFrame("Button", nil, parent)
@@ -420,23 +416,8 @@ end
 
 local function build()
 	local T = ns.Theme
-	panel = CreateFrame("Frame", "FantasyGlassSpotterGold", UIParent)
-	panel:SetSize(270, 80)
-	local pos = ns.db.settings.goldPos
-	if type(pos) == "table" and pos[1] then
-		panel:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-	else
-		panel:SetPoint("RIGHT", UIParent, "RIGHT", -60, -120)
-	end
-	panel:SetFrameStrata("MEDIUM")
-	panel:SetMovable(true)
-	panel:EnableMouse(true)
-	panel:SetClampedToScreen(true)
-	panel:RegisterForDrag("LeftButton")
-	panel:SetScript("OnDragStart", function(self) if not ns.db.settings.goldLocked then self:StartMoving() end end)
-	panel:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); savePos() end)
+	panel = ns:PanelSection("gold", 2, "FantasyGlassSpotterGold")
 	panel:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then openMenu() end end)
-	T.Glass(panel, "window")
 	local title = T.Text(panel, 14, "title")
 	title:SetPoint("TOPLEFT", 10, -7)
 	title:SetText(L["Gold per hour"])
@@ -473,8 +454,6 @@ local function build()
 	panel.prices:SetPoint("RIGHT", panel, "RIGHT", -10, 0)
 	panel.prices:SetJustifyH("LEFT")
 	panel.prices:SetWordWrap(false)
-	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(panel, "fgspotter:gold", L["Spotter: gold per hour"]) end
-	panel:Hide()
 end
 
 function ns:UpdateGoldPanel()
@@ -482,7 +461,7 @@ function ns:UpdateGoldPanel()
 	local g = self:GoldSession()
 	local show = self.db.settings.goldPanel and (g.running or g.value > 0 or #g.items > 0 or self.goldShowEmpty)
 	if not show then
-		if panel then panel:Hide() end
+		if panel and panel:IsShown() then panel:Hide(); self:LayoutPanel() end
 		return
 	end
 	if not panel then build() end
@@ -521,6 +500,7 @@ function ns:UpdateGoldPanel()
 	panel.prices:SetText(priceSourceText() .. extra)
 	panel:SetHeight(top + n * ROW_H + 22)
 	panel:Show()
+	self:LayoutPanel()
 end
 
 function ns:ToggleGoldPanel()

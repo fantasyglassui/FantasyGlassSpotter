@@ -281,13 +281,15 @@ local function onMessage(text, channel, sender)
 	if not (npcID and mapID and x and y) or x < 0 or x > 1000 or y < 0 or y > 1000 then return end
 	x, y = x / 1000, y / 1000
 	local s = ns.db.settings
+	-- you keep what your group (or guild) sends when you share with them
+	local accept = s.acceptShared and ((channel == "GUILD" and s.shareGuild) or (channel ~= "GUILD" and s.shareParty))
 	local who = Ambiguate and Ambiguate(sender, "short") or sender
 	if kind == "A" then
 		local class = (e ~= "" and e) or nil
 		local name = (f ~= "" and f) or nil
 		-- only take their name for mobs we have no name for
 		local useName = (not ns:NpcName(npcID)) and name or nil
-		if s.acceptShared then ns:AddSighting(npcID, mapID, x, y, { name = useName, fromOthers = true }) end
+		if accept then ns:AddSighting(npcID, mapID, x, y, { name = useName, fromOthers = true }) end
 		local info = ns:MobInfo(npcID)
 		local mobName = (info and info.name) or name or (L["NPC "] .. npcID)
 		local rare = ns:IsRareClass(class) or (info and ns:IsRareClass(info.class))

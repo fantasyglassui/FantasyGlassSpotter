@@ -15,6 +15,7 @@ Locale.lua
 Locales\deDE.lua
 Core.lua
 Gathering.lua
+Presets.lua
 Sources.lua
 API.lua
 Theme.lua
@@ -27,6 +28,7 @@ MapPins.lua
 MinimapPins.lua
 Route.lua
 Timers.lua
+Panel.lua
 TimerPanel.lua
 Market.lua
 GoldRate.lua
@@ -39,6 +41,7 @@ RareLog.lua
 MapSearch.lua
 MinimapButton.lua
 Diag.lua
+Prune.lua
 Contribute.lua
 Welcome.lua
 WhatsNew.lua

@@ -116,34 +116,21 @@ local function makeRow(i)
 	return row
 end
 
-local function savePos()
-	local point, _, relPoint, x, y = panel:GetPoint(1)
-	ns.db.settings.timerPos = { point, relPoint, x, y }
-end
-
 local function build()
 	local T = ns.Theme
-	panel = CreateFrame("Frame", "FantasyGlassSpotterTimers", UIParent)
-	panel:SetSize(270, 60)
-	local pos = ns.db.settings.timerPos
-	if type(pos) == "table" and pos[1] then
-		panel:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-	else
-		panel:SetPoint("RIGHT", UIParent, "RIGHT", -60, 120)
-	end
-	panel:SetFrameStrata("MEDIUM")
-	panel:SetMovable(true)
-	panel:EnableMouse(true)
-	panel:SetClampedToScreen(true)
-	panel:RegisterForDrag("LeftButton")
-	panel:SetScript("OnDragStart", function(self) if not ns.db.settings.timerLocked then self:StartMoving() end end)
-	panel:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); savePos() end)
-	T.Glass(panel, "window")
+	panel = ns:PanelSection("timers", 1, "FantasyGlassSpotterTimers")
+	panel:SetScript("OnMouseUp", function(_, button)
+		if button ~= "RightButton" then return end
+		ns:OpenMenu(L["Rare timers"], {
+			{ ns.db.settings.panelLocked and L["Unlock the panel"] or L["Lock the panel"], function() ns:TogglePanelLock() end },
+			{ L["Hide rare timers"], function() ns.db.settings.timerPanel = false; ns:UpdateTimerPanel() end },
+		})
+	end)
 	local title = T.Text(panel, 14, "title")
 	title:SetPoint("TOPLEFT", 10, -7)
 	title:SetText(L["Rare timers"])
 	panel.more = T.Text(panel, 10, "muted")
-	panel.more:SetPoint("BOTTOMRIGHT", -10, 6)
+	panel.more:SetPoint("BOTTOMRIGHT", -10, 4)
 
 	local close = CreateFrame("Button", nil, panel)
 	close:SetSize(16, 16)
@@ -156,25 +143,13 @@ local function build()
 		ns:Print(L["Rare timer panel hidden. Turn it back on in Settings or with /fgs timers."])
 		ns:UpdateTimerPanel()
 	end)
-	local lock = CreateFrame("Button", nil, panel)
-	lock:SetSize(34, 16)
-	lock:SetPoint("RIGHT", close, "LEFT", -2, 0)
-	lock.text = T.Text(lock, 10, "muted")
-	lock.text:SetPoint("CENTER")
-	lock:SetScript("OnClick", function()
-		ns.db.settings.timerLocked = not ns.db.settings.timerLocked
-		ns:UpdateTimerPanel()
-	end)
-	panel.lock = lock
-	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(panel, "fgspotter:timers", L["Spotter: rare timers"]) end
-	panel:Hide()
 end
 
 function ns:UpdateTimerPanel()
 	if not self.db then return end
 	local list = (self.db.settings.timerPanel) and entries() or {}
 	if #list == 0 then
-		if panel then panel:Hide() end
+		if panel and panel:IsShown() then panel:Hide(); self:LayoutPanel() end
 		return
 	end
 	if not panel then build() end
@@ -194,8 +169,8 @@ function ns:UpdateTimerPanel()
 	for i = n + 1, #rows do rows[i]:Hide() end
 	panel.more:SetText(#list > n and ("+" .. (#list - n) .. L[" more"]) or "")
 	panel:SetHeight(32 + n * ROW_H + (#list > n and 12 or 4))
-	panel.lock.text:SetText(self.db.settings.timerLocked and L["locked"] or L["lock"])
 	panel:Show()
+	self:LayoutPanel()
 end
 
 -- refresh once a second (countdowns)

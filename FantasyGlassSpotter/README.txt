@@ -118,6 +118,7 @@ Open the Auction House and click "Spotter: scan prices" (or /fgs scan) for marke
 prices. Then farm: /fgs gold shows gold per hour from what you gather and skin.
 Right-click the panel to choose what counts (herbs, ore, skinning, fishing, chests,
 mob drops, coin), pause, reset or see past sessions. /fgs price <item> prints a price.
+The Farm tab (/fgs best [item]) ranks mobs at your level by gold per hour.
 
 Key bindings
 ------------

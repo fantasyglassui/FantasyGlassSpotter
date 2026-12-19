@@ -25,10 +25,15 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 - **Rares**: spotted from the game's rare markers (with their exact position), nameplates and your
   group. Live pins while a rare's marker is up, alerts for all rares or a watchlist with a cooldown,
   and a rare log of everything seen.
-- **Rare timer panel**: tracked and watched mobs at a glance: *Up now*, *Back in ~3m*, *Should be up*.
+- **One on-screen panel**: rare timers (*Up now*, *Back in ~3m*, *Should be up*) and gold per hour.
+- **Set up in one click**: Rares, Gathering, Farming or Everything; the rest of Settings is under Advanced.
 - **Respawn timers**, measured from your own kills, and how long ago a mob spawned.
 - **Patrol routes** drawn on the maps for 579 patrolling mobs.
-- **Herbs, ore and treasure chests**: 51 node types, about 25,000 positions, on your maps.
+- **Herbs, ore and treasure chests**: 51 node types, about 25,000 positions, on your maps. What you
+  gather disappears until it's likely back, and herb and ore routes skip it.
+- **Glass map markers**: crowns on elites, sparkles on rares, herbs and ore rounded in their colours.
+- **Best places to farm** (Farm tab, `/fgs best [item]`): mobs at your level ranked by estimated gold
+  per hour, or where to farm one item.
 - **Farming routes**: a short loop through a mob's spawns, every mob that drops an item, or a herb
   or ore, with a waypoint that moves to the next stop as you go.
 - **What drops this?**: search an item to see which mobs drop it, with drop chances players counted.

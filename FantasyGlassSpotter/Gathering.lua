@@ -67,6 +67,39 @@ function ns:NodePoints(name, mapID)
 	return list
 end
 
+-- every node spot on a map in 100-yard cells, so "what's near me" doesn't scan the whole zone
+local CELL = 100
+local grids = {}
+function ns:NodesNear(mapID, px, py, radius)
+	local w, h = self.MapYards(mapID)
+	if not w or not self.nodes then return {} end
+	local g = grids[mapID]
+	if not g then
+		g = {}
+		for name, d in pairs(self.nodes) do
+			if d[4][mapID] then
+				for _, p in ipairs(self:NodePoints(name, mapID)) do
+					local key = math.floor(p.x * w / CELL) * 4096 + math.floor(p.y * h / CELL)
+					local cell = g[key]
+					if not cell then cell = {}; g[key] = cell end
+					cell[#cell + 1] = p
+				end
+			end
+		end
+		grids[mapID] = g
+	end
+	local out = {}
+	local cx0, cx1 = math.floor((px * w - radius) / CELL), math.floor((px * w + radius) / CELL)
+	local cy0, cy1 = math.floor((py * h - radius) / CELL), math.floor((py * h + radius) / CELL)
+	for cx = cx0, cx1 do
+		for cy = cy0, cy1 do
+			local cell = g[cx * 4096 + cy]
+			if cell then for _, p in ipairs(cell) do out[#out + 1] = p end end
+		end
+	end
+	return out
+end
+
 function ns:NodeMaps(name)
 	local d = self:NodeData(name)
 	return d and d[4] or {}
@@ -180,11 +213,11 @@ function ns:MarkPicked(kind)
 	if not best then return nil end
 	self.db.picked[pickKey(best.node, mapID, best.x, best.y)] = time()
 	if self.MarkMapDirty then self:MarkMapDirty() end
-	if self.RefreshMinimap then self:RefreshMinimap() end
+	if self.MarkMinimapDirty then self:MarkMinimapDirty() end
 	-- back on the maps once it's likely grown again
 	C_Timer.After(PICK_BACK + 1, function()
 		if ns.MarkMapDirty then ns:MarkMapDirty() end
-		if ns.RefreshMinimap then ns:RefreshMinimap() end
+		if ns.MarkMinimapDirty then ns:MarkMinimapDirty() end
 	end)
 	return best.node, best
 end

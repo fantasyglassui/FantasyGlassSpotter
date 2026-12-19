@@ -42,7 +42,7 @@ end
 
 local function build()
 	local T = ns.Theme
-	win = T.Window("FantasyGlassSpotterWelcome", 540, 470, L["Welcome to Fantasy Glass Spotter"])
+	win = T.Window("FantasyGlassSpotterWelcome", 540, 524, L["Welcome to Fantasy Glass Spotter"])
 	win:SetFrameStrata("DIALOG")
 
 	local intro = T.Text(win, 12)
@@ -77,6 +77,28 @@ local function build()
 			card.action()
 		end)
 		y = y - 80
+	end
+
+	-- what you'll use it for: sets the options that matter (Settings has the same choice)
+	local ask = T.Text(win, 13, "title")
+	ask:SetPoint("TOPLEFT", 16, y - 4)
+	ask:SetText(L["What will you use it for?"])
+	local chips, prev = {}, nil
+	for _, pr in ipairs(ns.PRESETS) do
+		local b = T.Chip(win, pr.label, 100, 24)
+		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 16, y - 26) end
+		b:SetScript("OnClick", function()
+			ns:ApplyPreset(pr.key)
+			for _, c in ipairs(chips) do c:SetSelected(c == b) end
+		end)
+		b:HookScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:AddLine(pr.tip, 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+		chips[#chips + 1] = b
+		prev = b
 	end
 
 	local hint = T.Text(win, 11, "muted")

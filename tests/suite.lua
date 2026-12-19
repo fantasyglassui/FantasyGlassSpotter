@@ -21,6 +21,11 @@ local function newObj()
   o.GetHeight = function() return st.h end
   o.SetSize = function(_, w, h) st.w, st.h = w, h end
   o.SetWidth = function(_, w) st.w = w end
+  o.SetHeight = function(_, h) st.h = h end
+  o.GetParent = function() return st.parent end
+  o.SetPoint = function(self, ...) st.points = st.points or {}; st.points[#st.points + 1] = { ... }; return self end
+  o.ClearAllPoints = function() st.points = {} end
+  o.GetPoint = function(_, i) local pt = st.points and st.points[i or 1]; if pt then return table.unpack(pt) end end
   o.GetSize = function() return st.w, st.h end
   o.GetCenter = function() return 0, 0 end
   o.GetLeft = function() return 100 end
@@ -53,7 +58,7 @@ local function newObj()
   return o
 end
 local frames = {}
-CreateFrame = function(_, name) local f = newObj(); frames[#frames+1] = f; if name then _G[name] = f end; return f end
+CreateFrame = function(_, name, parent) local f = newObj(); f._st.parent = parent; frames[#frames+1] = f; if name then _G[name] = f end; return f end
 strsplit = function(sep, s) local out = {} for p in (s..sep):gmatch("(.-)%"..sep) do out[#out+1]=p end return table.unpack(out) end
 strtrim = function(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end
 tinsert = table.insert; wipe = function(t) for k in pairs(t) do t[k]=nil end return t end
@@ -1126,6 +1131,104 @@ do
   check(#ns:RouteGoldRates() == 1, "routes compared by gold per hour")
   ns:StopRoute()
   SlashCmdList.FANTASYGLASSSPOTTER("gold routes")
+end
+
+-- 32. one panel, tidy saved data, presets, fewer settings, a lighter minimap
+do
+  -- rare timers and gold per hour share one panel
+  ns.db.settings.timerPanel, ns.db.settings.goldPanel = true, true
+  ns:Track(448)
+  ns:UpdateTimerPanel()
+  ns:GoldReset()
+  ns:GoldAddItem(2447, 2, "herb")
+  local box, timers, gold = FantasyGlassSpotterPanel, FantasyGlassSpotterTimers, FantasyGlassSpotterGold
+  check(box and box:IsShown() and timers:IsShown() and gold:IsShown(), "rare timers and gold per hour show together in one panel")
+  check(timers:GetParent() == box and gold:GetParent() == box, "both are sections of the same panel")
+  local _, _, _, _, ty = timers:GetPoint(1)
+  local _, _, _, _, gy = gold:GetPoint(1)
+  check(ty == 0 and gy < -timers:GetHeight() + 1, "rare timers on top, gold per hour under them")
+  check(math.abs(box:GetHeight() - (timers:GetHeight() + gold:GetHeight() + 6)) < 0.01, "the panel fits both sections")
+  ns.db.settings.timerPanel = false; ns:UpdateTimerPanel()
+  check(box:IsShown() and not timers:IsShown() and math.abs(box:GetHeight() - gold:GetHeight()) < 0.01, "hiding a section shrinks the panel")
+  ns:GoldReset(); ns:UpdateGoldPanel()
+  check(not box:IsShown(), "with nothing to show, the panel hides")
+  ns.db.settings.panelLocked = false
+  ns:TogglePanelLock()
+  check(ns.db.settings.panelLocked == true, "one lock for the whole panel")
+  ns:TogglePanelLock()
+  ns.db.settings.timerPanel = true
+
+  -- tidying saved data
+  local now = time()
+  ns.db.kills[777001] = { { t = now - 8 * 86400, m = 1429, x = 0.5, y = 0.5 }, { t = now - 3600, m = 1429, x = 0.5, y = 0.5 } }
+  ns.db.kills[777002] = { { t = now - 30 * 86400, m = 1429, x = 0.5, y = 0.5 } }
+  ns.db.rareAlerted[777003] = now - 3 * 86400
+  ns.db.absent["a"] = { v = 0, t = now }
+  ns.db.absent["b"] = { v = 2, t = now - 5 * 86400 }
+  ns.db.absent["c"] = { v = 3, t = now - 200 * 86400 }
+  ns.db.absent["d"] = { v = 0, t = 0, ok = true }
+  ns.db.mobs[777004] = { name = "Old Rumour", maps = { [1429] = { { x = 0.1, y = 0.1, n = 1, t = now - 100 * 86400, others = true } } } }
+  ns.db.mobs[777005] = { name = "My Old Sight", maps = { [1429] = {
+    { x = 0.2, y = 0.2, n = 1, t = now - 400 * 86400, mine = true }, { x = 0.3, y = 0.3, n = 5, t = now - 400 * 86400, mine = true } } } }
+  ns.db.market["Elsewhere-Horde"] = { prices = { [1] = 1 }, t = now - 40 * 86400 }
+  ns.db.market[ns.MarketKey()] = { prices = { [2447] = 50 }, t = now - 40 * 86400 }
+  for i = 1, 55 do ns.db.routeStats["Route " .. i] = { runs = 1, v = 1, s = 60, t = now - i } end
+  ns.db.picked["Peacebloom|1429|1:1"] = now - 3600
+  local gone = ns:PruneSaved()
+  check(#ns.db.kills[777001] == 1 and ns.db.kills[777002] == nil, "kills older than a week go")
+  check(ns.db.rareAlerted[777003] == nil, "old rare alert cooldowns go")
+  check(ns.db.absent.a == nil and ns.db.absent.b and ns.db.absent.c == nil and ns.db.absent.d == nil, "empty-spot counts: only live counts stay")
+  check(ns.db.mobs[777004] == nil, "a spot only someone else reported long ago goes, and its empty mob")
+  check(ns.db.mobs[777005] and #ns.db.mobs[777005].maps[1429] == 1 and ns.db.mobs[777005].maps[1429][1].n == 5, "your own spots stay, unless seen just once a year ago")
+  check(ns.db.market["Elsewhere-Horde"] == nil and ns.db.market[ns.MarketKey()], "other realms' old price scans go; this realm's stays")
+  local nRoutes = 0 for _ in pairs(ns.db.routeStats) do nRoutes = nRoutes + 1 end
+  check(nRoutes == 50 and ns.db.routeStats["Route 1"] and not ns.db.routeStats["Route 55"], "the 50 most recent routes are kept")
+  check(ns.db.picked["Peacebloom|1429|1:1"] == nil, "old picks go")
+  check(gone.kills >= 2 and gone.spots >= 2, "the tidy-up says what went")
+  check(ns:SavedSummary():find("mobs, ") ~= nil, "diagnostics summarise saved data")
+
+  -- presets
+  ns.db.settings.goldPanel, ns.db.settings.rareAlerts = true, "off"
+  ns:ApplyPreset("rares")
+  local st = ns.db.settings
+  check(st.preset == "rares" and st.rareAlerts == "all" and st.timerPanel and not st.goldPanel and next(st.nodes) == nil, "Rares: rare alerts and timers on, gathering and gold off")
+  ns:ApplyPreset("gathering")
+  check(st.goldPanel and st.rareAlerts == "watchlist" and st.nodes["Peacebloom"] and st.nodes["Copper Vein"], "Gathering: herbs and ore on the maps, gold per hour on")
+  ns:ApplyPreset("farming")
+  check(st.goldPanel and st.autoScan and st.routeAutoAdvance, "Farming: gold per hour with Auction House prices and auto routes")
+  check(not ns:ApplyPreset("nonsense"), "an unknown preset changes nothing")
+  ns:ApplyPreset("all")
+  wipe(st.nodes)
+
+  -- settings: essentials, the rest behind Advanced
+  ns:ToggleWindow("settings")
+  local adv = textAny("Advanced settings") or textAny("Hide advanced settings")
+  check(adv ~= nil, "Settings has an Advanced button")
+  check(textAny("Record mobs I see") ~= nil and textAny("Set up for:") ~= nil, "essentials and presets show")
+  if adv:GetText() == "Hide advanced settings" then adv:Fire("OnClick") end
+  check(adv:GetText() == "Advanced settings", "Advanced starts closed")
+  adv:Fire("OnClick")
+  check(adv:GetText() == "Hide advanced settings", "Advanced opens")
+  check(textAny("Don't record critters") == nil and textAny("Accept shared sightings") == nil, "two options merged away")
+  adv:Fire("OnClick")
+
+  -- the minimap only redraws when something changes
+  local calls = 0
+  local real = ns.RefreshMinimap
+  ns.RefreshMinimap = function(self) calls = calls + 1; return real(self) end
+  Minimap:Show()
+  local function tick(secs, n) for _ = 1, n do for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, secs) end end end end
+  ns:MarkMinimapDirty()
+  tick(0.15, 1)
+  local first = calls
+  tick(0.15, 8)
+  check(first >= 1 and calls == first, "standing still, the minimap isn't redrawn every frame (" .. first .. ", " .. calls .. ")")
+  PX = (PX or 0.3) + 0.01
+  tick(0.15, 1)
+  check(calls == first + 1, "moving redraws it")
+  tick(0.15, 14)
+  check(calls == first + 2, "and once every 2 seconds anyway, for rares on the move")
+  ns.RefreshMinimap = real
 end
 
 -- 18. nothing the client forbids add-ons

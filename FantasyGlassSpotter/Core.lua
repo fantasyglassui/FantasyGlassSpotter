@@ -78,11 +78,10 @@ local defaults = {
 		nodeWorldmap = true,
 		nodeMinimap = true,
 		timerPanel = true,     -- the on-screen rare timer panel
-		timerLocked = false,
+		panelLocked = false,   -- the on-screen panel (rare timers, gold per hour) can't be dragged
 		routeAutoAdvance = true, -- farming route: move to the next stop when you reach one
 		glassPins = true,      -- glass map markers (Pins.lua); off: the plain icons
 		goldPanel = true,      -- the gold-per-hour panel (shows once a session has loot)
-		goldLocked = false,
 		goldAutoStart = true,  -- a session starts with the first counted loot
 		goldIdle = 10,         -- minutes without counted loot before a session pauses (0: never)
 		goldCount = { herb = true, ore = true, skin = true, fish = true, chest = false, mob = false, money = false },

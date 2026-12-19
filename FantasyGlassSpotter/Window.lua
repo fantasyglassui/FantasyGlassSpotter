@@ -960,16 +960,17 @@ local function buildSettings(parent)
 	title:SetText(L["Settings"])
 
 	-- a heading with a hairline under it
+	local into = c       -- where controls go: the page, or the advanced block
 	local function heading(x, y, text)
-		local h = T.Text(c, 13, "accent")
+		local h = T.Text(into, 13, "accent")
 		h:SetPoint("TOPLEFT", x, y)
 		h:SetText(text)
-		local d = T.Divider(c, COL_W)
+		local d = T.Divider(into, COL_W)
 		d:SetPoint("TOPLEFT", x, y - 17)
 		return y - 26
 	end
 	local function check(x, y, key, label, tip)
-		local cb = T.Check(c, label)
+		local cb = T.Check(into, label)
 		cb:SetPoint("TOPLEFT", x + 2, y)
 		cb:SetScript("OnClick", function(self)
 			ns.db.settings[key] = self:GetChecked() and true or false
@@ -989,10 +990,10 @@ local function buildSettings(parent)
 	end
 	-- a value with - and + buttons
 	local function stepper(x, y, getText, onStep)
-		local label = T.Text(c, 12)
+		local label = T.Text(into, 12)
 		label:SetPoint("TOPLEFT", x + 2, y - 2)
-		local minus = T.Button(c, "-", 24, 20)
-		local plus = T.Button(c, "+", 24, 20)
+		local minus = T.Button(into, "-", 24, 20)
+		local plus = T.Button(into, "+", 24, 20)
 		plus:SetPoint("LEFT", minus, "RIGHT", 4, 0)
 		minus:SetScript("OnClick", function() onStep(-1); p:Update() end)
 		plus:SetScript("OnClick", function() onStep(1); p:Update() end)
@@ -1006,18 +1007,33 @@ local function buildSettings(parent)
 		end, y - 26
 	end
 
-	-- left column
-	local x, y = COL_X[1], -44
-	y = heading(x, y, L["Recording"])
+	-- what you use Spotter for: one click sets the options that matter
+	local pl = T.Text(c, 12)
+	pl:SetPoint("TOPLEFT", 14, -44)
+	pl:SetText(L["Set up for:"])
+	p.presetChips = {}
+	local prevChip
+	for _, pr in ipairs(ns.PRESETS) do
+		local b = T.Chip(c, pr.label, 92, 22)
+		if prevChip then b:SetPoint("LEFT", prevChip, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 96, -40) end
+		b:SetScript("OnClick", function() ns:ApplyPreset(pr.key); p:Update() end)
+		b:HookScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:AddLine(pr.label)
+			GameTooltip:AddLine(pr.tip, 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+		b.key = pr.key
+		p.presetChips[#p.presetChips + 1] = b
+		prevChip = b
+	end
+
+	-- the essentials
+	local x, y = COL_X[1], -74
+	y = heading(x, y, L["Spotting"])
 	y = check(x, y, "record", L["Record mobs I see"], L["Save spawn points when you target, mouse over or see a mob's nameplate. Turn off to only view data."])
-	y = check(x, y, "ignoreCritters", L["Don't record critters"])
-	y = check(x, y, "bundled", L["Use the spawn database"], L["Include the bundled database (Classic spawns converted to WoW: Forever maps by QuestieDB)."])
-	y = check(x, y, "otherAddons", L["Spots from other add-ons"], L["Show spawn spots that other installed add-ons know (Questie, AetherGuide) where you and the database have none."])
-	y = heading(x, y - 8, L["Rares"])
-	y = check(x, y, "vignettes", L["Detect rares from minimap markers"], L["Use the game's rare markers (vignettes) to spot rares early and get their exact position."])
-	y = check(x, y, "livePins", L["Live pins for rares in view"], L["While a rare's marker is up, show where it is right now on the world map and ring it on the minimap."])
-	y = check(x, y, "timerPanel", L["Rare timer panel"], L["A small on-screen panel with your tracked and watched mobs: up now, back in ~Xm, ..."])
-	y = check(x, y, "groupRareAlerts", L["Alert on rares others spot"], L["Alert when a group or guild member's Fantasy Glass Spotter spots a rare."])
+	y = check(x, y, "network", L["Spotter network (all players)"], L["Share with everyone running Fantasy Glass Spotter: rares you see (with where they are) and spawn spots the database is missing. Spots players report show on everyone's maps and in Contribute data, so they can go into the next release. Others see your character's name with what you share."])
 	local rl = T.Text(c, 12)
 	rl:SetPoint("TOPLEFT", x + 2, y - 2)
 	rl:SetText(L["Rare alerts:"])
@@ -1042,6 +1058,37 @@ local function buildSettings(parent)
 		prev = b
 	end
 	y = y - 28
+	y = check(x, y, "alert", L["Alert when a tracked mob is nearby"])
+	local leftY = y
+
+	x, y = COL_X[2], -74
+	y = heading(x, y, L["On screen"])
+	y = check(x, y, "worldmap", L["Pins on the world map"])
+	y = check(x, y, "minimap", L["Pins on the minimap"])
+	y = check(x, y, "timerPanel", L["Rare timers"], L["Your tracked and watched mobs on screen: up now, back in ~Xm, ..."])
+	y = check(x, y, "goldPanel", L["Gold per hour"], L["Values what you gather and skin at market prices and shows gold per hour. Right-click it to choose what counts."])
+	y = check(x, y, "minimapButton", L["Minimap button"])
+	local basicY = math.min(leftY, y) - 6
+
+	-- everything else, behind a button
+	p.advToggle = T.Chip(c, L["Advanced settings"], 150, 22)
+	p.advToggle:SetPoint("TOPLEFT", 12, basicY)
+	p.advToggle:SetScript("OnClick", function() p.showAdvanced = not p.showAdvanced; p:Update() end)
+	p.basicY = basicY - 30
+	local adv = CreateFrame("Frame", nil, c)
+	adv:SetPoint("TOPLEFT", 0, p.basicY)
+	adv:SetSize(560, 10)
+	p.adv = adv
+	into = adv
+
+	x, y = COL_X[1], -4
+	y = heading(x, y, L["Recording"])
+	y = check(x, y, "bundled", L["Use the spawn database"], L["Include the bundled database (Classic spawns converted to WoW: Forever maps by QuestieDB)."])
+	y = check(x, y, "otherAddons", L["Spots from other add-ons"], L["Show spawn spots that other installed add-ons know (Questie, AetherGuide) where you and the database have none."])
+	y = heading(x, y - 8, L["Rares"])
+	y = check(x, y, "vignettes", L["Detect rares from minimap markers"], L["Use the game's rare markers (vignettes) to spot rares early and get their exact position."])
+	y = check(x, y, "livePins", L["Live pins for rares in view"], L["While a rare's marker is up, show where it is right now on the world map and ring it on the minimap."])
+	y = check(x, y, "groupRareAlerts", L["Alert on rares others spot"], L["Alert when a group or guild member's Fantasy Glass Spotter spots a rare."])
 	p.updCd, y = stepper(x, y, function()
 		local cd = ns.db.settings.rareCooldown or 10
 		return L["Same-rare cooldown:  "] .. (cd == 0 and "none" or (cd .. L[" min"]))
@@ -1050,35 +1097,25 @@ local function buildSettings(parent)
 		st.rareCooldown = math.max(0, math.min(60, (st.rareCooldown or 10) + d * 5))
 	end)
 	y = heading(x, y - 8, L["Sharing"])
-	y = check(x, y, "network", L["Spotter network (all players)"], L["Share with everyone running Fantasy Glass Spotter: rares you see (with where they are) and spawn spots the database is missing. Spots players report show on everyone's maps and in Contribute data, so they can go into the next release. Others see your character's name with what you share."])
-	y = check(x, y, "acceptShared", L["Accept shared sightings"], L["Store sightings that party, raid or guild members running Fantasy Glass Spotter send you."])
-	y = check(x, y, "shareParty", L["Share with my party / raid"], L["Send sightings and kills of tracked mobs and rares to group members running Fantasy Glass Spotter."])
+	y = check(x, y, "shareParty", L["Share with my party / raid"], L["Send sightings and kills of tracked mobs and rares to group members running Fantasy Glass Spotter, and keep what they send you."])
 	y = check(x, y, "shareGuild", L["Share with my guild"], L["Same, with your guild. Off by default."])
-	local leftY = y
+	local advLeft = y
 
-	-- right column
-	x, y = COL_X[2], -44
+	x, y = COL_X[2], -4
 	y = heading(x, y, L["Map & minimap"])
-	y = check(x, y, "worldmap", L["Pins on the world map"])
 	y = check(x, y, "routes", L["Patrol routes"], L["Draw the paths that patrolling mobs walk."])
 	y = check(x, y, "showAll", L["Show every recorded mob on the map"], L["Not just tracked ones. Untracked mobs show faded."])
 	y = check(x, y, "glassPins", L["Glass map markers"], L["Markers in the Fantasy Glass style: a crown for elites, sparkles for rares, herbs and ore in their colours. Off: the plain icons."])
 	y = check(x, y, "mapSearch", L["Search bar on the world map"], L["A glass search box in the world map's corner."])
-	y = check(x, y, "minimap", L["Pins on the minimap"])
 	y = check(x, y, "edgeArrow", L["Minimap arrow to nearest spawn"], L["When no tracked spawn is on the minimap, an arrow on its rim points at the nearest one."])
-	y = check(x, y, "minimapButton", L["Minimap button"])
 	p.updPin, y = stepper(x, y - 4, function() return L["Map pin size:  "] .. ns.db.settings.pinSize end, function(d)
 		local st = ns.db.settings
 		st.pinSize = math.max(8, math.min(32, st.pinSize + d * 2))
 		ns:Notify()
 	end)
-	y = heading(x, y - 8, L["Alerts"])
-	y = check(x, y, "alert", L["Alert when a tracked mob is nearby"])
+	y = heading(x, y - 8, L["Alerts & farming"])
 	y = check(x, y, "sound", L["Play a sound with alerts"])
-	y = heading(x, y - 8, L["Farm routes"])
 	y = check(x, y, "routeAutoAdvance", L["Farm route: auto next stop"], L["Move the route's waypoint on when you reach each stop."])
-	y = heading(x, y - 8, L["Gold per hour"])
-	y = check(x, y, "goldPanel", L["Gold per hour panel"], L["Values what you gather and skin at market prices and shows gold per hour. Right-click it to choose what counts."])
 	y = check(x, y, "autoScan", L["Scan the Auction House when it opens"], L["At most once an hour. Without it, use the Spotter: scan prices button on the Auction House."])
 	y = heading(x, y - 8, L["Window"])
 	p.updScale, y = stepper(x, y, function() return string.format(L["Window scale:  %d%%"], math.floor(ns.db.settings.windowScale * 100 + 0.5)) end, function(d)
@@ -1086,20 +1123,18 @@ local function buildSettings(parent)
 		st.windowScale = math.max(0.7, math.min(1.4, (st.windowScale or 1) + d * 0.05))
 		win:SetScale(st.windowScale)
 	end)
+	p.advHeight = -math.min(advLeft, y) + 6
+	adv:SetHeight(p.advHeight)
+	into = c
 
-	-- data, full width
-	y = math.min(leftY, y) - 10
+	-- data, full width (placed by Flow, under the advanced block when it's open)
 	local dataTitle = T.Text(c, 13, "accent")
-	dataTitle:SetPoint("TOPLEFT", 12, y)
 	dataTitle:SetText(L["Data"])
 	local dd = T.Divider(c, 544)
-	dd:SetPoint("TOPLEFT", 12, y - 17)
 	local stats = T.Text(c, 12)
-	stats:SetPoint("TOPLEFT", 14, y - 26)
 	stats:SetWidth(530)
 	stats:SetJustifyH("LEFT")
 	p.stats = stats
-	p.statsY = y - 26
 
 	-- buttons, in rows that wrap
 	local BUTTONS = {
@@ -1134,6 +1169,11 @@ local function buildSettings(parent)
 	-- places the buttons and credit under the stats (which change length) and sizes the scroll area
 	local function num(v, d) return type(v) == "number" and v or d end
 	function p:Flow()
+		local top = self.basicY - (self.showAdvanced and self.advHeight or 0) - 6
+		dataTitle:ClearAllPoints(); dataTitle:SetPoint("TOPLEFT", 12, top)
+		dd:ClearAllPoints(); dd:SetPoint("TOPLEFT", 12, top - 17)
+		self.stats:ClearAllPoints(); self.stats:SetPoint("TOPLEFT", 14, top - 26)
+		self.statsY = top - 26
 		local yy = self.statsY - math.ceil(num(self.stats:GetStringHeight(), 60)) - 14
 		local xx = 12
 		for _, b in ipairs(self.buttons) do
@@ -1155,6 +1195,9 @@ local function buildSettings(parent)
 		self.updScale()
 		self.updCd()
 		for _, b in ipairs(self.modeChips) do b:SetSelected((ns.db.settings.rareAlerts or "all") == b.mode) end
+		for _, b in ipairs(self.presetChips) do b:SetSelected(ns.db.settings.preset == b.key) end
+		self.adv:SetShown(self.showAdvanced and true or false)
+		self.advToggle:SetText(self.showAdvanced and L["Hide advanced settings"] or L["Advanced settings"])
 		local dbCount, routeCount, itemCount = 0, 0, 0
 		if ns.bundled then for _ in pairs(ns.bundled) do dbCount = dbCount + 1 end end
 		if ns.routes then for _ in pairs(ns.routes) do routeCount = routeCount + 1 end end
