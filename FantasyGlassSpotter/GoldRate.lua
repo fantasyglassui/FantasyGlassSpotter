@@ -19,27 +19,7 @@ local CAST_WINDOW = 10        -- seconds a gathering cast is remembered for the 
 local MIN_RATE_TIME = 60      -- no rate until a session has run this long
 local HISTORY = 20
 
--- gathering casts: spell -> kind (other ranks and Forever's own spells match by name)
-local CAST_KIND = {
-	[2366] = "herb", [2368] = "herb", [3570] = "herb", [11993] = "herb", [1235236] = "herb",
-	[2575] = "ore", [2576] = "ore", [3564] = "ore", [10248] = "ore", [1235230] = "ore",
-	[8613] = "skin", [8617] = "skin", [8618] = "skin", [10768] = "skin",
-}
-local castNames
-local function castKind(spellID)
-	local k = CAST_KIND[spellID]
-	if k then return k end
-	if not (C_Spell and C_Spell.GetSpellName) then return nil end
-	if not castNames then
-		castNames = {}
-		for id, kind in pairs(CAST_KIND) do
-			local ok, n = pcall(C_Spell.GetSpellName, id)
-			if ok and type(n) == "string" and n ~= "" then castNames[n] = kind end
-		end
-	end
-	local ok, n = pcall(C_Spell.GetSpellName, spellID)
-	return ok and n and castNames[n] or nil
-end
+local castKind = function(spellID) return ns.GatherCastKind(spellID) end
 
 local function itemClass(itemID)
 	if not (C_Item and C_Item.GetItemInfoInstant) then return nil end
@@ -105,11 +85,33 @@ local function counted(kind)
 	if not s.running and not s.manual and ns.db.settings.goldAutoStart then start(s) end
 end
 
+-- the part of the session spent on the farming route you're running
+local function routePart(s)
+	local R = ns.route
+	if not R or not R.label then return nil end
+	s.byRoute = s.byRoute or {}
+	local r = s.byRoute[R.label]
+	if not r then r = { items = {}, money = 0, s = 0 }; s.byRoute[R.label] = r end
+	return r
+end
+
+local function valueOf(items, money)
+	local v = 0
+	for k, q in pairs(items) do
+		local kind, id = k:match("^(%a+):(%d+)$")
+		if id and counts(kind) then v = v + (ns:MarketPrice(tonumber(id)) or 0) * q end
+	end
+	if counts("money") then v = v + (money or 0) end
+	return v
+end
+
 function ns:GoldAddItem(itemID, qty, kind)
 	if not (itemID and qty and qty > 0) then return end
 	local s = session()
 	local k = kind .. ":" .. itemID
 	s.items[k] = (s.items[k] or 0) + qty
+	local r = routePart(s)
+	if r then r.items[k] = (r.items[k] or 0) + qty end
 	if counts(kind) then counted(kind) end
 	self:UpdateGoldPanel()
 end
@@ -118,6 +120,8 @@ function ns:GoldAddMoney(copper)
 	if not (copper and copper > 0) then return end
 	local s = session()
 	s.money = s.money + copper
+	local r = routePart(s)
+	if r then r.money = r.money + copper end
 	if counts("money") then counted("money") end
 	self:UpdateGoldPanel()
 end
@@ -166,11 +170,56 @@ function ns:GoldToggle()
 	if session().running then self:GoldPause() else self:GoldStart() end
 end
 
--- ends the session; one worth keeping goes into the history
+-- a route's gold per hour over all your runs, this session included: copper an hour, runs, seconds
+function ns:RouteGoldRate(label)
+	local st = self.db.routeStats[label]
+	local v, secs, runs = st and st.v or 0, st and st.s or 0, st and st.runs or 0
+	local r = self.db.goldSession.byRoute and self.db.goldSession.byRoute[label]
+	if r and r.s >= MIN_RATE_TIME then
+		v, secs, runs = v + valueOf(r.items, r.money), secs + r.s, runs + 1
+	end
+	if secs < MIN_RATE_TIME then return nil end
+	return v * 3600 / secs, runs, secs
+end
+
+-- every route you've farmed, best first: { label, rate, runs, seconds }
+function ns:RouteGoldRates()
+	local labels, out = {}, {}
+	for label in pairs(self.db.routeStats) do labels[label] = true end
+	for label in pairs(self.db.goldSession.byRoute or {}) do labels[label] = true end
+	for label in pairs(labels) do
+		local rate, runs, secs = self:RouteGoldRate(label)
+		if rate then out[#out + 1] = { label = label, rate = rate, runs = runs, seconds = secs } end
+	end
+	table.sort(out, function(a, b) return a.rate > b.rate end)
+	return out
+end
+
+function ns:GoldPrintRoutes()
+	local list = self:RouteGoldRates()
+	if #list == 0 then self:Print(L["No farming routes timed yet: start a route, then farm with gold per hour counting."]) return end
+	self:Print(L["Your farming routes, best first:"])
+	for i = 1, math.min(#list, 10) do
+		local e = list[i]
+		self:Print(string.format(L["%s: %s an hour (%d runs, %s)"], e.label, ns.MoneyText(e.rate), e.runs, ns.FormatDuration(e.seconds)))
+	end
+end
+
+-- ends the session; one worth keeping goes into the history, and its routes into their records
 function ns:GoldReset()
 	local g = self:GoldSession()
 	if g.value > 0 and g.seconds >= MIN_RATE_TIME then
-		table.insert(self.db.goldHistory, 1, { t = time(), s = math.floor(g.seconds), v = math.floor(g.value), z = g.zone })
+		local routes = {}
+		for label, r in pairs(self.db.goldSession.byRoute or {}) do
+			if r.s >= MIN_RATE_TIME then
+				local st = self.db.routeStats[label] or { runs = 0, v = 0, s = 0 }
+				st.runs, st.v, st.s, st.t = st.runs + 1, st.v + math.floor(valueOf(r.items, r.money)), st.s + math.floor(r.s), time()
+				self.db.routeStats[label] = st
+				routes[#routes + 1] = label
+			end
+		end
+		table.insert(self.db.goldHistory, 1, { t = time(), s = math.floor(g.seconds), v = math.floor(g.value), z = g.zone,
+			r = #routes > 0 and table.concat(routes, ", ") or nil })
 		while #self.db.goldHistory > HISTORY do table.remove(self.db.goldHistory) end
 	end
 	wipe(self.db.goldSession)
@@ -183,7 +232,7 @@ function ns:GoldPrintHistory()
 	self:Print(L["Your last farming sessions:"])
 	for i = 1, math.min(#h, 10) do
 		local e = h[i]
-		self:Print(string.format("%s  %s: %s / %s, %s %s", date("%m-%d %H:%M", e.t), e.z and ns.GetMapName(e.z) or "?",
+		self:Print(string.format("%s  %s: %s / %s, %s %s", date("%m-%d %H:%M", e.t), e.r or (e.z and ns.GetMapName(e.z)) or "?",
 			ns.MoneyText(e.v), ns.FormatDuration(e.s), ns.MoneyText(e.v * 3600 / math.max(e.s, 1)), L["an hour"]))
 	end
 end
@@ -297,6 +346,7 @@ local function openMenu()
 	entries[#entries + 1] = { s.running and L["Pause"] or L["Start"], function() ns:GoldToggle() end }
 	entries[#entries + 1] = { L["Reset (keeps it in the history)"], function() ns:GoldReset() end }
 	entries[#entries + 1] = { L["Past sessions in chat"], function() ns:GoldPrintHistory() end }
+	entries[#entries + 1] = { L["Your farming routes in chat"], function() ns:GoldPrintRoutes() end }
 	for _, kind in ipairs(KINDS) do
 		local on = st.goldCount[kind]
 		entries[#entries + 1] = { (on and "|cff7aff7a[x]|r " or "[ ] ") .. string.format(L["Count %s"], KIND_LABEL[kind]), function()
@@ -412,6 +462,12 @@ local function build()
 	panel.summary:SetPoint("RIGHT", panel, "RIGHT", -10, 0)
 	panel.summary:SetJustifyH("LEFT")
 	panel.summary:SetWordWrap(false)
+	panel.routeLine = T.Text(panel, 10)
+	panel.routeLine:SetPoint("TOPLEFT", 10, -58)
+	panel.routeLine:SetPoint("RIGHT", panel, "RIGHT", -10, 0)
+	panel.routeLine:SetJustifyH("LEFT")
+	panel.routeLine:SetWordWrap(false)
+	panel.routeLine:Hide()
 	panel.prices = T.Text(panel, 10)
 	panel.prices:SetPoint("BOTTOMLEFT", 10, 6)
 	panel.prices:SetPoint("RIGHT", panel, "RIGHT", -10, 0)
@@ -435,11 +491,25 @@ function ns:UpdateGoldPanel()
 	local state = g.running and "" or (" " .. ns.Hex("warn") .. L["(paused)"] .. "|r")
 	panel.summary:SetText(string.format(L["%s in %s"], ns.MoneyText(g.value), ns.FormatDuration(g.seconds)) .. state
 		.. (g.unpriced > 0 and ("  " .. string.format(L["%d without a price"], g.unpriced)) or ""))
+	local R = self.route
+	local top = TOP
+	if R and R.label then
+		local rate, runs = self:RouteGoldRate(R.label)
+		panel.routeLine:SetText(ns.Hex("accent") .. L["Route: "] .. R.label .. "|r" .. (rate and (ns.Hex("faint") .. "  "
+			.. string.format(L["%s an hour over %d runs"], ns.MoneyText(rate, true), runs) .. "|r") or ""))
+		panel.routeLine:Show()
+		top = TOP + 14
+	else
+		panel.routeLine:Hide()
+	end
 	panel.toggle.text:SetText(g.running and L["pause"] or L["start"])
 	local n = math.min(#g.items, MAX_ROWS)
 	for i = 1, n do
 		local e = g.items[i]
 		local row = rows[i] or makeRow(i)
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", 8, -top - (i - 1) * ROW_H)
+		row:SetPoint("RIGHT", panel, "RIGHT", -8, 0)
 		row.e = e
 		row.icon:SetTexture(itemIcon(e.id))
 		row.name:SetText(itemName(e.id) .. ns.Hex("faint") .. " x" .. e.q .. "|r")
@@ -449,7 +519,7 @@ function ns:UpdateGoldPanel()
 	for i = n + 1, #rows do rows[i]:Hide() end
 	local extra = #g.items > n and ("  " .. ns.Hex("faint") .. "+" .. (#g.items - n) .. L[" more"] .. "|r") or ""
 	panel.prices:SetText(priceSourceText() .. extra)
-	panel:SetHeight(TOP + n * ROW_H + 22)
+	panel:SetHeight(top + n * ROW_H + 22)
 	panel:Show()
 end
 
@@ -476,10 +546,16 @@ local acc = 0
 ticker:SetScript("OnUpdate", function(_, elapsed)
 	acc = acc + elapsed
 	if acc < 1 then return end
+	local step = acc
 	acc = 0
 	if ns.db then
 		local ok, err = pcall(function()
 			checkIdle()
+			local s = ns.db.goldSession
+			if s.running then
+				local r = routePart(s)
+				if r then r.s = r.s + step end
+			end
 			if panel and panel:IsShown() then ns:UpdateGoldPanel() end
 		end)
 		if not ok then ns:LogError("gold panel", err) end

@@ -174,7 +174,16 @@ function ns:RefreshMinimap()
 				used = used + 1
 				local pin = getPin(used)
 				pin.npcID, pin.dist, pin.n = npcID, math.floor(dist + 0.5), p.n
-				pin.tex:SetTexture(ns.ICON_PATH .. icon)
+				local PA = ns.PinArt
+				if PA and PA.On() then
+					pin:SetSize(16, 16)
+					local info = self:MobInfo(npcID)
+					PA.Mob(pin, 16, self.db.tracked[npcID], info and info.class)
+				else
+					if PA then PA.Plain(pin) end
+					pin:SetSize(12, 12)
+					pin.tex:SetTexture(ns.ICON_PATH .. icon)
+				end
 				local moved = p.db and not p.from and ns.SpotLooksMoved and ns:SpotLooksMoved(npcID, mapID, p.x, p.y)
 				pin:SetAlpha(moved and 0.3 or (p.db and 0.8 or 1))
 				pin:ClearAllPoints()
@@ -193,7 +202,7 @@ function ns:RefreshMinimap()
 				for _, p in ipairs(pts) do
 					local east = (p.x - px) * mw
 					local north = -(p.y - py) * mh
-					if math.abs(east) <= radiusYards and math.abs(north) <= radiusYards then
+					if math.abs(east) <= radiusYards and math.abs(north) <= radiusYards and not self:IsPicked(name, mapID, p.x, p.y) then
 						local dist = math.sqrt(east * east + north * north)
 						if dist <= radiusYards * 0.95 and nodeUsed < 150 then
 							local ux, uy = east, north
@@ -201,7 +210,15 @@ function ns:RefreshMinimap()
 							nodeUsed = nodeUsed + 1
 							local n = getNodeIcon(nodeUsed)
 							n.node, n.dist = name, math.floor(dist + 0.5)
-							n.tex:SetTexture(icon)
+							local PA = ns.PinArt
+							if PA and PA.On() then
+								n:SetSize(15, 15)
+								PA.Node(n, icon, self.nodes[name] and self.nodes[name][1])
+							else
+								if PA then PA.Plain(n) end
+								n:SetSize(11, 11)
+								n.tex:SetTexture(icon)
+							end
 							n:ClearAllPoints()
 							n:SetPoint("CENTER", Minimap, "CENTER", ux / radiusYards * radiusPx, uy / radiusYards * radiusPx)
 							n:Show()

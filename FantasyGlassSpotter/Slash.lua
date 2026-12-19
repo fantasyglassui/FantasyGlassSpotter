@@ -14,7 +14,8 @@ local HELP = {
 	L["/fgs share  - export / import sightings with friends"],
 	L["/fgs rares  - the rare log"],
 	L["/fgs timers  - show / hide the rare timer panel"],
-	L["/fgs gold [start | pause | reset | history]  - gold per hour from what you gather and skin"],
+	L["/fgs gold [start | pause | reset | history | routes]  - gold per hour from what you gather and skin"],
+	L["/fgs best [item]  - the best places to farm at your level, or for an item"],
 	L["/fgs scan  - scan the Auction House for market prices (with it open)"],
 	L["/fgs price <item>  - an item's market price"],
 	L["/fgs route <mob name> [all]  - farming route through its spawns (all = the whole zone; stop / next / prev)"],
@@ -137,7 +138,15 @@ local function handler(msg)
 		elseif r == "pause" or r == "stop" then ns:GoldPause(); ns:Print(L["Gold per hour: paused."])
 		elseif r == "reset" then ns:GoldReset(); ns:Print(L["Gold per hour: reset."])
 		elseif r == "history" then ns:GoldPrintHistory()
+		elseif r == "routes" then ns:GoldPrintRoutes()
 		else ns:ToggleGoldPanel() end
+	elseif cmd == "best" or cmd == "where" then
+		local item
+		if rest ~= "" then
+			item = tonumber(rest) or ns:FindItems(rest, 1)[1]
+			if not item then ns:Print(string.format(L["No item matching \"%s\"."], rest)); return end
+		end
+		ns:ShowFarm(item)
 	elseif cmd == "scan" then
 		ns:ScanAuctionHouse()
 	elseif cmd == "price" or cmd == "value" then

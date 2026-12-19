@@ -258,9 +258,13 @@ function ns:RefreshWorldMap()
 		end
 	end
 
+	local PA = ns.PinArt
+	local glass = PA and PA.On()
 	for npcID in pairs(show) do
 		local icon = self.db.tracked[npcID]
 		local strong = icon or npcID == self.previewID
+		local info = glass and self:MobInfo(npcID)
+		local class = info and info.class
 		for srcMap in pairs(self:MapsFor(npcID)) do
 			-- how to turn this zone's coordinates into canvas coordinates
 			local proj, lo, hi
@@ -282,11 +286,17 @@ function ns:RefreshWorldMap()
 						pin.npcID, pin.point, pin.zx, pin.zy, pin.srcMap = npcID, p, p.x, p.y, srcMap
 						-- database points are drawn a bit smaller than ones you've confirmed
 						local sz = p.db and pinSize * 0.85 or pinSize
+						if glass then sz = sz * PA.SCALE end
 						pin:SetSize(sz, sz)
 						pin:ClearAllPoints()
 						pin:SetPoint("CENTER", canvas, "TOPLEFT", x * w, -y * h)
 						pin:SetFrameLevel(level)
-						pin.tex:SetTexture(ns.ICON_PATH .. (icon or 8))
+						if glass then
+							PA.Mob(pin, sz, icon, class)
+						else
+							if PA then PA.Plain(pin) end
+							pin.tex:SetTexture(ns.ICON_PATH .. (icon or 8))
+						end
 						local a = strong and (p.db and 0.85 or 1) or 0.55
 						-- a database spot you keep finding empty: faded
 						if p.db and not p.from and ns.SpotLooksMoved and ns:SpotLooksMoved(npcID, srcMap, p.x, p.y) then a = math.min(a, 0.3) end
@@ -320,6 +330,7 @@ function ns:RefreshWorldMap()
 	if s.nodeWorldmap and ns.AnyNodesShown and ns:AnyNodesShown() then
 		for name in pairs(s.nodes) do
 			local icon = ns:NodeIcon(name)
+			local kind = ns.nodes[name] and ns.nodes[name][1]
 			for srcMap in pairs(ns:NodeMaps(name)) do
 				local proj, lo, hi = projFor(srcMap, true)
 				if proj then
@@ -327,12 +338,19 @@ function ns:RefreshWorldMap()
 					for _, p in ipairs(ns:NodePoints(name, srcMap)) do
 						if nodeUsed >= MAX_NODE_PINS then break end
 						local x, y = proj(p.x, p.y)
-						if x and x >= lo and x <= hi and y >= lo and y <= hi then
+						if x and x >= lo and x <= hi and y >= lo and y <= hi and not ns:IsPicked(name, srcMap, p.x, p.y) then
 							nodeUsed = nodeUsed + 1
 							local pin = getNodePin(nodeUsed)
 							pin.node, pin.srcMap, pin.zx, pin.zy = name, srcMap, p.x, p.y
-							pin.tex:SetTexture(icon)
-							pin:SetSize(nsz, nsz)
+							if glass then
+								local gs = nsz * PA.SCALE
+								pin:SetSize(gs, gs)
+								PA.Node(pin, icon, kind)
+							else
+								if PA then PA.Plain(pin) end
+								pin.tex:SetTexture(icon)
+								pin:SetSize(nsz, nsz)
+							end
 							pin:ClearAllPoints()
 							pin:SetPoint("CENTER", canvas, "TOPLEFT", x * w, -y * h)
 							pin:SetFrameLevel(math.max(1, level - 2))

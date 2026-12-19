@@ -557,8 +557,48 @@ local function message(text)
 	return { { text = ns.Hex("faint") .. text .. "|r" } }
 end
 
+-- the best places to farm (Farm.lua), or where to farm one item
+local function farmItems()
+	local item = state.farmItem
+	local level = UnitLevel and UnitLevel("player") or 1
+	mid.header:SetText(item and string.format(L["Where to farm %s"], ns:ItemName(item) or (L["Item "] .. item))
+		or string.format(L["Best places to farm at level %d"], level))
+	local spots = ns:BestFarmSpots(item)
+	if #spots == 0 then
+		return message(item and L["No mob at your level has a drop chance counted for this item yet."]
+			or L["Nothing to rank yet: no mobs around your level have drops counted by players."])
+	end
+	local items = {}
+	if not item and not ns:MarketScanInfo() and ns.db.settings.priceSource ~= "vendor" then
+		items[1] = { text = ns.Hex("warn") .. L["Vendor prices until you scan the Auction House"] .. "|r" }
+	end
+	for _, sp in ipairs(spots) do
+		local it = mobItem(sp.npcID, sp.mapID)
+		if it then
+			local info = ns:MobInfo(sp.npcID)
+			it.text = it.text .. ns.Hex("faint") .. "  " .. ns.GetMapName(sp.mapID) .. "|r"
+			it.right = item and string.format("%.1f", sp.value) or ns.MoneyShort(sp.gold)
+			local tip = {}
+			if item then
+				tip[#tip + 1] = { string.format(L["~%.1f an hour"], sp.value), 1, 0.85, 0.4 }
+			end
+			tip[#tip + 1] = { string.format(L["~%s an hour (an estimate)"], ns.MoneyText(sp.gold, true)), 1, 0.85, 0.4 }
+			tip[#tip + 1] = { string.format(sp.measured and L["%d spawns in its best area, respawn ~%s (measured)"]
+				or L["%d spawns in its best area, respawn ~%s (a guess)"], sp.spawns, ns.FormatDuration(sp.respawn)), 0.85, 0.85, 0.85 }
+			tip[#tip + 1] = { string.format(L["~%d kills an hour, ~%s a kill"], math.floor(sp.kills + 0.5), ns.MoneyText(sp.worth, true)), 0.85, 0.85, 0.85 }
+			local rate, runs = ns.RouteGoldRate and info and ns:RouteGoldRate(info.name)
+			if rate then tip[#tip + 1] = { string.format(L["Your runs: %s an hour (%d)"], ns.MoneyText(rate, true), runs), 0.5, 1, 0.5 } end
+			tip[#tip + 1] = { L["Right-click: farm route, track, waypoint"], 0.4, 0.8, 1 }
+			it.tooltip = tip
+			items[#items + 1] = it
+		end
+	end
+	return items
+end
+
 local function buildItems()
 	local tab = state.tab
+	if tab == "farm" then return farmItems() end
 	if tab == "tracked" then
 		mid.header:SetText(L["Tracked mobs"])
 		local ids = {}
@@ -776,19 +816,21 @@ Refresh = function(resetScroll)
 	local droppers = search and state.item ~= nil
 	local gathering = state.tab == "gathering"
 	local zoneIndex = state.tab == "zones" and not state.zone
+	local farm = state.tab == "farm"
 	mid.header:SetShown(not gathering)
-	mid.back:SetShown((state.tab == "zones" and state.zone ~= nil) or droppers)
-	mid.back:SetText(droppers and L["< Search"] or L["< Zones"])
+	mid.back:SetShown((state.tab == "zones" and state.zone ~= nil) or droppers or (farm and state.farmItem ~= nil))
+	mid.back:SetText(droppers and L["< Search"] or farm and L["< Farm"] or L["< Zones"])
 	mid.mapAll:SetShown(droppers)
 	mid.routeItem:SetShown(droppers)
+	mid.bestItem:SetShown(droppers)
 	-- the header gets all the room the buttons beside it leave
 	local room = 8
-	for _, b in ipairs({ mid.back, mid.mapAll, mid.routeItem }) do if b:IsShown() then room = room + b:GetWidth() + 4 end end
+	for _, b in ipairs({ mid.back, mid.mapAll, mid.routeItem, mid.bestItem }) do if b:IsShown() then room = room + b:GetWidth() + 4 end end
 	mid.header:SetPoint("RIGHT", -room, 0)
 	for _, b in ipairs(mid.kindBtns) do b:SetShown(gathering) end
 
 	-- filters (at the top, with how many are on) where the list holds mobs
-	local chips = not gathering and not zoneIndex and state.tab ~= "tracked"
+	local chips = not gathering and not zoneIndex and state.tab ~= "tracked" and not farm
 	local on = 0
 	for _, c in ipairs(mid.chips) do
 		c:SetShown(chips)
@@ -804,7 +846,10 @@ Refresh = function(resetScroll)
 	listObj.scroll:SetPoint("TOPLEFT", 6, top - 18)
 	listObj.scroll:SetPoint("BOTTOMRIGHT", -14, 8)
 	local left, right, rightTip, mobs
-	if gathering then
+	if farm then
+		left, right, rightTip, mobs = L["Mob [level], zone"], state.farmItem and L["Per hour"] or L["Gold / h"],
+			state.farmItem and L["About how many you'd get an hour there"] or L["About how much an hour of farming it is worth at market prices"], true
+	elseif gathering then
 		left, right, rightTip = L["Herb, ore or chest (skill)"], L["Here / all"], L["How many are in your zone (green), else how many in all"]
 	elseif zoneIndex then
 		left, right, rightTip = L["Zone"], L["Mobs"], L["How many kinds of mobs spawn there"]
@@ -863,6 +908,11 @@ itemWait:SetScript("OnEvent", function()
 	itemPending = true
 	C_Timer.After(0.5, function() itemPending = false; if win:IsShown() then updateDetail() end end)
 end)
+
+function ns:ShowFarm(itemID)
+	state.farmItem = itemID
+	self:ToggleWindow("farm", true)
+end
 
 local function setTab(key)
 	if key ~= state.tab then selectMob(nil) end
@@ -1011,7 +1061,8 @@ local function buildSettings(parent)
 	y = heading(x, y, L["Map & minimap"])
 	y = check(x, y, "worldmap", L["Pins on the world map"])
 	y = check(x, y, "routes", L["Patrol routes"], L["Draw the paths that patrolling mobs walk."])
-	y = check(x, y, "showAll", L["Show every recorded mob on the map"], L["Not just tracked ones. Untracked mobs show as faded skulls."])
+	y = check(x, y, "showAll", L["Show every recorded mob on the map"], L["Not just tracked ones. Untracked mobs show faded."])
+	y = check(x, y, "glassPins", L["Glass map markers"], L["Markers in the Fantasy Glass style: a crown for elites, sparkles for rares, herbs and ore in their colours. Off: the plain icons."])
 	y = check(x, y, "mapSearch", L["Search bar on the world map"], L["A glass search box in the world map's corner."])
 	y = check(x, y, "minimap", L["Pins on the minimap"])
 	y = check(x, y, "edgeArrow", L["Minimap arrow to nearest spawn"], L["When no tracked spawn is on the minimap, an arrow on its rim points at the nearest one."])
@@ -1221,6 +1272,7 @@ local function build()
 		{ "zones", L["Zones"], "Interface\\Icons\\INV_Misc_Map02" },
 		{ "search", L["Search"], "Interface\\Icons\\INV_Misc_Spyglass_03" },
 		{ "gathering", L["Gathering"], "Interface\\Icons\\INV_Misc_Flower_02" },
+		{ "farm", L["Farm"], "Interface\\Icons\\INV_Misc_Coin_02" },
 		{ "settings", L["Settings"], "Interface\\Icons\\INV_Misc_Gear_01" },
 	}
 	-- a faint rail behind the navigation
@@ -1313,7 +1365,7 @@ local function build()
 	mid.back = T.Chip(mid, L["< Zones"], 64, 20)
 	mid.back:SetPoint("TOPRIGHT", -6, -6)
 	mid.back:SetScript("OnClick", function()
-		if state.tab == "search" then state.item = nil else state.zone = nil end
+		if state.tab == "search" then state.item = nil elseif state.tab == "farm" then state.farmItem = nil else state.zone = nil end
 		selectMob(nil)
 		Refresh(true)
 	end)
@@ -1337,6 +1389,20 @@ local function build()
 		GameTooltip:Show()
 	end)
 	mid.routeItem:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	mid.bestItem = T.Chip(mid, L["Best"], 44, 20)
+	mid.bestItem:SetPoint("RIGHT", mid.routeItem, "LEFT", -4, 0)
+	mid.bestItem:SetScript("OnClick", function()
+		if not state.item then return end
+		state.farmItem, state.tab = state.item, "farm"
+		selectMob(nil)
+		Refresh(true)
+	end)
+	mid.bestItem:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L["The best places to farm this at your level"], 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	mid.bestItem:HookScript("OnLeave", function() GameTooltip:Hide() end)
 	mid.kindBtns = {}
 	local KINDS = {
 		{ "herb", L["Herbs"], L["Show all herbs on your maps"] }, { "ore", L["Ore"], L["Show all ore on your maps"] },

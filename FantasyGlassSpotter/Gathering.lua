@@ -113,3 +113,109 @@ function ns:NearestNode(name)
 	end
 	if best then return mapID, best.x, best.y, math.sqrt(bestD) end
 end
+
+---------------------------------------------------------------------------
+-- Picked nodes: a herb, vein or chest you just gathered disappears from your maps until it's
+-- likely back, and farming routes skip it
+---------------------------------------------------------------------------
+local PICK_YARDS = 30            -- you stand this close to a node to gather it
+local PICK_BACK = 15 * 60        -- herbs and veins take about this long to come back
+
+-- gathering casts: spell -> kind (other ranks and Forever's own spells match by name)
+local CAST_KIND = {
+	[2366] = "herb", [2368] = "herb", [3570] = "herb", [11993] = "herb", [1235236] = "herb",
+	[2575] = "ore", [2576] = "ore", [3564] = "ore", [10248] = "ore", [1235230] = "ore",
+	[8613] = "skin", [8617] = "skin", [8618] = "skin", [10768] = "skin",
+}
+local castNames
+function ns.GatherCastKind(spellID)
+	local k = CAST_KIND[spellID]
+	if k then return k end
+	if not (C_Spell and C_Spell.GetSpellName) then return nil end
+	if not castNames then
+		castNames = {}
+		for id, kind in pairs(CAST_KIND) do
+			local ok, n = pcall(C_Spell.GetSpellName, id)
+			if ok and type(n) == "string" and n ~= "" then castNames[n] = kind end
+		end
+	end
+	local ok, n = pcall(C_Spell.GetSpellName, spellID)
+	return ok and n and castNames[n] or nil
+end
+
+local function pickKey(name, mapID, x, y)
+	return name .. "|" .. mapID .. "|" .. math.floor(x * 10000 + 0.5) .. ":" .. math.floor(y * 10000 + 0.5)
+end
+
+function ns:IsPicked(name, mapID, x, y)
+	local t = self.db.picked[pickKey(name, mapID, x, y)]
+	return t and time() - t < PICK_BACK or false
+end
+
+-- is any node of this route stop picked? (stops stand for nodes within 25 yards)
+function ns:StopPicked(name, mapID, stop)
+	local w, h = self.MapYards(mapID)
+	w, h = w or 1000, h or 667
+	for _, p in ipairs(self:NodePoints(name, mapID)) do
+		local dx, dy = (p.x - stop.x) * w, (p.y - stop.y) * h
+		if dx * dx + dy * dy <= 30 * 30 and not self:IsPicked(name, mapID, p.x, p.y) then return false end
+	end
+	return true
+end
+
+-- the node of this kind you're standing at: hide it for a while
+function ns:MarkPicked(kind)
+	local mapID, px, py = self.PlayerMapPos()
+	if not mapID or not self:EnsureData() then return nil end
+	local w, h = self.MapYards(mapID)
+	w, h = w or 1000, h or 667
+	local best, bestD
+	for _, name in ipairs(self:NodeTypes(kind)) do
+		for _, p in ipairs(self:NodePoints(name, mapID)) do
+			local dx, dy = (p.x - px) * w, (p.y - py) * h
+			local d = dx * dx + dy * dy
+			if d <= PICK_YARDS * PICK_YARDS and (not bestD or d < bestD) then best, bestD = p, d end
+		end
+	end
+	if not best then return nil end
+	self.db.picked[pickKey(best.node, mapID, best.x, best.y)] = time()
+	if self.MarkMapDirty then self:MarkMapDirty() end
+	if self.RefreshMinimap then self:RefreshMinimap() end
+	-- back on the maps once it's likely grown again
+	C_Timer.After(PICK_BACK + 1, function()
+		if ns.MarkMapDirty then ns:MarkMapDirty() end
+		if ns.RefreshMinimap then ns:RefreshMinimap() end
+	end)
+	return best.node, best
+end
+
+-- forget picks once their nodes are back
+function ns:PrunePicked()
+	local now = time()
+	for k, t in pairs(self.db.picked) do
+		if now - t >= PICK_BACK then self.db.picked[k] = nil end
+	end
+end
+
+local pickEv = CreateFrame("Frame")
+pickEv:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+pickEv:RegisterEvent("LOOT_READY")
+local lastGatherCast = 0
+pickEv:SetScript("OnEvent", function(_, event, unit, _, spellID)
+	if not ns.db then return end
+	local ok, err = pcall(function()
+		if event == "UNIT_SPELLCAST_SUCCEEDED" then
+			if unit ~= "player" then return end
+			local kind = ns.GatherCastKind(spellID)
+			if kind == "herb" or kind == "ore" then
+				lastGatherCast = GetTime()
+				ns:MarkPicked(kind)
+			end
+		elseif event == "LOOT_READY" and GetTime() - lastGatherCast > 5 then
+			-- opening a chest: loot from an object with no gathering cast before it
+			local guid = GetLootSourceInfo and GetNumLootItems and GetNumLootItems() > 0 and GetLootSourceInfo(1)
+			if type(guid) == "string" and guid:match("^GameObject") then ns:MarkPicked("chest") end
+		end
+	end)
+	if not ok then ns:LogError("picked " .. event, err) end
+end)

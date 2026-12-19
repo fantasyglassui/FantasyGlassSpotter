@@ -46,6 +46,8 @@ local defaults = {
 	market = {},         -- Auction House prices: ["realm-faction"] = { prices = { [itemID] = copper }, t, listings, items } (Market.lua)
 	goldSession = {},    -- the gold-per-hour session in progress (GoldRate.lua)
 	goldHistory = {},    -- finished sessions, newest first: { t, s, v, z }
+	routeStats = {},     -- gold per hour by farming route: [label] = { runs, v, s, t } (GoldRate.lua)
+	picked = {},         -- nodes you gathered, hidden until they're likely back: ["name|map|x:y"] = time (Gathering.lua)
 	settings = {
 		record = true,    -- record mobs you see (turn off for a read-only viewer)
 		bundled = true,   -- use the bundled spawn database (Data.lua)
@@ -78,6 +80,7 @@ local defaults = {
 		timerPanel = true,     -- the on-screen rare timer panel
 		timerLocked = false,
 		routeAutoAdvance = true, -- farming route: move to the next stop when you reach one
+		glassPins = true,      -- glass map markers (Pins.lua); off: the plain icons
 		goldPanel = true,      -- the gold-per-hour panel (shows once a session has loot)
 		goldLocked = false,
 		goldAutoStart = true,  -- a session starts with the first counted loot

@@ -1012,6 +1012,122 @@ do
   C_AuctionHouse = nil; C_Item = nil
 end
 
+-- 31. picked nodes, glass markers, the best places to farm, gold per hour by route
+do
+  ns:ShowNodeKind("herb")
+  WorldMapFrame:Show()
+  local p = ns:NodePoints("Peacebloom", 1429)[1]
+  local function worldPinAt()
+    for _, f in ipairs(frames) do
+      if rawget(f, "node") == "Peacebloom" and rawget(f, "srcMap") == 1429 and rawget(f, "zx") == p.x and rawget(f, "zy") == p.y and f:IsShown() then return f end
+    end
+  end
+  local function minimapPinAt()
+    for _, f in ipairs(frames) do if rawget(f, "node") == "Peacebloom" and rawget(f, "dist") == 0 and f:IsShown() then return f end end
+  end
+  PX, PY = p.x, p.y
+  ns:MarkMapDirty(); pump(); ns:RefreshMinimap()
+  local pin = worldPinAt()
+  check(pin ~= nil and minimapPinAt() ~= nil, "the herb shows on both maps before you pick it")
+  -- glass markers
+  check(pin and rawget(pin, "gBase") and pin.gBase:IsShown() and pin.gRim:IsShown() and pin.gIcon:IsShown() and not pin.tex:IsShown(),
+    "herbs are drawn as glass markers")
+  local hog = ns:ResolveMob("Hogger")
+  ns:Track(hog, 3)
+  ns:MarkMapDirty(); pump()
+  local mobPin
+  for _, f in ipairs(frames) do if rawget(f, "npcID") == hog and rawget(f, "point") and f:IsShown() then mobPin = f end end
+  check(mobPin and mobPin.gMark:IsShown() and mobPin.gGlow:IsShown() and not mobPin.gIcon:IsShown(), "a tracked mob: its mark inside a glowing glass marker")
+  ns.db.settings.glassPins = false
+  ns:MarkMapDirty(); pump()
+  check(mobPin and mobPin.tex:IsShown() and not mobPin.gBase:IsShown(), "glass markers off: the plain icons come back")
+  ns.db.settings.glassPins = true
+  ns:Untrack(hog)
+  -- picking it
+  fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-h", 2366)
+  check(ns:IsPicked("Peacebloom", 1429, p.x, p.y), "the herb you gather is marked picked")
+  ns:MarkMapDirty(); pump(); ns:RefreshMinimap()
+  check(worldPinAt() == nil, "a picked herb disappears from the world map")
+  check(minimapPinAt() == nil, "and from the minimap")
+  -- a herb route skips the stop you picked
+  ns:RouteForNode("Peacebloom", 1429)
+  local R = ns.route
+  local pickedStop
+  for i, st in ipairs(R.stops) do if ns:StopPicked("Peacebloom", 1429, st) then pickedStop = i end end
+  check(pickedStop ~= nil, "the picked herb's route stop is known")
+  R.idx = (pickedStop - 2) % #R.stops + 1
+  ns:RouteStep(1)
+  check(R.idx ~= pickedStop, "the route's waypoint skips a stop you picked clean")
+  ns:StopRoute()
+  NOW = NOW + 15 * 60 + 1
+  check(not ns:IsPicked("Peacebloom", 1429, p.x, p.y), "15 minutes later it's back")
+  ns:MarkMapDirty(); pump()
+  check(worldPinAt() ~= nil, "and on the map again")
+  ns:PrunePicked()
+  check(next(ns.db.picked) == nil, "old picks are forgotten")
+  ns:ShowNodeKind("none")
+
+  -- the best places to farm
+  UnitLevel = function() return 10 end
+  ns:ForgetFarmSpots()
+  local spots = ns:BestFarmSpots()
+  check(#spots > 0, "places to farm at level 10: " .. #spots)
+  local sorted, sane = true, true
+  for i, sp in ipairs(spots) do
+    if i > 1 and spots[i - 1].value < sp.value then sorted = false end
+    local info = ns:MobInfo(sp.npcID)
+    if not info or (info.class and info.class ~= "normal") or info.maxLevel < 4 or info.minLevel > 12 or sp.spawns < 2 then sane = false end
+  end
+  check(sorted and sane, "ranked best first, ordinary mobs around your level with a few spawns")
+  local top = spots[1]
+  check(top.kills > 0 and top.kills <= 3600 / 22 + 0.01 and math.abs(top.gold - top.kills * top.worth) < 0.01, "an hour's worth: kills an hour times worth a kill")
+  local wolf = ns:ResolveMob("Young Wolf") or ns:ResolveMob("Timber Wolf")
+  local item, itemSpots
+  for id, list in pairs(ns.dropRates) do
+    for i = 1, #list, 3 do if list[i] == 299 then item = id end end
+    if item then break end
+  end
+  if item then
+    itemSpots = ns:BestFarmSpots(item)
+    check(#itemSpots > 0 and itemSpots[1].value > 0, "where to farm one item: " .. #itemSpots)
+  end
+  ns:ShowFarm(nil)
+  check(textAny(string.format("Best places to farm at level %d", 10)) ~= nil, "the Farm tab lists them")
+  if item then
+    ns:ShowFarm(item)
+    check(textAny("< Farm") ~= nil, "farming one item has a way back")
+    ns:ShowFarm(nil)
+  end
+  SlashCmdList.FANTASYGLASSSPOTTER("best")
+
+  -- gold per hour by route
+  ns:GoldReset()
+  ns.db.goldHistory = {}
+  ns:RouteForNode("Peacebloom", 1429)
+  local label = ns.route.label
+  local LOOT = { { type = 1, id = 2447, q = 4, guid = "GameObject-0-1-0-1-1618-00009" } }
+  GetNumLootItems = function() return #LOOT end
+  GetLootSlotType = function(i) return LOOT[i].type end
+  GetLootSlotLink = function(i) return "|Hitem:" .. LOOT[i].id .. "::::|h[x]|h" end
+  GetLootSlotInfo = function(i) return nil, "x", LOOT[i].q end
+  GetLootSourceInfo = function(i) return LOOT[i].guid end
+  ns.db.market[ns.MarketKey()] = { prices = { [2447] = 50 }, t = time() }
+  fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-h2", 2366)
+  fireAll("LOOT_READY", false); fireAll("LOOT_SLOT_CLEARED", 1); fireAll("LOOT_CLOSED")
+  for _ = 1, 120 do for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, 1) end end end
+  NOW = NOW + 120
+  local rate, runs = ns:RouteGoldRate(label)
+  check(rate and runs == 1 and math.abs(rate - 200 * 3600 / ns.db.goldSession.byRoute[label].s) < 0.01, "gold per hour counts the route you're running: " .. tostring(rate))
+  ns:UpdateGoldPanel()
+  check(textAny and (function() for _, f in ipairs(STRINGS) do if type(f._st.text) == "string" and f._st.text:find("Route: ", 1, true) then return true end end end)(), "the gold panel names the route")
+  ns:GoldReset()
+  local st = ns.db.routeStats[label]
+  check(st and st.runs == 1 and st.v == 200 and ns.db.goldHistory[1].r == label, "reset files the run under its route")
+  check(#ns:RouteGoldRates() == 1, "routes compared by gold per hour")
+  ns:StopRoute()
+  SlashCmdList.FANTASYGLASSSPOTTER("gold routes")
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

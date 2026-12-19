@@ -316,7 +316,7 @@ function ns:StartRoute(pointsByMap, label, opts)
 	end
 	self.route = {
 		mapID = mapID, stops = stops, idx = 1, label = label, length = length,
-		respawn = opts.respawn, kind = opts.kind,
+		respawn = opts.respawn, kind = opts.kind, node = opts.node,
 	}
 	self:RouteWaypoint(true)
 	if self.MarkMapDirty then self:MarkMapDirty() end
@@ -360,7 +360,7 @@ end
 function ns:RouteForNode(name, mapID)
 	local byMap = {}
 	for m in pairs(self:NodeMaps(name)) do byMap[m] = self:NodePoints(name, m) end
-	self:StartRoute(byMap, name, { mapID = mapID, kind = "node" })
+	self:StartRoute(byMap, name, { mapID = mapID, kind = "node", node = name })
 	self:SetNodeShown(name, true)
 end
 
@@ -396,8 +396,13 @@ end
 function ns:RouteStep(delta)
 	local R = self.route
 	if not R then return end
-	R.idx = ((R.idx - 1 + delta) % #R.stops) + 1
-	if R.idx == 1 and delta > 0 then R.laps = (R.laps or 0) + 1 end
+	local n = #R.stops
+	for _ = 1, n do
+		R.idx = ((R.idx - 1 + delta) % n) + 1
+		if R.idx == 1 and delta > 0 then R.laps = (R.laps or 0) + 1 end
+		-- a herb or vein route skips stops you've already picked clean
+		if not (R.node and ns.StopPicked and ns:StopPicked(R.node, R.mapID, R.stops[R.idx])) then break end
+	end
 	self:RouteWaypoint(true)
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.UpdateRouteBar then self:UpdateRouteBar() end
