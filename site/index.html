@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy Glass Spotter: WoW: Forever spawns, drops, herbs and ore</title>
+<meta name="description" content="Where mobs spawn on WoW: Forever, what they drop and how often, and where herbs, ore and chests are. The data from the Fantasy Glass Spotter add-on.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#">
+    <img src="icon.svg" alt="" width="34" height="34">
+    <span><b>Fantasy Glass</b> Spotter</span>
+  </a>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search mobs, items, herbs, ore, zones..." autocomplete="off" spellcheck="false" aria-label="Search">
+  </div>
+  <nav>
+    <a href="#zones">Zones</a>
+    <a href="#nodes">Herbs &amp; ore</a>
+    <a href="https://www.curseforge.com/projects/1882649" rel="noopener">Get the add-on</a>
+  </nav>
+</header>
+<main id="view" aria-live="polite">
+  <p class="loading">Loading the data...</p>
+</main>
+<footer>
+  <p>
+    Spawn, patrol, loot and name data: <a href="https://github.com/Questie/QuestieDB" rel="noopener">QuestieDB</a> (GPLv3), Classic data converted to WoW: Forever maps.
+    Forever creatures, spots and drop chances: <a href="https://wowaddons.gg/data" rel="noopener">WoW Forever Community Data Pack</a> by WowAddons and its contributors,
+    <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> (<a href="ForeverPackLicense.txt">notice</a>).
+  </p>
+  <p>
+    Made by DustyMouse. <a href="https://github.com/fantasyglassui/FantasyGlassSpotter" rel="noopener">Source on GitHub</a>.
+    Not affiliated with Blizzard Entertainment. Maps are drawn as plain grids (0-100 coordinates, as in game).
+    <span id="built"></span>
+  </p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

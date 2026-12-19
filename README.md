@@ -8,6 +8,7 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 (interface 16001), in a fantasy glass look.
 
 **[Download on CurseForge](https://www.curseforge.com/wow/addons/fantasy-glass-spotter)** ·
+**[Spotter website](https://fantasyglassui.github.io/FantasyGlassSpotter/)** ·
 **[Report a bug or suggest an idea](../../issues/new/choose)** · **[What's changed](RELEASE.md)**
 
 <p align="center">
@@ -34,16 +35,26 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 - **Patrol routes** drawn on the maps for 579 patrolling mobs.
 - **Herbs, ore and treasure chests**: 51 node types, about 25,000 positions, on your maps. What you
   gather disappears until it's likely back, and herb and ore routes skip it.
-- **Glass map markers**: crowns on elites, sparkles on rares, herbs and ore rounded in their colours.
+- **Glass map markers**: crowns on elites, sparkles on rares; herbs round, ore diamond-shaped and chests
+  square, so they tell apart without colour. Click any marker for a waypoint with its name.
+- **Gathering that learns**: how long nodes take to come back is learned from what you pick, picked nodes
+  are shared with other Spotter players nearby, and **My skill** hides herbs and ore above your skill.
 - **Best places to farm** (Farm tab, `/fgs best [item]`): mobs at your level ranked by estimated gold
   per hour, or where to farm one item.
 - **Farming routes**: a short loop through a mob's spawns, every mob that drops an item, or a herb
-  or ore, with a waypoint that moves to the next stop as you go.
+  or ore, with a waypoint that moves to the next stop as you go. **Edit** a route on the world map
+  (drag, add and remove stops), **save** loops by name and **share** them as a code (`/fgs route ...`).
+- **Best places to gather**: the Farm tab ranks zones for the herbs and ore you can gather.
 - **What drops this?**: search an item to see which mobs drop it, with drop chances players counted.
 - **Gold per hour**: scan the Auction House once (the **Spotter: scan prices** button, or `/fgs scan`)
   and Spotter values what you gather and skin at market prices, in a small panel: gold per hour, the
   items earning most, and past sessions (`/fgs gold`). Right-click it to choose what counts. Drop
-  tooltips show prices and what a kill is worth; `/fgs price <item>` prints one.
+  tooltips show prices and what a kill is worth; `/fgs price <item>` prints one. Prices show whether
+  they went up or down since the scan before, vendor trash counts too, full bags pause the count, a
+  summary prints when you stop, and `/fgs gold export` gives your sessions as CSV.
+- **Tooltips and nameplates**: respawn times, when a rare is usually up and what a kill is worth in unit
+  tooltips; the best dropper and price in item tooltips; a mark over tracked mobs' and rares' nameplates.
+- **Camp a rare with your group**: everyone sees who waits for what.
 - **Search** on the world map, **filters** (rares, elites, your level), **sharing** with friends by
   code and live with your party, raid or guild.
 - **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.
@@ -59,7 +70,9 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
   AetherGuide fill gaps on your maps; AetherGuide gets Spotter's spots in return; and any add-on can read
   Spotter's spawns, rares and nodes, and hear about sightings, through `FantasyGlassSpotter_API`
   ([API.md](FantasyGlassSpotter/API.md)).
-- Interface in **English and German**; mob and item names in 10 languages.
+- Interface in **English, German and French**; mob and item names in 10 languages.
+- **Light**: scanning pauses in dungeons, battlegrounds and cities; `/fgs perf` shows memory and what
+  takes time; `/fgs health` lists zones where the data is thin; settings can be kept per character.
 - **Contribute data**: an opt-in code with what your recordings add to the database, for the
   [Spawn data form](../../issues/new?template=spawn_data.yml). Spots several players report go into the next release.
 
@@ -79,6 +92,7 @@ Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
 | `tools/` | Builds the data from QuestieDB, imports the WoW Forever data pack, merges players' contributions, draws the logo (`logo.py`) |
 | `contributions/` | Players' spawn data codes, merged into `FantasyGlassSpotter_Data/Community.lua` |
 | `media/` | The logo and screenshots |
+| `site/` | The [Spotter website](https://fantasyglassui.github.io/FantasyGlassSpotter/), built from the data by `tools/build_site.js` and published by the Website workflow |
 
 ## Releasing
 
@@ -89,7 +103,7 @@ the zip to CurseForge and GitHub. A version like `1.1.0-beta.1` is filed as a Be
 ## Translating
 
 Every text goes through `L["English text"]`. A language is one file in `FantasyGlassSpotter/Locales/`
-(see `deDE.lua`), added to the TOC after `Locale.lua`. Texts a file leaves out stay in English, and
+(see `deDE.lua` or `frFR.lua`), added to the TOC after `Locale.lua`. Texts a file leaves out stay in English, and
 `npm test` checks that each translation keeps its placeholders (`%d`, `%s`) and color codes.
 
 ## Adding contributed data

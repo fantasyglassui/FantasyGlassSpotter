@@ -3,6 +3,43 @@
 - **New look: Frosted HUD.** Navy glass windows with Cinzel titles, small uppercase section labels, and every number (gold, timers, distances, counts) in a monospaced font so columns line up and read at a glance. Gold amounts are shown in gold. With Fantasy Glass UI installed, Spotter still follows your theme's colours and fonts. Russian keeps Exo 2 for titles; Chinese and Korean use the game's own font.
 - Fonts included: Cinzel and JetBrains Mono, both under the SIL Open Font License (licences in Media/Fonts).
 
+**Gathering**
+- **Nodes learn when they're back.** Spotter times how long each herb, vein or chest type takes to come back from what you pick, and hides picked nodes for that long instead of a fixed 15 minutes.
+- **Shared picks.** A node another Spotter player picks near you disappears from your maps too (over the Spotter network).
+- **Shapes, not just colours:** herbs are round, ore diamond-shaped and chests square on the maps.
+- **My skill** (Gathering tab, on by default): herbs and ore above your Herbalism or Mining stay off the maps; in the list they're dimmed.
+- **Best places to gather:** the Farm tab's new **Herbs & ore** switch ranks zones for the herbs and ore you can gather, by estimated gold per hour; a click shows them and starts a route through them all.
+
+**Gold per hour**
+- **Price trends:** after a new Auction House scan, prices show whether they went up or down since the scan before (in `/fgs price` and the panel's tooltips).
+- **Is it worth it?** An item's droppers list opens with its best dropper, how many kills it takes and what a kill is worth.
+- **Vendor trash** (grey items from mobs) counts, at what a vendor pays.
+- **Bags full:** a warning at 2 free slots; at none, gold per hour pauses.
+- **A summary in chat** when a session pauses or ends: time, value, gold per hour and the best item.
+- **Export:** `/fgs gold export` (or the panel's menu) gives your sessions and routes as CSV to paste into a spreadsheet.
+
+**Routes and the map**
+- **Click a map marker** (mob, rare, herb, ore or chest) for a waypoint with its name.
+- **Edit routes:** the route bar's **Route...** menu (or `/fgs route edit`) lets you drag stops on the world map, shift-click to remove one and alt-click to add one; **Add a stop where I stand** works anywhere.
+- **Save routes** by name and run them again (`/fgs route save <name>`, `/fgs route load <name>`, `/fgs route saved`); 30 are kept.
+- **Share routes** as a code (`/fgs route share`); friends paste it with `/fgs route import`. Codes from others can't carry colour or link codes and only name herbs and ore Spotter knows.
+
+**Rares and mobs**
+- **When rares are up:** Spotter counts the hour of each rare sighting and, once there's a pattern, says when it's usually seen ("Usually seen 19:00-22:00").
+- **Camp a rare with your group:** right-click a rare, **Camp it with my group**: your party or raid sees who's waiting for what.
+- **Nameplate tags:** a tracked mob's mark, or a gold star for rares (with who's camping it), over its nameplate.
+- **Tooltip lines:** mobs show respawn time, usual hours and what a kill is worth; items show their best dropper or Auction House price and trend.
+
+**Lighter, and tools**
+- **Pauses in dungeons, battlegrounds and cities**, where there's nothing to farm (Settings > Advanced).
+- **`/fgs perf`** measures for 30 seconds and prints memory and what took time.
+- **Settings for this character only** (Settings > Advanced, or `/fgs char`).
+- **`/fgs health`** lists the zones where the spawn data is thinnest, where your recordings help most (`/fgs health all` for every zone).
+- **French interface.** Fantasy Glass Spotter now speaks French on French clients.
+
+**Website**
+- The **Spotter website** shows every mob's spawns, drops and skinning, items' best droppers, herbs, ore and zones, built from the add-on's data: https://fantasyglassui.github.io/FantasyGlassSpotter/
+
 ## 2.0.1
 
 - **Herbs and ore start switched off.** Picking Gathering or Everything no longer switches every herb and ore on, which slowed the game; you pick the ones you want in the Gathering tab. After updating, every herb and ore is switched off once.

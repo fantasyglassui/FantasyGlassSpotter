@@ -6,6 +6,16 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
 	{
+		version = "2.1.0",
+		{ L["A frosted look"], L["Navy glass, Cinzel titles and every number in a monospaced font, so columns line up."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
+		{ L["Smarter gathering"], L["Nodes learn how long they take to come back, picks are shared, herbs, ore and chests have their own shapes, and My skill hides what you can't gather yet."], "Interface\\Icons\\INV_Misc_Flower_02" },
+		{ L["Routes you can keep"], L["Edit stops on the world map, save loops by name and share them as a code. Click any map marker for a waypoint. /fgs route"], "Interface\\Icons\\INV_Misc_Map_01" },
+		{ L["More from gold per hour"], L["Price trends, the best dropper for an item, vendor trash, a pause when bags are full, a summary when you stop and CSV export."], "Interface\\Icons\\INV_Misc_Coin_02" },
+		{ L["Rares, nameplates and tooltips"], L["When a rare is usually up, camping it with your group, marks over nameplates, and Spotter lines in mob and item tooltips."], "Interface\\Icons\\INV_Misc_PocketWatch_01" },
+		{ L["Lighter, and per character"], L["No scanning in dungeons, battlegrounds and cities. /fgs perf, /fgs health, and settings for one character (/fgs char)."], "Interface\\Icons\\Ability_Repair" },
+		{ L["French interface"], L["Fantasy Glass Spotter now speaks French on French clients. Every mob, drop and herb is also on the Spotter website."], "Interface\\Icons\\INV_Misc_Book_09" },
+	},
+	{
 		version = "2.0.0",
 		{ L["Glass map markers"], L["Every pin redrawn in the Fantasy Glass style: crowns on elites, sparkles on rares, herbs and ore in their colours."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
 		{ L["Picked nodes disappear"], L["Herbs, veins and chests you gather vanish from your maps until they're likely back, and routes skip them."], "Interface\\Icons\\INV_Misc_Flower_02" },
