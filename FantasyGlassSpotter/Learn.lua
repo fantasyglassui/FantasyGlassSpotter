@@ -286,8 +286,10 @@ end
 ---------------------------------------------------------------------------
 local scanAcc, sweepAcc = 0, 0
 local frame = CreateFrame("Frame")
+ns.perfFrames = ns.perfFrames or {}
+ns.perfFrames["patrol & spot learning"] = frame
 frame:SetScript("OnUpdate", function(_, elapsed)
-	if not ns.db then return end
+	if not ns.db or (ns.ScanPaused and ns:ScanPaused()) then return end
 	scanAcc, sweepAcc = scanAcc + elapsed, sweepAcc + elapsed
 	if scanAcc >= SCAN_EVERY then
 		scanAcc = 0

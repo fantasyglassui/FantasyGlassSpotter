@@ -20,6 +20,9 @@ local HELP = {
 	L["/fgs price <item>  - an item's market price"],
 	L["/fgs route <mob name> [all]  - farming route through its spawns (all = the whole zone; stop / next / prev)"],
 	L["/fgs route save <name> | load <name> | saved | share | import | edit | add  - keep, share and change routes"],
+	L["/fgs perf  - memory and what takes time, measured for 30 seconds"],
+	L["/fgs health [all]  - zones where the spawn data is thin"],
+	L["/fgs char  - settings for this character only (again: back to shared)"],
 	L["/fgs gather herbs | ore | chests | none | <node name>  - show nodes on your maps"],
 	L["/fgs watch <name>  - add / remove a rare on your watchlist"],
 	L["/fgs rarealerts all | watchlist | off  - which rares alert you"],
@@ -161,6 +164,11 @@ local function handler(msg)
 			local trend = ns:TrendText(id)
 			ns:Print(string.format(L["%s: %s each (Auction House, scanned %s ago)"], name, ns.MoneyText(p), ns.FormatDuration(age or 0)) .. (trend and ("  " .. trend) or ""))
 		else ns:Print(string.format(L["%s: %s each (what a vendor pays)"], name, ns.MoneyText(p))) end
+	elseif cmd == "perf" then ns:StartPerf(tonumber(rest))
+	elseif cmd == "health" then ns:PrintDataHealth(rest:lower() == "all")
+	elseif cmd == "char" or cmd == "character" then
+		ns:UseCharacterSettings(not ns:UsesCharacterSettings())
+		ns:Print(ns:UsesCharacterSettings() and L["This character now has its own settings."] or L["This character uses the shared settings again."])
 	elseif cmd == "route" or cmd == "farm" then
 		-- "... all": the whole zone, not just the area with the most spawns
 		local whole = false

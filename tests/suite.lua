@@ -1692,6 +1692,69 @@ do
   UnitGUID, UnitClassification = saveGUID, saveCls
 end
 
+-- 39. lighter and tooling: pause in cities and dungeons, /fgs perf, character settings, data health
+do
+  -- pausing
+  local resting, inside = true, false
+  IsResting = function() return resting end
+  IsInInstance = function() return inside, inside and "party" or "none" end
+  fireAll("PLAYER_UPDATE_RESTING")
+  local p, why = ns:ScanPaused()
+  check(p and why == "city", "scanning pauses in cities")
+  local before = ns.db.mobs[3100]
+  CUR_GUID = "Creature-0-1-0-1-3100-00000ABCDE"
+  ns:RecordUnit("target")
+  check(ns.db.mobs[3100] == before, "nothing is recorded while paused")
+  resting, inside = false, true
+  fireAll("ZONE_CHANGED_NEW_AREA")
+  check(select(2, ns:ScanPaused()) == "instance", "and in dungeons")
+  ns.db.settings.pauseScan = false
+  fireAll("ZONE_CHANGED_NEW_AREA")
+  check(not ns:ScanPaused(), "unless turned off")
+  ns.db.settings.pauseScan = true
+  inside = false
+  fireAll("ZONE_CHANGED_NEW_AREA")
+  check(not ns:ScanPaused(), "out in the world it scans")
+  IsResting, IsInInstance = nil, nil
+  fireAll("ZONE_CHANGED_NEW_AREA")
+  -- perf
+  local said = {}
+  local realPrint = ns.Print
+  ns.Print = function(self, m) said[#said + 1] = m end
+  local realRefresh = ns.RefreshWorldMap
+  ns:StartPerf(5)
+  check(ns.perfRunning and ns.RefreshWorldMap ~= realRefresh, "/fgs perf measures the busy parts")
+  ns:RefreshWorldMap()
+  pump(2)
+  ns:StopPerf(5)
+  ns.Print = realPrint
+  local text = table.concat(said, "\n")
+  check(ns.RefreshWorldMap == realRefresh and not ns.perfRunning, "and puts everything back")
+  check(text:find("RefreshWorldMap: %d+ calls") and text:find("Saved: "), "the report lists what ran and what's saved: " .. text:sub(1, 200))
+  check(text:find("minimap pins", 1, true) or text:find("patrol", 1, true), "frames that run every frame are measured too")
+  -- character settings
+  local shared = ns.db.settings
+  shared.pinSize = 20
+  ns:UseCharacterSettings(true)
+  check(ns:UsesCharacterSettings() and ns.db.settings ~= shared and ns.db.settings.pinSize == 20, "a character can take its own copy of the settings")
+  ns.db.settings.pinSize = 28
+  check(shared.pinSize == 20, "changing it leaves the shared ones alone")
+  fireAll("PLAYER_LOGOUT")
+  check(ns.db.settings == shared and not ns:UsesCharacterSettings(), "before the game saves, the shared settings go back in place")
+  fireAll("PLAYER_LOGIN")
+  check(ns:UsesCharacterSettings() and ns.db.settings.pinSize == 28, "and the next login picks this character's again")
+  ns:UseCharacterSettings(false)
+  check(ns.db.settings == shared and shared.pinSize == 20, "unticking goes back to the shared settings")
+  fireAll("PLAYER_LOGIN")
+  check(not ns:UsesCharacterSettings(), "and stays there")
+  -- data health
+  local list = ns:DataHealth()
+  check(#list > 0 and list[1].score <= list[#list].score, "zones are ranked thinnest first (" .. #list .. ")")
+  check(ns:HealthLine(list[1]):find("mobs"), "with a line on what's thin: " .. ns:HealthLine(list[1]))
+  ns:PrintDataHealth(true)
+  check(FantasyGlassSpotterCopyFrame:IsShown(), "the full list opens to copy")
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

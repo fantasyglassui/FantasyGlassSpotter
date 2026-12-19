@@ -458,6 +458,8 @@ end)
 -- move on when you reach the current stop
 local watcher = CreateFrame("Frame")
 local acc = 0
+ns.perfFrames = ns.perfFrames or {}
+ns.perfFrames["farming route"] = watcher
 watcher:SetScript("OnUpdate", function(_, elapsed)
 	acc = acc + elapsed
 	if acc < 0.5 then return end

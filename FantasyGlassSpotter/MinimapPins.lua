@@ -323,6 +323,8 @@ local lastMap, lastX, lastY, lastFacing, lastZoom
 local changed = true
 ns:OnChange(function() changed = true end)
 function ns:MarkMinimapDirty() changed = true end
+ns.perfFrames = ns.perfFrames or {}
+ns.perfFrames["minimap pins"] = driver
 driver:SetScript("OnUpdate", function(_, elapsed)
 	t = t + elapsed
 	if t < 0.1 then return end

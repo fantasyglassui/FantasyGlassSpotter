@@ -302,6 +302,8 @@ ns.ScanVignettes = scanVignettes
 -- rares move: poll positions once a second while any marker is up
 local poll = CreateFrame("Frame")
 local pollT = 0
+ns.perfFrames = ns.perfFrames or {}
+ns.perfFrames["rare markers"] = poll
 poll:SetScript("OnUpdate", function(_, elapsed)
 	pollT = pollT + elapsed
 	if pollT < 1 then return end

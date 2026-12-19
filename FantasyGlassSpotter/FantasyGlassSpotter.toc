@@ -44,6 +44,7 @@ RareLog.lua
 MapSearch.lua
 MinimapButton.lua
 Diag.lua
+Tools.lua
 Prune.lua
 Contribute.lua
 Welcome.lua

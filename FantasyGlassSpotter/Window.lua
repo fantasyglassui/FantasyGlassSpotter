@@ -1124,6 +1124,23 @@ local function buildSettings(parent)
 
 	x, y = COL_X[1], -4
 	y = heading(x, y, L["Recording"])
+	do
+		local cb = T.Check(into, L["Settings for this character only"])
+		cb:SetPoint("TOPLEFT", x + 2, y)
+		cb:SetScript("OnClick", function(self)
+			ns:UseCharacterSettings(self:GetChecked() and true or false)
+			p:Update()
+		end)
+		cb:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(L["This character keeps its own copy of every setting. Untick to use the shared settings again (its own are kept)."], 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		p.charCheck = cb
+		y = y - 22
+	end
+	y = check(x, y, "pauseScan", L["Pause in dungeons, battlegrounds and cities"], L["No scanning where there's nothing to farm. Saves a little time every frame."])
 	y = check(x, y, "bundled", L["Use the spawn database"], L["Include the bundled database (Classic spawns converted to WoW: Forever maps by QuestieDB)."])
 	y = check(x, y, "otherAddons", L["Spots from other add-ons"], L["Show spawn spots that other installed add-ons know (Questie, AetherGuide) where you and the database have none."])
 	y = heading(x, y - 8, L["Rares"])
@@ -1257,6 +1274,7 @@ local function buildSettings(parent)
 
 	function p:Update()
 		for key, cb in pairs(self.checks) do cb:SetChecked(ns.db.settings[key]) end
+		if self.charCheck then self.charCheck:SetChecked(ns:UsesCharacterSettings()) end
 		self.updPin()
 		self.updScale()
 		self.updCd()

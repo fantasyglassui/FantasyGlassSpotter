@@ -78,6 +78,7 @@ local defaults = {
 		groupRareAlerts = true,-- alert when someone in your group spots a rare
 		vignettes = true,      -- use rare markers (vignettes) if the client has them
 		livePins = true,       -- live pins for rares whose marker is visible
+		pauseScan = true,      -- no scanning in dungeons, battlegrounds and cities (Tools.lua)
 		nameplateTags = true,  -- a mark over tracked mobs' and rares' nameplates
 		tooltipLines = true,   -- respawn, worth and price lines in unit and item tooltips
 		rareAlerts = "all",    -- "all", "watchlist" or "off"
@@ -309,6 +310,7 @@ function ns:SeenGUID(guid) return seenGUID[guid] end
 function ns:MarkSeen(guid) seenGUID[guid] = seenGUID[guid] or { q = 2, m = 0 } end -- (an exact marker sighting)
 
 local function recordUnit(unit)
+	if ns.ScanPaused and ns:ScanPaused() then return end
 	if not UnitExists(unit) then return end
 	local guid = clean(UnitGUID(unit))
 	local npcID = ns.NpcIDFromGUID(guid)
