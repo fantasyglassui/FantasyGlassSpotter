@@ -1149,6 +1149,8 @@ local function buildSettings(parent)
 	y = check(x, y, "glassPins", L["Glass map markers"], L["Markers in the Fantasy Glass style: a crown for elites, sparkles for rares, herbs and ore in their colours. Off: the plain icons."])
 	y = check(x, y, "mapSearch", L["Search bar on the world map"], L["A glass search box in the world map's corner."])
 	y = check(x, y, "edgeArrow", L["Minimap arrow to nearest spawn"], L["When no tracked spawn is on the minimap, an arrow on its rim points at the nearest one."])
+	y = check(x, y, "nameplateTags", L["Tags on nameplates"], L["A tracked mob's mark, or a gold star for rares, over its nameplate."])
+	y = check(x, y, "tooltipLines", L["Spotter lines in tooltips"], L["Respawn time, when a rare is usually up and what a kill is worth on mobs; best dropper and price on items."])
 	p.updPin, y = stepper(x, y - 4, function() return L["Map pin size:  "] .. ns.db.settings.pinSize end, function(d)
 		local st = ns.db.settings
 		st.pinSize = math.max(8, math.min(32, st.pinSize + d * 2))

@@ -129,6 +129,7 @@ function ns:MobMenu(npcID, mapID, opts)
 		{ L["Waypoint to nearest spawn"], function() self:SetWaypoint(npcID) end, ICON.way, disabled = not hasSpots },
 		{ L["Farm route"], function() self:RouteForMob(npcID, mapID) end, ICON.route, disabled = not hasSpots },
 		{ watched and L["Unwatch"] or L["Watch rare"], function() self:ToggleWatch(npcID) end, ICON.watch, hidden = not (rare or watched) },
+		{ self.IsCamping and self:IsCamping(npcID) and L["Stop camping"] or L["Camp it with my group"], function() self:ToggleCamp(npcID) end, "Interface\\Icons\\INV_Misc_PocketWatch_01", hidden = not rare or not self.ToggleCamp },
 		{ L["Forget my data"], function()
 			self.db.mobs[npcID] = nil
 			self:Print(L["Forgot your recordings of "] .. name)

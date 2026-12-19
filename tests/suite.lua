@@ -1618,6 +1618,80 @@ do
   ns:SetNodeShown("Peacebloom", false)
 end
 
+-- 38. rares and mobs: spawn windows, camping, nameplate tags, tooltip lines
+do
+  ns.db.rareHours = {}
+  local base = os and os.time and os.time({ year = 2026, month = 12, day = 1, hour = 19, min = 10 }) or 0
+  local realDate = date
+  date = function(fmt, t) if fmt == "%H" then return string.format("%02d", math.floor(((t or 0) % 86400) / 3600)) end return realDate(fmt, t) end
+  for _, hr in ipairs({ 19, 20, 19, 21, 3 }) do ns:CountRareHour(61, hr * 3600 + 60) end
+  local from, to, inside, total = ns:RareSpawnWindow(61)
+  check(from == 19 and to == 22 and inside == 4 and total == 5, "a rare's usual hours: " .. tostring(from) .. "-" .. tostring(to))
+  check(ns:RareWindowText(61):find("19:00%-22:00"), "and they read well: " .. tostring(ns:RareWindowText(61)))
+  ns.db.rareHours[62] = nil
+  for _, hr in ipairs({ 1, 7, 13, 19 }) do ns:CountRareHour(62, hr * 3600) end
+  check(not ns:RareSpawnWindow(62), "no window when sightings are spread out")
+  date = realDate
+  -- a sighting counts its hour
+  local before = 0
+  for i = 1, 24 do before = before + ((ns.db.rareHours[61] or {})[i] or 0) end
+  NOW = NOW + 600
+  ns:RareSeen(61, "Thuros Lightfingers", 37, 0.5, 0.5, nil, "marker")
+  local after = 0
+  for i = 1, 24 do after = after + (ns.db.rareHours[61][i] or 0) end
+  check(after == before + 1, "seeing a rare counts the hour")
+  -- camping
+  local sent = {}
+  local realSG = ns.Share.SendGroup
+  ns.Share.SendGroup = function(msg) sent[#sent + 1] = msg end
+  ns.db.watchlist[61] = nil
+  ns:ToggleCamp(61)
+  check(ns:IsCamping(61) and ns.db.watchlist[61] and sent[1] == "C|61|0|0|0|1", "camping a rare tells the group and watches it: " .. tostring(sent[1]))
+  ns:CampMessage("Brann", 61, true)
+  local c = ns:CampersOf(61)
+  check(c and c[1] == "Brann" and c[2] == "you", "who camps it shows")
+  ns:ToggleCamp(61)
+  check(not ns:IsCamping(61) and sent[2] == "C|61|0|0|0|0", "and stopping says so")
+  ns:CampMessage("Brann", 61, false)
+  check(not ns:CampersOf(61), "camps end")
+  ns.Share.SendGroup = realSG
+  ns.db.watchlist[61] = nil
+  -- nameplate tags
+  local plate = CreateFrame("Frame", nil, UIParent)
+  plate.IsForbidden = function() return false end
+  C_NamePlate = { GetNamePlateForUnit = function() return plate end }
+  local saveGUID, saveCls = UnitGUID, UnitClassification
+  UnitGUID = function() return "Creature-0-1-0-1-61-0000AAAA" end
+  UnitClassification = function() return "rare" end
+  fireAll("NAME_PLATE_UNIT_ADDED", "nameplate1")
+  check(rawget(plate, "FGSTag") and plate.FGSTag:IsShown(), "rares get a tag on their nameplate")
+  ns.db.settings.nameplateTags = false
+  fireAll("NAME_PLATE_UNIT_ADDED", "nameplate1")
+  check(not plate.FGSTag:IsShown(), "tags can be turned off")
+  ns.db.settings.nameplateTags = true
+  UnitClassification = function() return "normal" end
+  UnitGUID = function() return "Creature-0-1-0-1-999999-0000AAAA" end
+  fireAll("NAME_PLATE_UNIT_ADDED", "nameplate1")
+  check(not plate.FGSTag:IsShown(), "ordinary mobs get none")
+  C_NamePlate = nil
+  -- tooltip lines
+  UnitGUID = function() return "Creature-0-1-0-1-61-0000AAAA" end
+  local added = {}
+  local tt = { AddLine = function(_, t) added[#added + 1] = t end, Show = function() end }
+  ns.db.rareHours[61] = { [20] = 3, [21] = 2 }
+  ns.TooltipUnitLines(tt, "mouseover")
+  check(added[1] and added[1]:find("Usually seen"), "unit tooltips say when a rare is usually up: " .. tostring(added[1]))
+  added = {}
+  ns.db.settings.tooltipLines = false
+  ns.TooltipUnitLines(tt, "mouseover")
+  check(#added == 0, "tooltip lines can be turned off")
+  ns.db.settings.tooltipLines = true
+  added = {}
+  ns.TooltipItemLines(tt, 159)
+  check(added[1] and added[1]:find("Best: ", 1, true), "item tooltips name the best dropper: " .. tostring(added[1]))
+  UnitGUID, UnitClassification = saveGUID, saveCls
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

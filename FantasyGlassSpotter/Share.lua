@@ -219,6 +219,15 @@ function Share.Broadcast(msg)
 	end
 end
 
+-- to your party or raid only (camping a rare)
+function Share.SendGroup(msg)
+	if not registered then return end
+	local ch = (IsInRaid and IsInRaid() and "RAID") or (IsInGroup and IsInGroup() and "PARTY")
+	if not ch then return end
+	if #queue >= 40 then table.remove(queue, 1) end
+	queue[#queue + 1] = { ch, msg }
+end
+
 -- send at most ~2 messages a second
 local sender = CreateFrame("Frame")
 local acc = 0
@@ -301,6 +310,8 @@ local function onMessage(text, channel, sender)
 		if rare and s.groupRareAlerts then
 			ns:RareSeen(npcID, mobName, mapID, x, y, nil, "party:" .. who)
 		end
+	elseif kind == "C" then
+		if channel ~= "GUILD" and ns.CampMessage then ns:CampMessage(who, npcID, e == "1") end
 	elseif kind == "K" then
 		local t = tonumber(e)
 		if t and ns.RecordKill then ns:RecordKill(npcID, mapID, x, y, t, nil, true) end

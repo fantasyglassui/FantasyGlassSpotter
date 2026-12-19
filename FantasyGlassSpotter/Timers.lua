@@ -197,6 +197,7 @@ function ns:RareSeen(npcID, name, mapID, x, y, guid, source)
 		if source == "marker" then last.src = source end
 	else
 		table.insert(log, 1, { id = npcID, name = name, t = t, m = mapID, x = x, y = y, src = source })
+		if self.CountRareHour then self:CountRareHour(npcID, t) end
 		while #log > LOG_MAX do table.remove(log) end
 	end
 

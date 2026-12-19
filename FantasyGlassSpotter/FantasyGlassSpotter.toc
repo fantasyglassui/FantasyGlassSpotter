@@ -37,6 +37,7 @@ GoldRate.lua
 Farm.lua
 Share.lua
 Network.lua
+Insight.lua
 Learn.lua
 Window.lua
 RareLog.lua

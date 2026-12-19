@@ -38,6 +38,7 @@ local defaults = {
 	kills = {},    -- [npcID] = { {t, m, x, y}, ... } recent kills
 	respawn = {},  -- [npcID] = { seconds, ... } measured respawn times
 	rareLog = {},  -- newest first: { id, name, t, m, x, y, src }
+	rareHours = {},   -- [npcID] = { [hour+1] = sightings }: when rares are up (Insight.lua)
 	watchlist = {},   -- [npcID] = true: rares to alert for in "watchlist" mode
 	rareAlerted = {}, -- [npcID] = last alert time (cooldown)
 	recentSearches = {}, -- the window's last searches, newest first
@@ -77,6 +78,8 @@ local defaults = {
 		groupRareAlerts = true,-- alert when someone in your group spots a rare
 		vignettes = true,      -- use rare markers (vignettes) if the client has them
 		livePins = true,       -- live pins for rares whose marker is visible
+		nameplateTags = true,  -- a mark over tracked mobs' and rares' nameplates
+		tooltipLines = true,   -- respawn, worth and price lines in unit and item tooltips
 		rareAlerts = "all",    -- "all", "watchlist" or "off"
 		rareCooldown = 10,     -- minutes before the same rare alerts again
 		nodes = {},            -- [node name] = true: herb / ore / chest types shown on the maps
