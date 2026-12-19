@@ -12,10 +12,13 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 **[Report a bug or suggest an idea](../../issues/new/choose)** · **[What's changed](RELEASE.md)**
 
 <p align="center">
-  <img src="media/screenshots/rare-details.png" width="49%" alt="A rare's spawn and drops">
-  <img src="media/screenshots/gathering.png" width="49%" alt="Herbs, ore and chests">
+  <img src="media/screenshots/spawns.png" width="49%" alt="Spawns: a mob's spawns, timers and drops">
+  <img src="media/screenshots/rares.png" width="49%" alt="Rares: who's up now and who was killed">
 </p>
-<p align="center"><img src="media/screenshots/world-map-pins.png" width="98%" alt="Pins on the world map"></p>
+<p align="center">
+  <img src="media/screenshots/gathering.png" width="49%" alt="Gathering: herbs, ore and chests">
+  <img src="media/screenshots/on-screen.png" width="49%" alt="On screen: the farming route, a rare alert, rare timers and gold per hour">
+</p>
 
 ## Features
 
