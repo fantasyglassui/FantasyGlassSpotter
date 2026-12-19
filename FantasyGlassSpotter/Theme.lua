@@ -1,7 +1,7 @@
--- Fantasy Glass Spotter: the look, in the style of Fantasy Glass UI's Glass themes.
--- Flat translucent panels with a 1-pixel rim, a light top edge and a soft shadow; an accent
--- color for what's active. With Fantasy Glass UI installed the colors and fonts come from the
--- player's theme (FantasyGlassUI_API) and follow every theme change; otherwise "Glass: Smoke".
+-- Fantasy Glass Spotter: the look, "Frosted HUD": Fantasy Glass UI's navy glass panels (a 1-pixel
+-- rim, a light top edge, a soft shadow) and Cinzel window titles, with a HUD's small uppercase
+-- section labels and monospaced numbers. With Fantasy Glass UI installed the colors and fonts come
+-- from the player's theme (FantasyGlassUI_API) and follow every theme change.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -15,27 +15,32 @@ T.WHITE = WHITE
 ---------------------------------------------------------------------------
 -- Palette
 ---------------------------------------------------------------------------
--- Glass: Smoke with the Azure accent (Fantasy Glass UI's default theme)
+-- Frosted HUD: navy glass with the Azure accent
 local SMOKE = {
-	bg = { 0.070, 0.080, 0.100 }, border = { 0.34, 0.38, 0.44 }, light = { 1, 1, 1 },
-	plate = { 0.20, 0.23, 0.28 }, accent = { 0.36, 0.72, 1.00 },
-	text = { 0.94, 0.928, 0.872 }, dim = { 0.743, 0.682, 0.774 }, faint = { 0.58, 0.56, 0.62 },
+	bg = { 0.063, 0.075, 0.110 }, border = { 0.42, 0.47, 0.58 }, light = { 1, 1, 1 },
+	plate = { 0.17, 0.20, 0.27 }, accent = { 0.353, 0.659, 0.941 },
+	text = { 0.933, 0.941, 0.965 }, dim = { 0.753, 0.776, 0.831 }, faint = { 0.60, 0.63, 0.706 },
 }
--- fixed meanings, the same on every theme
-local FIXED = { good = { 0.49, 1.00, 0.63 }, bad = { 1.00, 0.48, 0.48 }, warn = { 1.00, 0.78, 0.35 }, live = { 0.55, 0.85, 1.00 } }
+-- fixed meanings, the same on every theme (money: gold, for prices and gold per hour)
+local FIXED = { good = { 0.44, 0.89, 0.64 }, bad = { 1.00, 0.56, 0.56 }, warn = { 0.95, 0.76, 0.35 }, live = { 0.55, 0.85, 1.00 },
+	money = { 0.914, 0.714, 0.29 } }
 
 T.P = {}                        -- the current palette: role -> { r, g, b }
 local function scaled(c, k) return { math.min(1, c[1] * k), math.min(1, c[2] * k), math.min(1, c[3] * k) } end
 local function mix(a, b, t) return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t } end
 
+-- body, window titles, bold and numbers; Cinzel has Latin letters only, so Russian titles use Exo 2,
+-- and Chinese and Korean use the game's own font throughout
 local CJK = { koKR = true, zhCN = true, zhTW = true }
 local function defaultFonts()
 	local loc = GetLocale and GetLocale()
 	if CJK[loc] then
 		local f = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-		return f, f
+		return f, f, f, f
 	end
-	return MEDIA .. "Fonts\\Exo2-Medium.ttf", MEDIA .. "Fonts\\Exo2-SemiBold.ttf"
+	local bold = MEDIA .. "Fonts\\Exo2-SemiBold.ttf"
+	local title = loc == "ruRU" and bold or (MEDIA .. "Fonts\\Cinzel-SemiBold.ttf")
+	return MEDIA .. "Fonts\\Exo2-Medium.ttf", title, bold, MEDIA .. "Fonts\\JetBrainsMono-Medium.ttf"
 end
 
 local function FG()
@@ -67,10 +72,14 @@ function T.Refresh()
 	-- is the panel pale (a light theme)? then lettering is dark and washes are lighter
 	T.light = (src.bg[1] + src.bg[2] + src.bg[3]) / 3 > 0.5
 
-	T.FONT, T.FONT_TITLE = defaultFonts()
+	T.FONT, T.FONT_TITLE, T.FONT_BOLD, T.FONT_NUM = defaultFonts()
 	if api and api.GetFonts then
 		local ok, body, head = pcall(api.GetFonts)
-		if ok and type(body) == "string" then T.FONT = body; T.FONT_TITLE = (type(head) == "string" and head) or body end
+		if ok and type(body) == "string" then
+			T.FONT = body
+			T.FONT_TITLE = (type(head) == "string" and head) or body
+			T.FONT_BOLD = T.FONT_TITLE
+		end
 	end
 
 	-- older names, kept as live tables (accent replaces the old gold)
@@ -214,19 +223,45 @@ function T.Divider(parent, width)
 end
 
 -- kind: nil (body), "title" (heading font), "gold"/"accent" (accent color), "muted"/"dim", "faint"
+-- kind: nil (text), "title" (Cinzel: window titles, a mob's name), "strong" (bold), "section" (a small
+-- uppercase label in the accent color), "label" (the same, faint: column headers), "accent"/"gold", "muted"/"dim", "faint", "money" (gold color),
+-- or "num", "num-money", "num-dim", "num-faint", "num-accent" (monospaced numbers)
+local KIND_ROLE = { gold = "accent", accent = "accent", section = "accent", label = "faint", muted = "dim", dim = "dim", faint = "faint", money = "money" }
 function T.Text(parent, size, kind, layer)
 	local fs = parent:CreateFontString(nil, layer or "ARTWORK")
-	local role = (kind == "gold" or kind == "accent") and "accent" or ((kind == "muted" or kind == "dim") and "dim") or (kind == "faint" and "faint") or "text"
-	local isTitle = kind == "title"
+	local num = type(kind) == "string" and kind:match("^num%-?(.*)$")
+	local role = num and (num ~= "" and KIND_ROLE[num] or (num == "" and "text") or "text") or KIND_ROLE[kind] or "text"
+	local function font()
+		if num then return T.FONT_NUM end
+		if kind == "title" then return T.FONT_TITLE end
+		if kind == "strong" or kind == "section" or kind == "label" then return T.FONT_BOLD end
+		return T.FONT
+	end
 	T.Paint(fs, function(f, P)
-		f:SetFont(isTitle and T.FONT_TITLE or T.FONT, size or 12, "")
-		local c = P[role]
+		f:SetFont(font(), size or 12, "")
+		local c = P[role] or P.text
 		f:SetTextColor(c[1], c[2], c[3])
 	end)
 	fs:SetShadowColor(0, 0, 0, T.light and 0 or 0.8)
 	fs:SetShadowOffset(1, -1)
+	if kind == "section" or kind == "label" then
+		-- section labels are written in capitals
+		local set = fs.SetText
+		fs.SetText = function(self, text) return set(self, type(text) == "string" and T.Upper(text) or text) end
+	end
 	return fs
 end
+
+-- capitals, keeping the game's color, texture and line-break codes working
+function T.Upper(text)
+	local out = text:upper()
+	out = out:gsub("|C(%x%x%x%x%x%x%x%x)", function(h) return "|c" .. h:lower() end)
+	out = out:gsub("|T([^|]*)|T", "|T%1|t"):gsub("|R", "|r"):gsub("|N", "|n")
+	return out
+end
+
+-- a section label: small, bold, uppercase, in the accent color
+function T.Section(parent, size) return T.Text(parent, size or 11, "section") end
 
 ---------------------------------------------------------------------------
 -- Buttons

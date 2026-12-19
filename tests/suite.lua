@@ -715,7 +715,7 @@ ns:ToggleWindow("settings")
 check(not ns.db.settings.compact, "settings open the full window")
 
 -- settings in sections
-check(textAny("Recording") and textAny("Map & minimap") and textAny("Sharing"), "settings have section headings")
+check(textAny("RECORDING") and textAny("MAP & MINIMAP") and textAny("SHARING"), "settings have section headings, in capitals")
 
 -- 27. the Spotter network
 local Net = ns.Network
@@ -1097,7 +1097,7 @@ do
     check(#itemSpots > 0 and itemSpots[1].value > 0, "where to farm one item: " .. #itemSpots)
   end
   ns:ShowFarm(nil)
-  check(textAny(string.format("Best places to farm at level %d", 10)) ~= nil, "the Farm tab lists them")
+  check(textAny(string.format("BEST PLACES TO FARM AT LEVEL %d", 10)) ~= nil, "the Farm tab lists them")
   if item then
     ns:ShowFarm(item)
     check(textAny("< Farm") ~= nil, "farming one item has a way back")
@@ -1380,6 +1380,26 @@ do
   ns:StopRoute()
   ns:RefreshMinimap()
   check(not FantasyGlassSpotterRouteStop:IsShown(), "and goes with the route")
+end
+
+-- 34. the Frosted HUD look
+do
+  local T = ns.Theme
+  check(T.FONT_TITLE:find("Cinzel") and T.FONT_NUM:find("JetBrainsMono") and T.FONT:find("Exo2"), "Cinzel titles, Exo 2 text, JetBrains Mono numbers")
+  check(T.Upper("|cff112233Gold|r per hour |TInterface\\Icons\\x:0|t") == "|cff112233GOLD|r PER HOUR |TINTERFACE\\ICONS\\X:0|t", "capitals keep colour and icon codes working")
+  local fs = T.Section(UIParent)
+  fs:SetText("Rare timers")
+  check(fs:GetText() == "RARE TIMERS", "section labels are capitals")
+  local saveLoc = GetLocale
+  GetLocale = function() return "ruRU" end
+  T.Refresh()
+  check(not T.FONT_TITLE:find("Cinzel") and T.FONT_NUM:find("JetBrainsMono"), "Russian titles use Exo 2 (Cinzel has no Cyrillic)")
+  GetLocale = function() return "zhCN" end
+  T.Refresh()
+  check(not T.FONT_NUM:find("JetBrainsMono"), "Chinese uses the game's font throughout")
+  GetLocale = saveLoc
+  T.Refresh()
+  check(math.abs(T.P.money[1] - 0.914) < 0.001, "gold has its own colour for money")
 end
 
 -- 18. nothing the client forbids add-ons

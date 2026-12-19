@@ -62,7 +62,7 @@ local function build()
 		icon:SetSize(36, 36)
 		icon:SetPoint("LEFT", 12, 0)
 		icon:SetTexture(card.icon())
-		local title = T.Text(c, 15, "title")
+		local title = T.Text(c, 14, "strong")
 		title:SetPoint("TOPLEFT", 60, -10)
 		title:SetText(card.title)
 		local text = T.Text(c, 11)
@@ -80,7 +80,7 @@ local function build()
 	end
 
 	-- what you'll use it for: sets the options that matter (Settings has the same choice)
-	local ask = T.Text(win, 13, "title")
+	local ask = T.Section(win, 11)
 	ask:SetPoint("TOPLEFT", 16, y - 4)
 	ask:SetText(L["What will you use it for?"])
 	local chips, prev = {}, nil

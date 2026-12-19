@@ -1,3 +1,8 @@
+## 2.1.0
+
+- **New look: Frosted HUD.** Navy glass windows with Cinzel titles, small uppercase section labels, and every number (gold, timers, distances, counts) in a monospaced font so columns line up and read at a glance. Gold amounts are shown in gold. With Fantasy Glass UI installed, Spotter still follows your theme's colours and fonts. Russian keeps Exo 2 for titles; Chinese and Korean use the game's own font.
+- Fonts included: Cinzel and JetBrains Mono, both under the SIL Open Font License (licences in Media/Fonts).
+
 ## 2.0.1
 
 - **Herbs and ore start switched off.** Picking Gathering or Everything no longer switches every herb and ore on, which slowed the game; you pick the ones you want in the Gathering tab. After updating, every herb and ore is switched off once.
