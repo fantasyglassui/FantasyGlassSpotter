@@ -6,7 +6,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-local WIDTH = 270
+local WIDTH = 280
 local GAP = 6
 local container
 local sections = {}           -- { key, order, frame }
@@ -106,6 +106,27 @@ function ns:LayoutPanel()
 	end
 	container:SetHeight(y)
 	container:Show()
+end
+
+-- a small lock icon for a section's header: shows and toggles the panel's lock
+function ns:PanelLockButton(parent)
+	local T = ns.Theme
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(16, 16)
+	b.icon = T.Icon(b, "unlock", 12, "faint")
+	b.icon:SetPoint("CENTER")
+	function b:Update()
+		self.icon:SetTexture(T.UI .. (ns.db.settings.panelLocked and "i_lock" or "i_unlock"))
+	end
+	b:SetScript("OnClick", function(self) ns:TogglePanelLock(); self:Update() end)
+	b:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:AddLine(ns.db.settings.panelLocked and L["Unlock the panel"] or L["Lock the panel"], 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	b:Update()
+	return b
 end
 
 function ns:TogglePanelLock()

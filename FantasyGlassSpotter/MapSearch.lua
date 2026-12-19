@@ -6,7 +6,7 @@ local L = ns.L
 local bar, results
 local rows = {}
 local MAX_RESULTS = 8
-local ROW_H = 34
+local ROW_H = 40
 local current = {}   -- npcIDs shown
 local sel = 1
 
@@ -87,13 +87,16 @@ local function makeRow(i)
 	T.RowStyle(row)
 	row.icon = row:CreateTexture(nil, "ARTWORK")
 	row.icon:SetSize(18, 18)
-	row.icon:SetPoint("LEFT", 6, 0)
-	row.name = T.Text(row, 13)
-	row.name:SetPoint("TOPLEFT", 30, -3)
+	row.icon:SetPoint("LEFT", 9, 0)
+	row.mk = CreateFrame("Frame", nil, row)
+	row.mk:SetSize(22, 22)
+	row.mk:SetPoint("LEFT", 7, 0)
+	row.name = T.Text(row, 13, "medium")
+	row.name:SetPoint("TOPLEFT", 38, -5)
 	row.name:SetPoint("RIGHT", -6, 0)
 	row.name:SetJustifyH("LEFT")
 	row.name:SetWordWrap(false)
-	row.sub = T.Text(row, 11, "muted")
+	row.sub = T.Text(row, 11, "faint")
 	row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
 	row.sub:SetPoint("RIGHT", -6, 0)
 	row.sub:SetJustifyH("LEFT")
@@ -134,6 +137,7 @@ local function update()
 			row.npcID = id
 			row.icon:SetTexture(ns.ItemIcon and ns.ItemIcon(id.item) or "Interface\\Icons\\INV_Misc_Bag_10")
 			row.icon:SetAlpha(1)
+			row.icon:Show(); row.mk:Hide()
 			row.name:SetText((ns.ItemColoredName and ns.ItemColoredName(id.item) or ns:ItemName(id.item)) .. "  " .. ns.Hex("faint") .. L["(item)|r"])
 			row.sub:SetText(L["Dropped by "] .. #ns:DroppersOf(id.item) .. L[" mobs - click to show them all"])
 			row:Show()
@@ -141,9 +145,8 @@ local function update()
 			row = row or makeRow(i)
 			local info = ns:MobInfo(id)
 			row.npcID = id
-			local icon = ns.db.tracked[id]
-			row.icon:SetTexture(ns.ICON_PATH .. (icon or 8))
-			row.icon:SetAlpha(icon and 1 or 0.35)
+			ns.PinArt.Mob(row.mk, 22, ns.db.tracked[id], info.class)
+			row.mk:Show(); row.icon:Hide()
 			local c = info.friendly and "88cc88" or RANK_COLOR[info.class]
 			row.name:SetText(c and ("|cff" .. c .. info.name .. "|r") or info.name)
 			local zone, count = bestZone(id)
@@ -153,7 +156,7 @@ local function update()
 			end
 			if RANK[info.class] then parts[#parts + 1] = RANK[info.class] end
 			parts[#parts + 1] = zone and (ns.GetMapName(zone) .. " (" .. count .. ")") or L["no spawns known"]
-			row.sub:SetText(table.concat(parts, "  -  "))
+			row.sub:SetText(table.concat(parts, "  \194\183  "))
 			row:Show()
 		elseif row then
 			row:Hide()
@@ -164,7 +167,7 @@ local function update()
 		results:SetHeight(32)
 	else
 		results.none:Hide()
-		results:SetHeight(n * ROW_H + 8)
+		results:SetHeight(n * ROW_H + 10)
 	end
 	results:Show()
 	paintSelection()
@@ -226,15 +229,9 @@ local function build()
 	btn:SetFrameStrata("HIGH")
 	btn:SetClampedToScreen(true)
 	T.Glass(btn, "window")
-	local icon = btn:CreateTexture(nil, "OVERLAY")
-	icon:SetSize(15, 15)
+	local icon = T.Icon(btn, "search", 15, "dim", "OVERLAY")
 	icon:SetPoint("CENTER")
-	icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
 	btn.icon = icon
-	local skull = btn:CreateTexture(nil, "OVERLAY", nil, 1)
-	skull:SetSize(11, 11)
-	skull:SetPoint("BOTTOMRIGHT", 1, -1)
-	skull:SetTexture(ns.ICON_PATH .. 8)
 	btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	btn:RegisterForDrag("LeftButton")
 	btn:SetMovable(true)
@@ -259,17 +256,20 @@ local function build()
 		placeButton()
 	end)
 	btn:SetScript("OnEnter", function(self)
-		icon:SetVertexColor(T.C("accent"))
+		icon:SetVertexColor(T.C("text"))
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(L["Find a mob or an item"])
 		GameTooltip:AddLine(L["Click: search  -  Drag: move  -  Right-click: put back"], 0.8, 0.8, 0.8)
 		GameTooltip:Show()
 	end)
-	btn:SetScript("OnLeave", function() icon:SetVertexColor(1, 1, 1); GameTooltip:Hide() end)
+	btn:SetScript("OnLeave", function() icon:SetVertexColor(T.C("dim")); GameTooltip:Hide() end)
 
-	bar = T.SearchBox(btn, 230, 26, L["Find a mob..."])
+	bar = T.SearchBox(btn, 240, 30, L["Find a mob..."])
 	bar:SetFrameStrata("DIALOG")
-	T.Edge(bar, "BACKGROUND", -6, 0, 0, 0, 0.6, -1) -- a dark outline so it reads over map art
+	-- a solid backing so it reads over map art
+	local back = T.Slice(bar:CreateTexture(nil, "BACKGROUND", nil, -6), "r6")
+	back:SetPoint("TOPLEFT", -1, 1); back:SetPoint("BOTTOMRIGHT", 1, -1)
+	T.Paint(back, function(t, P) t:SetVertexColor(P.bg[1], P.bg[2], P.bg[3], 0.96) end)
 
 	results = CreateFrame("Frame", nil, bar)
 	results:SetFrameStrata("DIALOG")

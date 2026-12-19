@@ -7,7 +7,7 @@ local L = ns.L
 
 local menu, catcher
 local buttons = {}
-local ROW_H = 22
+local ROW_H = 28
 
 local function close()
 	if menu then menu:Hide() end
@@ -30,9 +30,9 @@ local function build()
 	menu:SetFrameLevel(catcher:GetFrameLevel() + 10)
 	menu:SetClampedToScreen(true)
 	menu:EnableMouse(true)
-	if not (ns.FGUIStyle and ns.FGUIStyle(menu)) then T.Glass(menu, "window") end
-	menu.title = T.Text(menu, 13, "title")
-	menu.title:SetPoint("TOPLEFT", 10, -8)
+	if not (T.UsesFGUI() and ns.FGUIStyle and ns.FGUIStyle(menu)) then T.Glass(menu, "window") end
+	menu.title = T.Text(menu, 10, "label")
+	menu.title:SetPoint("TOPLEFT", 14, -11)
 	menu.title:SetPoint("RIGHT", -10, 0)
 	menu.title:SetJustifyH("LEFT")
 	menu.title:SetWordWrap(false)
@@ -47,12 +47,11 @@ local function button(i)
 	local b = buttons[i]
 	if b then return b end
 	b = T.Button(menu, "", 180, ROW_H, "ghost")
-	b.labelX = 28
+	b.labelX = 34
 	b.label:SetJustifyH("LEFT")
-	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetSize(14, 14)
-	b.icon:SetPoint("LEFT", 8, 0)
-	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	b.img = b:CreateTexture(nil, "ARTWORK")
+	b.img:SetSize(16, 16)
+	b.img:SetPoint("LEFT", 10, 0)
 	b:SetScript("OnClick", function(self)
 		close()
 		if self.fn then
@@ -66,6 +65,7 @@ end
 
 -- entries: list of { text, fn, icon, disabled }; anchor: a frame (the menu opens at the cursor)
 function ns:OpenMenu(title, entries)
+	local T = ns.Theme
 	if not menu then build() end
 	close()
 	menu.title:SetText(title or "")
@@ -77,18 +77,29 @@ function ns:OpenMenu(title, entries)
 			local b = button(n)
 			b:SetText(e[1])
 			b.fn = e[2]
-			b.icon:SetTexture(e[3])
-			b.icon:SetShown(e[3] ~= nil)
+			-- a line icon by name (tinted), or a game texture in its own colours
+			local tex = e[3]
+			if type(tex) == "string" and not tex:find("[\\/]") then
+				b.img:SetTexture(T.UI .. "i_" .. tex)
+				b.img:SetTexCoord(0, 1, 0, 1)
+				local c = T.P.dim
+				b.img:SetVertexColor(c[1], c[2], c[3], 1)
+			else
+				b.img:SetTexture(tex)
+				b.img:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+				b.img:SetVertexColor(1, 1, 1, 1)
+			end
+			b.img:SetShown(tex ~= nil)
 			b:SetEnabled(not e.disabled)
 			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", 4, -26 - (n - 1) * ROW_H)
+			b:SetPoint("TOPLEFT", 6, -30 - (n - 1) * ROW_H)
 			b:Show()
-			width = math.max(width, (b.label:GetStringWidth() or 0) + 44)
+			width = math.max(width, (b.label:GetStringWidth() or 0) + 60)
 		end
 	end
 	for i = n + 1, #buttons do buttons[i]:Hide() end
-	for i = 1, n do buttons[i]:SetWidth(width - 8) end
-	menu:SetSize(width, 32 + n * ROW_H)
+	for i = 1, n do buttons[i]:SetWidth(width - 12) end
+	menu:SetSize(width, 38 + n * ROW_H)
 	local scale = UIParent:GetEffectiveScale()
 	local x, y = GetCursorPosition()
 	menu:ClearAllPoints()
@@ -98,14 +109,9 @@ function ns:OpenMenu(title, entries)
 	return menu
 end
 
+-- line icons (Media\UI\i_<name>)
 local ICON = {
-	track = ns.ICON_PATH .. 8,
-	details = "Interface\\Icons\\INV_Misc_Spyglass_03",
-	map = "Interface\\Icons\\INV_Misc_Map_01",
-	way = "Interface\\Icons\\Ability_Tracking",
-	route = "Interface\\Icons\\Ability_Rogue_Sprint",
-	watch = "Interface\\Icons\\INV_Misc_Eye_01",
-	forget = "Interface\\Icons\\Spell_Holy_DispelMagic",
+	track = "star", details = "search", map = "map", way = "pin", route = "route", watch = "eye", forget = "trash",
 }
 ns.MENU_ICON = ICON
 
@@ -129,7 +135,7 @@ function ns:MobMenu(npcID, mapID, opts)
 		{ L["Waypoint to nearest spawn"], function() self:SetWaypoint(npcID) end, ICON.way, disabled = not hasSpots },
 		{ L["Farm route"], function() self:RouteForMob(npcID, mapID) end, ICON.route, disabled = not hasSpots },
 		{ watched and L["Unwatch"] or L["Watch rare"], function() self:ToggleWatch(npcID) end, ICON.watch, hidden = not (rare or watched) },
-		{ self.IsCamping and self:IsCamping(npcID) and L["Stop camping"] or L["Camp it with my group"], function() self:ToggleCamp(npcID) end, "Interface\\Icons\\INV_Misc_PocketWatch_01", hidden = not rare or not self.ToggleCamp },
+		{ self.IsCamping and self:IsCamping(npcID) and L["Stop camping"] or L["Camp it with my group"], function() self:ToggleCamp(npcID) end, "clock", hidden = not rare or not self.ToggleCamp },
 		{ L["Forget my data"], function()
 			self.db.mobs[npcID] = nil
 			self:Print(L["Forgot your recordings of "] .. name)

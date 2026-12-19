@@ -210,6 +210,7 @@ local function createList(parent, width)
 		row:SetScript("OnEnter", function(self)
 			local it = self.item
 			if not it then return end
+			if it.npcID and not ns.db.tracked[it.npcID] then self.star:SetAlpha(1) end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			if it.itemID and GameTooltip.SetItemByID then
 				pcall(GameTooltip.SetItemByID, GameTooltip, it.itemID)
@@ -222,7 +223,16 @@ local function createList(parent, width)
 			for _, line in ipairs(it.tooltip) do GameTooltip:AddLine(line[1], line[2], line[3], line[4], true) end
 			GameTooltip:Show()
 		end)
-		row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		row:SetScript("OnLeave", function(self)
+			local it = self.item
+			if it and it.npcID and not ns.db.tracked[it.npcID] and not self.star:IsMouseOver() then self.star:SetAlpha(0) end
+			GameTooltip:Hide()
+		end)
+		star:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
+		star:HookScript("OnLeave", function(self)
+			local it = row.item
+			if it and it.npcID and not ns.db.tracked[it.npcID] and not row:IsMouseOver() then self:SetAlpha(0) end
+		end)
 		rows[i] = row
 		return row
 	end
@@ -295,8 +305,10 @@ local function createList(parent, width)
 				-- the star: gold when tracked; on other mob rows, faint
 				if it.npcID then
 					local tracked = ns.db.tracked[it.npcID]
-					local col = tracked and ns.Theme.P.money or ns.Theme.P.faint
-					row.star.tex:SetVertexColor(col[1], col[2], col[3], tracked and 1 or 0.45)
+					local col = tracked and ns.Theme.P.money or ns.Theme.P.dim
+					row.star.tex:SetVertexColor(col[1], col[2], col[3], 1)
+					-- untracked: only while the row is hovered
+					row.star:SetAlpha(tracked and 1 or (row:IsMouseOver() and 1 or 0))
 					row.star:Show()
 				else
 					row.star:Hide()
@@ -311,6 +323,24 @@ local function createList(parent, width)
 		for i = n + 1, #rows do rows[i]:Hide() end
 		content:SetHeight(math.max(1, y))
 		area:Update(resetScroll)
+		-- bring the selected row into view (opening a mob from elsewhere, or a new page)
+		if rawget(obj, "scrollToSel") then
+			obj.scrollToSel = nil
+			local sy = 0
+			for i = 1, n do
+				if items[i].selected then
+					local top, h = sy, rowHeight(items[i])
+					local view = area.scroll:GetHeight() or 300
+					local cur = area.bar:GetValue() or 0
+					if top < cur or top + h > cur + view then
+						local lo, hi = area.bar:GetMinMaxValues()
+						area.bar:SetValue(math.max(lo or 0, math.min(hi or 0, top - 8)))
+					end
+					break
+				end
+				sy = sy + rowHeight(items[i]) + ROW_GAP
+			end
+		end
 	end
 	return obj
 end
@@ -370,12 +400,14 @@ local function paintTiles(mapID)
 	end
 end
 
-local function paintDot(i, x, y, texture, sz, alpha)
+-- a spot on the preview: the same glass marker as on the maps (mark = { raid mark, class })
+local function paintDot(i, x, y, mark, sz, alpha)
 	local pv = det.preview
 	local d = dots[i]
-	if not d then d = pv.canvas:CreateTexture(nil, "OVERLAY", nil, 5); dots[i] = d end
-	d:SetTexture(texture)
+	if not d then d = CreateFrame("Frame", nil, pv.canvas); dots[i] = d end
 	d:SetSize(sz, sz)
+	d:SetFrameLevel(pv.canvas:GetFrameLevel() + 3)
+	if mark.node then ns.PinArt.Node(d, mark.node, mark.kind) else ns.PinArt.Mob(d, sz, mark[1], mark[2]) end
 	d:SetAlpha(alpha or 1)
 	d:ClearAllPoints()
 	d:SetPoint("CENTER", pv.canvas, "TOPLEFT", vx(x), -vy(y))
@@ -404,7 +436,8 @@ local function drawPreview(npcID, mapID)
 		if src == mapID then return vx(x), vy(y) end
 	end, 1.5, 0.9)
 	-- spawn dots (dim ones that are probably still dead)
-	local icon = ns.ICON_PATH .. (ns.db.tracked[npcID] or 8)
+	local info = ns:MobInfo(npcID)
+	local mark = { ns.db.tracked[npcID], info and info.class }
 	for i = 1, math.min(#pts, 300) do
 		local p = pts[i]
 		local a = p.db and 0.85 or 1
@@ -412,7 +445,7 @@ local function drawPreview(npcID, mapID)
 			local _, down = ns:PointStatus(npcID, mapID, p.x, p.y)
 			if down then a = 0.3 end
 		end
-		paintDot(i, p.x, p.y, icon, p.db and 9 or 12, a)
+		paintDot(i, p.x, p.y, mark, p.db and 14 or 18, a)
 	end
 	paintPlayer(mapID)
 	pv.zoom:SetText(view.z > 1 and string.format("%.1fx", view.z) or "")
@@ -422,8 +455,8 @@ local function drawNodePreview(name, mapID)
 	local pts = ns:NodePoints(name, mapID)
 	fitView(pts)
 	paintTiles(mapID)
-	local icon = ns:NodeIcon(name)
-	for i = 1, math.min(#pts, 400) do paintDot(i, pts[i].x, pts[i].y, icon, 8, 1) end
+	local mark = { node = ns:NodeIcon(name), kind = ns.nodes[name] and ns.nodes[name][1] }
+	for i = 1, math.min(#pts, 400) do paintDot(i, pts[i].x, pts[i].y, mark, 12, 1) end
 	paintPlayer(mapID)
 	det.preview.zoom:SetText(view.z > 1 and string.format("%.1fx", view.z) or "")
 end
@@ -524,7 +557,7 @@ local function updateDetail()
 		local e = list[i]
 		if e and i <= room - nSkin then
 			ln.l:SetText(itemColoredName(e[1]))
-			ln.r:SetText(e[2] and ns.ChanceText(e[2], e[3]) or "")
+			ln.r:SetText(e[2] and ns.ChanceText(e[2], e[3]) or (ns.Hex("faint") .. "\226\128\148|r"))
 			ln:Show()
 			shown = shown + 1
 		else
@@ -598,6 +631,8 @@ local function mobSub(id, info)
 	local est = ns:RespawnEstimate(id)
 	if est then parts[#parts + 1] = L["respawn ~"] .. ns.FormatDuration(est) end
 	if ns.db.tracked[id] then parts[#parts + 1] = L["tracked"] elseif ns.db.watchlist[id] then parts[#parts + 1] = L["watched"] end
+	local seen = ns.LastSeen and ns:LastSeen(id)
+	if seen and ns.Now() - seen < 7 * 86400 then parts[#parts + 1] = string.format(L["seen %s ago"], ns.FormatDuration(ns.Now() - seen)) end
 	if #parts == 0 then return nil end
 	return table.concat(parts, DOT)
 end
@@ -609,10 +644,12 @@ local function mobItem(id, mapID, filtered)
 	local zone = mainMap(id, mapID)
 	local count = zone and #ns:PointsFor(id, zone) or (ns:MobStats(id))
 	local rare = ns:IsRareClass(info.class)
+	-- compact: the name and level, and just the number
+	local compact = ns.db.settings.compact
 	return {
-		text = coloredName(info) .. ns.Hex("faint") .. ns.LevelText(info) .. (zone and (" " .. ns.GetMapName(zone)) or "") .. "|r",
+		text = coloredName(info) .. ns.Hex("faint") .. ns.LevelText(info) .. ((zone and not compact) and (" " .. ns.GetMapName(zone)) or "") .. "|r",
 		sub = mobSub(id, info),
-		right = spawnsText(count),
+		right = compact and tostring(count) or spawnsText(count),
 		rightRole = rare and "warn" or "dim",
 		marker = { ns.db.tracked[id], info.class },
 		npcID = id,
@@ -1315,13 +1352,16 @@ local function buildSettings(parent)
 		card.desc:SetPoint("RIGHT", -10, 0)
 		card.desc:SetJustifyH("LEFT")
 		card.desc:SetText(meta[2])
+		card.check = T.Icon(card, "rec", 14, "good")
+		card.check:SetPoint("TOPRIGHT", -10, -11)
 		card.key = pr.key
 		local hover = false
 		function card:Paint()
 			local on = ns.db.settings.preset == self.key
-			self.shape:Set({ "plate", on and 0.09 or (hover and 0.07 or T.WASH_A) }, { "border", on and 0.7 or (hover and 0.4 or T.LINE_A) })
+			self.shape:Set({ "plate", on and 0.13 or (hover and 0.07 or T.WASH_A) }, on and { "text", 0.85 } or { "border", hover and 0.4 or T.LINE_A })
 			local col = on and T.P.text or T.P.dim
 			self.icon:SetVertexColor(col[1], col[2], col[3])
+			self.check:SetShown(on)
 		end
 		card:SetScript("OnClick", function() ns:ApplyPreset(pr.key); p:Update() end)
 		card:SetScript("OnEnter", function(self)
@@ -2488,6 +2528,7 @@ end
 function ns:ShowMob(npcID)
 	if not win then build() end
 	selectMob(npcID)
+	listObj.scrollToSel = true
 	if not state.tab or state.tab == "settings" or state.tab == "gathering" or state.tab == "farm" or state.tab == "rares" then state.tab = "search" end
 	if win:IsShown() then Refresh() else win:Show() end
 end

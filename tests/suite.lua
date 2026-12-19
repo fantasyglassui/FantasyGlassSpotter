@@ -473,8 +473,8 @@ local tp = FantasyGlassSpotterTimers
 check(tp and tp:IsShown(), "timer panel shows")
 local statuses = {}
 for _, f in ipairs(frames) do if rawget(f, "nameText") and rawget(f, "status") and f:IsShown() then statuses[f.nameText] = f.status:GetText() end end
-check(statuses["Vultros"] and statuses["Vultros"]:find("Up now"), "live rare: "..tostring(statuses["Vultros"]))
-check(statuses["Hogger"] and statuses["Hogger"]:find("Back in"), "killed Hogger: "..tostring(statuses["Hogger"]))
+check(statuses["Vultros"] and statuses["Vultros"]:find("up now"), "live rare: "..tostring(statuses["Vultros"]))
+check(statuses["Hogger"] and statuses["Hogger"]:find("~5m"), "killed Hogger: "..tostring(statuses["Hogger"]))
 SlashCmdList.FANTASYGLASSSPOTTER("timers")
 check(not tp:IsShown(), "/fgs timers hides it")
 

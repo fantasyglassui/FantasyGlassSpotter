@@ -6,7 +6,7 @@ local ADDON, ns = ...
 local L = ns.L
 local panel
 local rows = {}
-local ROW_H = 20
+local ROW_H = 22
 local MAX_ROWS = 12
 local SEEN_RECENT = 10 * 60
 
@@ -82,17 +82,17 @@ local function makeRow(i)
 	local T = ns.Theme
 	local row = CreateFrame("Button", nil, panel)
 	row:SetHeight(ROW_H)
-	row:SetPoint("TOPLEFT", 8, -28 - (i - 1) * ROW_H)
+	row:SetPoint("TOPLEFT", 8, -30 - (i - 1) * ROW_H)
 	row:SetPoint("RIGHT", panel, "RIGHT", -8, 0)
 	T.RowStyle(row)
-	row.icon = row:CreateTexture(nil, "ARTWORK")
-	row.icon:SetSize(14, 14)
-	row.icon:SetPoint("LEFT", 2, 0)
+	row.mk = CreateFrame("Frame", nil, row)
+	row.mk:SetSize(16, 16)
+	row.mk:SetPoint("LEFT", 2, 0)
 	row.status = T.Text(row, 11, "num")
 	row.status:SetPoint("RIGHT", -2, 0)
 	row.status:SetJustifyH("RIGHT")
-	row.name = T.Text(row, 12)
-	row.name:SetPoint("LEFT", 20, 0)
+	row.name = T.Text(row, 12, "medium")
+	row.name:SetPoint("LEFT", 24, 0)
 	row.name:SetPoint("RIGHT", row.status, "LEFT", -6, 0)
 	row.name:SetJustifyH("LEFT")
 	row.name:SetWordWrap(false)
@@ -130,8 +130,8 @@ local function build()
 			{ L["Hide rare timers"], function() ns.db.settings.timerPanel = false; ns:UpdateTimerPanel() end },
 		})
 	end)
-	local title = T.Section(panel, 11)
-	title:SetPoint("TOPLEFT", 10, -7)
+	local title = T.Text(panel, 10, "label")
+	title:SetPoint("TOPLEFT", 12, -9)
 	title:SetText(L["Rare timers"])
 	panel.more = T.Text(panel, 10, "muted")
 	panel.more:SetPoint("BOTTOMRIGHT", -10, 4)
@@ -146,6 +146,21 @@ local function build()
 		ns:Print(L["Rare timer panel hidden. Turn it back on in Settings or with /fgs timers."])
 		ns:UpdateTimerPanel()
 	end)
+	panel.lock = ns:PanelLockButton(panel)
+	panel.lock:SetPoint("RIGHT", close, "LEFT", -2, 0)
+end
+
+-- the short status on the panel: "up now", "~3m", "should be up", in its colour
+local SHORT_ROLE = { [0] = "good", [1] = "warn", [2] = "good", [3] = "bad", [4] = "live", [5] = "faint" }
+local function shortStatus(rank, secs)
+	local text
+	if rank == 0 then text = L["up now"]
+	elseif rank == 1 then text = "~" .. ns.FormatDuration(secs)
+	elseif rank == 2 then text = L["should be up"]
+	elseif rank == 3 then text = string.format(L["killed %s ago"], ns.FormatDuration(secs))
+	elseif rank == 4 then text = string.format(L["seen %s ago"], ns.FormatDuration(secs))
+	else text = "\226\128\148" end
+	return ns.Hex(SHORT_ROLE[rank] or "faint") .. text .. "|r"
 end
 
 function ns:UpdateTimerPanel()
@@ -162,16 +177,16 @@ function ns:UpdateTimerPanel()
 		local row = rows[i] or makeRow(i)
 		row.id = e.id
 		row.nameText = e.name
-		local icon = self.db.tracked[e.id]
-		row.icon:SetTexture(self.ICON_PATH .. (icon or 8))
-		row.icon:SetAlpha(icon and 1 or 0.5)
+		local info = self:MobInfo(e.id)
+		self.PinArt.Mob(row.mk, 16, self.db.tracked[e.id], info and info.class or "rare")
 		row.name:SetText(e.name)
-		row.status:SetText(e.text)
+		row.status:SetText(shortStatus(e.rank, e.secs))
 		row:Show()
 	end
 	for i = n + 1, #rows do rows[i]:Hide() end
 	panel.more:SetText(#list > n and ("+" .. (#list - n) .. L[" more"]) or "")
-	panel:SetHeight(32 + n * ROW_H + (#list > n and 12 or 4))
+	if rawget(panel, "lock") then panel.lock:Update() end
+	panel:SetHeight(34 + n * ROW_H + (#list > n and 14 or 6))
 	panel:Show()
 	self:LayoutPanel()
 end

@@ -409,9 +409,9 @@ end)
 ---------------------------------------------------------------------------
 local panel
 local rows = {}
-local ROW_H = 18
+local ROW_H = 20
 local MAX_ROWS = 8
-local TOP = 66
+local TOP = 70
 
 local function itemName(id)
 	return ns.ItemColoredName and ns.ItemColoredName(id) or (ns:ItemName(id) or (L["Item "] .. id))
@@ -466,13 +466,14 @@ local function makeRow(i)
 	row:SetPoint("RIGHT", panel, "RIGHT", -8, 0)
 	T.RowStyle(row)
 	row.icon = row:CreateTexture(nil, "ARTWORK")
-	row.icon:SetSize(14, 14)
+	row.icon:SetSize(16, 16)
 	row.icon:SetPoint("LEFT", 2, 0)
+	row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	row.value = T.Text(row, 11, "num")
 	row.value:SetPoint("RIGHT", -2, 0)
 	row.value:SetJustifyH("RIGHT")
-	row.name = T.Text(row, 11)
-	row.name:SetPoint("LEFT", 20, 0)
+	row.name = T.Text(row, 12, "medium")
+	row.name:SetPoint("LEFT", 22, 0)
 	row.name:SetPoint("RIGHT", row.value, "LEFT", -6, 0)
 	row.name:SetJustifyH("LEFT")
 	row.name:SetWordWrap(false)
@@ -505,7 +506,7 @@ local function smallButton(parent, w, onClick)
 	local T = ns.Theme
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(w, 16)
-	b.text = T.Text(b, 10, "muted")
+	b.text = T.Text(b, 10, "faint")
 	b.text:SetPoint("CENTER")
 	b:SetScript("OnClick", onClick)
 	return b
@@ -515,8 +516,8 @@ local function build()
 	local T = ns.Theme
 	panel = ns:PanelSection("gold", 2, "FantasyGlassSpotterGold")
 	panel:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then openMenu() end end)
-	local title = T.Section(panel, 11)
-	title:SetPoint("TOPLEFT", 10, -7)
+	local title = T.Text(panel, 10, "label")
+	title:SetPoint("TOPLEFT", 12, -9)
 	title:SetText(L["Gold per hour"])
 
 	local close = smallButton(panel, 16, function()
@@ -533,22 +534,26 @@ local function build()
 	local toggle = smallButton(panel, 40, function() ns:GoldToggle() end)
 	toggle:SetPoint("RIGHT", reset, "LEFT", -2, 0)
 	panel.toggle = toggle
+	panel.lock = ns:PanelLockButton(panel)
+	panel.lock:SetPoint("RIGHT", toggle, "LEFT", -2, 0)
 
-	panel.rate = T.Text(panel, 18, "num-money")
-	panel.rate:SetPoint("TOPLEFT", 10, -26)
-	panel.summary = T.Text(panel, 10, "muted")
-	panel.summary:SetPoint("TOPLEFT", 10, -44)
+	panel.rate = T.Text(panel, 20, "num-money")
+	panel.rate:SetPoint("TOPLEFT", 12, -26)
+	panel.per = T.Text(panel, 11, "faint")
+	panel.per:SetPoint("BOTTOMLEFT", panel.rate, "BOTTOMRIGHT", 6, 2)
+	panel.summary = T.Text(panel, 10, "faint")
+	panel.summary:SetPoint("TOPLEFT", 12, -50)
 	panel.summary:SetPoint("RIGHT", panel, "RIGHT", -10, 0)
 	panel.summary:SetJustifyH("LEFT")
 	panel.summary:SetWordWrap(false)
 	panel.routeLine = T.Text(panel, 10)
-	panel.routeLine:SetPoint("TOPLEFT", 10, -58)
+	panel.routeLine:SetPoint("TOPLEFT", 12, -64)
 	panel.routeLine:SetPoint("RIGHT", panel, "RIGHT", -10, 0)
 	panel.routeLine:SetJustifyH("LEFT")
 	panel.routeLine:SetWordWrap(false)
 	panel.routeLine:Hide()
 	panel.prices = T.Text(panel, 10)
-	panel.prices:SetPoint("BOTTOMLEFT", 10, 6)
+	panel.prices:SetPoint("BOTTOMLEFT", 12, 7)
 	panel.prices:SetPoint("RIGHT", panel, "RIGHT", -10, 0)
 	panel.prices:SetJustifyH("LEFT")
 	panel.prices:SetWordWrap(false)
@@ -563,8 +568,11 @@ function ns:UpdateGoldPanel()
 		return
 	end
 	if not panel then build() end
-	panel.rate:SetText(g.rate and (ns.MoneyText(g.rate) .. ns.Hex("faint") .. " " .. L["an hour"] .. "|r")
-		or (ns.Hex("faint") .. L["Gathering data..."] .. "|r"))
+	-- no rate yet: a quiet line instead of the big number
+	panel.rate:SetText(g.rate and ns.MoneyText(g.rate) or "")
+	panel.per:ClearAllPoints()
+	if g.rate then panel.per:SetPoint("BOTTOMLEFT", panel.rate, "BOTTOMRIGHT", 6, 2) else panel.per:SetPoint("TOPLEFT", 12, -30) end
+	panel.per:SetText(g.rate and L["an hour"] or L["Gathering data..."])
 	local state = g.running and "" or (" " .. ns.Hex("warn") .. L["(paused)"] .. "|r")
 	panel.summary:SetText(string.format(L["%s in %s"], ns.MoneyText(g.value), ns.FormatDuration(g.seconds)) .. state
 		.. (g.unpriced > 0 and ("  " .. string.format(L["%d without a price"], g.unpriced)) or ""))
@@ -575,11 +583,12 @@ function ns:UpdateGoldPanel()
 		panel.routeLine:SetText(ns.Hex("accent") .. L["Route: "] .. R.label .. "|r" .. (rate and (ns.Hex("faint") .. "  "
 			.. string.format(L["%s an hour over %d runs"], ns.MoneyText(rate, true), runs) .. "|r") or ""))
 		panel.routeLine:Show()
-		top = TOP + 14
+		top = TOP + 16
 	else
 		panel.routeLine:Hide()
 	end
 	panel.toggle.text:SetText(g.running and L["pause"] or L["start"])
+	panel.lock:Update()
 	local n = math.min(#g.items, MAX_ROWS)
 	for i = 1, n do
 		local e = g.items[i]

@@ -483,7 +483,7 @@ local bar
 local function buildBar()
 	local T = ns.Theme
 	bar = CreateFrame("Frame", "FantasyGlassSpotterRouteBar", UIParent)
-	bar:SetSize(372, 78)
+	bar:SetSize(430, 104)
 	bar:SetPoint("TOP", UIParent, "TOP", 0, -120)
 	bar:SetFrameStrata("MEDIUM")
 	bar:SetMovable(true)
@@ -493,35 +493,43 @@ local function buildBar()
 	bar:SetScript("OnDragStart", bar.StartMoving)
 	bar:SetScript("OnDragStop", bar.StopMovingOrSizing)
 	T.Glass(bar, "window")
+	local icon = T.Icon(bar, "route", 16, "text")
+	icon:SetPoint("TOPLEFT", 14, -12)
 	bar.title = T.Section(bar, 12)
-	bar.title:SetPoint("TOPLEFT", 10, -7)
-	bar.title:SetPoint("RIGHT", -10, 0)
+	bar.title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+	bar.title:SetWidth(300)
 	bar.title:SetJustifyH("LEFT")
 	bar.title:SetWordWrap(false)
-	bar.info = T.Text(bar, 11)
-	bar.info:SetPoint("TOPLEFT", bar.title, "BOTTOMLEFT", 0, -3)
-	bar.info:SetPoint("RIGHT", -10, 0)
+	local stop = T.Button(bar, "x", 24, 24, "icon")
+	stop:SetPoint("TOPRIGHT", -8, -8)
+	stop:SetScript("OnClick", function() ns:StopRoute() end)
+	stop:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:AddLine(L["Stop"], 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	stop:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	bar.info = T.Text(bar, 12, "dim")
+	bar.info:SetPoint("TOPLEFT", 14, -36)
+	bar.info:SetPoint("RIGHT", -14, 0)
 	bar.info:SetJustifyH("LEFT")
 	bar.info:SetWordWrap(false)
-	bar.advice = T.Text(bar, 10, "muted")
-	bar.advice:SetPoint("TOPLEFT", bar.info, "BOTTOMLEFT", 0, -2)
-	bar.advice:SetPoint("RIGHT", -10, 0)
+	bar.advice = T.Text(bar, 11, "faint")
+	bar.advice:SetPoint("TOPLEFT", bar.info, "BOTTOMLEFT", 0, -3)
+	bar.advice:SetPoint("RIGHT", -14, 0)
 	bar.advice:SetJustifyH("LEFT")
 	bar.advice:SetWordWrap(false)
-	local stop = T.Button(bar, L["Stop"], 50, 18, "ghost")
-	stop:SetPoint("BOTTOMRIGHT", -8, 6)
-	stop:SetScript("OnClick", function() ns:StopRoute() end)
-	local nextB = T.Button(bar, L["Next >"], 56, 18, "primary")
-	nextB:SetPoint("RIGHT", stop, "LEFT", -4, 0)
+	local nextB = T.Button(bar, L["Next >"]:gsub("%s*>%s*$", ""), 74, 26, "primary", "chev")
+	nextB:SetPoint("BOTTOMRIGHT", -12, 10)
 	nextB:SetScript("OnClick", function() ns:RouteStep(1) end)
-	local prevB = T.Button(bar, L["< Prev"], 56, 18)
-	prevB:SetPoint("RIGHT", nextB, "LEFT", -4, 0)
+	local prevB = T.Button(bar, L["< Prev"]:gsub("^%s*<%s*", ""), 74, 26, nil, "chevl")
+	prevB:SetPoint("RIGHT", nextB, "LEFT", -6, 0)
 	prevB:SetScript("OnClick", function() ns:RouteStep(-1) end)
-	local more = T.Button(bar, L["Route..."], 64, 18, "ghost")
-	more:SetPoint("RIGHT", prevB, "LEFT", -4, 0)
+	local more = T.Button(bar, L["Route..."], 82, 26, nil, "more")
+	more:SetPoint("RIGHT", prevB, "LEFT", -6, 0)
 	more:SetScript("OnClick", function() ns:RouteMenu() end)
 	bar.stopText = T.Text(bar, 11, "num-money")
-	bar.stopText:SetPoint("BOTTOMLEFT", 10, 9)
+	bar.stopText:SetPoint("BOTTOMLEFT", 14, 16)
 	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(bar, "fgspotter:route", L["Spotter: farming route"]) end
 	bar:Hide()
 end
@@ -646,7 +654,7 @@ function ns:SavedRoutesMenu()
 		entries[#entries + 1] = { e.name .. ns.Hex("faint") .. "  " .. self.GetMapName(e.def.mapID) .. "|r", function() ns:LoadSavedRoute(e.name) end, ns.MENU_ICON and ns.MENU_ICON.route }
 	end
 	if #entries == 0 then entries[1] = { L["No saved routes yet"], nil, nil, disabled = true } end
-	entries[#entries + 1] = { L["Import a route code..."], function() ns:ImportRoutePrompt() end, "Interface\\Icons\\INV_Letter_15" }
+	entries[#entries + 1] = { L["Import a route code..."], function() ns:ImportRoutePrompt() end, "plus" }
 	return self:OpenMenu(L["Saved routes"], entries)
 end
 
@@ -786,10 +794,10 @@ function ns:RouteMenu()
 	local R = self.route
 	if not R then return end
 	return self:OpenMenu(R.label, {
-		{ self.routeEditing and L["Stop editing"] or L["Edit stops on the map"], function() ns:EditRoute() end, "Interface\\Icons\\INV_Misc_Note_01" },
-		{ L["Add a stop where I stand"], function() ns:RouteAddStop() end, "Interface\\Icons\\Ability_Tracking" },
-		{ R.saved and string.format(L["Save (as '%s')"], R.saved) or L["Save this route"], function() ns:SaveRoute() end, "Interface\\Icons\\INV_Misc_Book_09" },
-		{ L["Share as a code"], function() ns:ShareRoute() end, "Interface\\Icons\\INV_Letter_15" },
+		{ self.routeEditing and L["Stop editing"] or L["Edit stops on the map"], function() ns:EditRoute() end, "map" },
+		{ L["Add a stop where I stand"], function() ns:RouteAddStop() end, "plus" },
+		{ R.saved and string.format(L["Save (as '%s')"], R.saved) or L["Save this route"], function() ns:SaveRoute() end, "scroll" },
+		{ L["Share as a code"], function() ns:ShareRoute() end, "share" },
 		{ L["Saved routes..."], function() ns:SavedRoutesMenu() end, ns.MENU_ICON and ns.MENU_ICON.route },
 	})
 end
