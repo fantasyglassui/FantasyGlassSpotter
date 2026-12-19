@@ -408,6 +408,36 @@ function ns:RouteStep(delta)
 	if self.UpdateRouteBar then self:UpdateRouteBar() end
 end
 
+-- the game drops your waypoint now and then (it switches its arrow to a quest when a kill counts
+-- for one, or clears the waypoint as you near it): after a fight or loot, and whenever it's gone,
+-- put the route's waypoint back
+local function waypointLost()
+	if TomTom and TomTom.AddWaypoint then return false end
+	if not (C_Map.HasUserWaypoint and C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint) then return false end
+	return not C_Map.HasUserWaypoint() or not C_SuperTrack.IsSuperTrackingUserWaypoint()
+end
+
+function ns:RestoreRouteWaypoint()
+	if not self.route or (InCombatLockdown and InCombatLockdown()) then return false end
+	if waypointLost() then
+		self:RouteWaypoint(true)
+		return true
+	end
+	return false
+end
+
+local regain = CreateFrame("Frame")
+regain:RegisterEvent("PLAYER_REGEN_ENABLED")
+regain:RegisterEvent("LOOT_CLOSED")
+regain:SetScript("OnEvent", function()
+	if not ns.route then return end
+	-- a moment later, once the game has finished switching its arrow
+	C_Timer.After(0.5, function()
+		local ok, err = pcall(ns.RestoreRouteWaypoint, ns)
+		if not ok then ns:LogError("route waypoint", err) end
+	end)
+end)
+
 -- move on when you reach the current stop
 local watcher = CreateFrame("Frame")
 local acc = 0
@@ -416,11 +446,15 @@ watcher:SetScript("OnUpdate", function(_, elapsed)
 	if acc < 0.5 then return end
 	acc = 0
 	local R = ns.route
-	if not R or not ns.db or not ns.db.settings.routeAutoAdvance then return end
+	if not R or not ns.db then return end
 	local mapID, px, py = ns.PlayerMapPos()
 	if mapID ~= R.mapID then return end
 	local stop = R.stops[R.idx]
-	if stop and yardsFn(mapID)(stop, { x = px, y = py }) <= REACHED_YARDS then ns:RouteStep(1) end
+	if ns.db.settings.routeAutoAdvance and stop and yardsFn(mapID)(stop, { x = px, y = py }) <= REACHED_YARDS then
+		ns:RouteStep(1)
+	elseif C_Map.HasUserWaypoint and not C_Map.HasUserWaypoint() then
+		ns:RestoreRouteWaypoint()        -- the waypoint's gone (not just switched to a quest): back it comes
+	end
 end)
 
 ---------------------------------------------------------------------------

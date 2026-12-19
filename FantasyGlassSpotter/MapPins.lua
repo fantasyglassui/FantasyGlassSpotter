@@ -59,7 +59,7 @@ end
 
 -- gathering node pins
 local nodePins, nodeUsed = {}, 0
-local MAX_NODE_PINS = 3000
+local MAX_NODE_PINS = 800    -- herb, ore and chest pins drawn at once (more slows the game)
 local function getNodePin(i)
 	local pin = nodePins[i]
 	if pin then return pin end

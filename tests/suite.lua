@@ -1189,11 +1189,25 @@ do
 
   -- presets
   ns.db.settings.goldPanel, ns.db.settings.rareAlerts = true, "off"
-  ns:ApplyPreset("rares")
   local st = ns.db.settings
-  check(st.preset == "rares" and st.rareAlerts == "all" and st.timerPanel and not st.goldPanel and next(st.nodes) == nil, "Rares: rare alerts and timers on, gathering and gold off")
+  wipe(st.nodes)
+  st.nodes["Peacebloom"] = true
+  ns:ApplyPreset("rares")
+  check(st.preset == "rares" and st.rareAlerts == "all" and st.timerPanel and not st.goldPanel, "Rares: rare alerts and timers on, gold off")
   ns:ApplyPreset("gathering")
-  check(st.goldPanel and st.rareAlerts == "watchlist" and st.nodes["Peacebloom"] and st.nodes["Copper Vein"], "Gathering: herbs and ore on the maps, gold per hour on")
+  check(st.goldPanel and st.rareAlerts == "watchlist" and st.nodeMinimap, "Gathering: gold per hour on, nodes on both maps")
+  ns:ApplyPreset("all")
+  local n = 0 for _ in pairs(st.nodes) do n = n + 1 end
+  check(n == 1 and st.nodes["Peacebloom"], "presets never switch herbs or ore on: only the ones you pick show")
+  wipe(st.nodes)
+  ns.db.nodesCleared201 = nil
+  st.nodes["Copper Vein"] = true
+  fireAll("PLAYER_LOGIN")
+  check(next(st.nodes) == nil and ns.db.nodesCleared201, "once after updating, every herb and ore is switched off")
+  st.nodes["Copper Vein"] = true
+  fireAll("PLAYER_LOGIN")
+  check(st.nodes["Copper Vein"], "only once: what you pick after that stays")
+  wipe(st.nodes)
   ns:ApplyPreset("farming")
   check(st.goldPanel and st.autoScan and st.routeAutoAdvance, "Farming: gold per hour with Auction House prices and auto routes")
   check(not ns:ApplyPreset("nonsense"), "an unknown preset changes nothing")
@@ -1341,6 +1355,31 @@ do
   check(#ns:AlertCards() == 1, "Try an alert shows a sample card")
   ns:ClearAlerts()
   ns:Untrack(448)
+
+  -- the route's waypoint survives a kill, and its stop shows on the minimap
+  local HAS, SUPER, SETS = true, true, 0
+  C_Map.HasUserWaypoint = function() return HAS end
+  C_Map.SetUserWaypoint = function() SETS = SETS + 1; HAS = true end
+  C_Map.CanSetUserWaypointOnMap = function() return true end
+  UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { m, x, y } end }
+  C_SuperTrack = { IsSuperTrackingUserWaypoint = function() return SUPER end, SetSuperTrackedUserWaypoint = function(v) SUPER = v end }
+  ns:RouteForNode("Peacebloom", 1429)
+  check(ns.route ~= nil, "a route is running")
+  SETS = 0
+  SUPER = false            -- a kill counted for a quest: the game's arrow went to the quest
+  fireAll("PLAYER_REGEN_ENABLED")
+  flush()
+  check(SUPER and SETS == 1, "after the fight the route's waypoint is back")
+  HAS = false              -- the game cleared the waypoint
+  for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, 0.6) end end
+  check(HAS and SETS == 2, "a waypoint the game cleared is put back")
+  local stop = ns.route.stops[ns.route.idx]
+  PX, PY = stop.x + 0.003, stop.y
+  ns:RefreshMinimap()
+  check(FantasyGlassSpotterRouteStop and FantasyGlassSpotterRouteStop:IsShown(), "the route's stop shows on the minimap when it's in range")
+  ns:StopRoute()
+  ns:RefreshMinimap()
+  check(not FantasyGlassSpotterRouteStop:IsShown(), "and goes with the route")
 end
 
 -- 18. nothing the client forbids add-ons

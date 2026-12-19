@@ -1,3 +1,10 @@
+## 2.0.1
+
+- **Herbs and ore start switched off.** Picking Gathering or Everything no longer switches every herb and ore on, which slowed the game; you pick the ones you want in the Gathering tab. After updating, every herb and ore is switched off once.
+- The world map draws at most 800 herb, ore and chest markers at a time.
+- **Farming routes keep their waypoint.** When the game drops it (switching its arrow to a quest after a kill, or clearing it as you get close), Spotter puts it back after the fight or loot. The current stop also shows on the minimap when it's in range.
+- The search box's hint text stays inside the box.
+
 ## 2.0.0
 
 - **Glass map markers**: every pin is redrawn in the Fantasy Glass style: a glass disc with a tinted rim, your mark inside tracked mobs, a crown on elites, sparkles on rares, and herbs, ore and chests rounded inside green, copper and gold rims. Settings > Advanced brings back the plain icons.

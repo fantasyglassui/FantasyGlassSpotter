@@ -1297,7 +1297,7 @@ local function build()
 	win:SetScale(s.windowScale or 1)
 
 	-- one search for everything, in the title bar: mobs, items, herbs and ore, zones
-	win.search = T.SearchBox(win, 220, 24, L["Search mobs, items, herbs, zones..."])
+	win.search = T.SearchBox(win, 220, 24, L["Search mobs, items, herbs..."])
 	win.search:SetPoint("TOPRIGHT", -70, -9)
 	win.search:HookScript("OnTextChanged", function(self)
 		local q = self:GetText() or ""

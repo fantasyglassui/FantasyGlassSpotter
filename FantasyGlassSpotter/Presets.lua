@@ -5,30 +5,9 @@
 local ADDON, ns = ...
 local L = ns.L
 
-local HERBALISM, MINING = 182, 186
-
--- which gathering professions you have (both when the game won't say)
-local function gatherers()
-	local herb, ore = false, false
-	if GetProfessions and GetProfessionInfo then
-		local ok, a, b = pcall(GetProfessions)
-		if ok then
-			for _, i in ipairs({ a, b }) do
-				local r = { pcall(GetProfessionInfo, i) }
-				if r[1] and r[8] == HERBALISM then herb = true end
-				if r[1] and r[8] == MINING then ore = true end
-			end
-			if herb or ore then return herb, ore end
-		end
-	end
-	return true, true
-end
-
+-- Presets never switch herbs or ore on: drawing every node type at once is heavy, so you pick the
+-- ones you want in the Gathering tab.
 local function showGathering(st)
-	local herb, ore = gatherers()
-	wipe(st.nodes)
-	if herb then ns:ShowNodeKind("herb") end
-	if ore then ns:ShowNodeKind("ore") end
 	st.nodeWorldmap, st.nodeMinimap = true, true
 end
 
@@ -38,9 +17,8 @@ ns.PRESETS = {
 			st.vignettes, st.livePins, st.timerPanel, st.groupRareAlerts, st.alert = true, true, true, true, true
 			st.rareAlerts = "all"
 			st.goldPanel, st.autoScan = false, false
-			wipe(st.nodes)
 		end },
-	{ key = "gathering", label = L["Gathering"], tip = L["Your herbs and ore on both maps, picked nodes hidden, gold per hour on screen. Rare alerts only for your watchlist."],
+	{ key = "gathering", label = L["Gathering"], tip = L["Herbs and ore you pick in the Gathering tab on both maps, picked nodes hidden, gold per hour on screen. Rare alerts only for your watchlist."],
 		apply = function(st)
 			showGathering(st)
 			st.goldPanel, st.routeAutoAdvance = true, true
@@ -53,7 +31,7 @@ ns.PRESETS = {
 			st.rareAlerts = "watchlist"
 			st.showAll = false
 		end },
-	{ key = "all", label = L["Everything"], tip = L["Rares, your herbs and ore, gold per hour and farming routes, all on."],
+	{ key = "all", label = L["Everything"], tip = L["Rares, gathering, gold per hour and farming routes, all on. Herbs and ore show once you pick them in the Gathering tab."],
 		apply = function(st)
 			st.vignettes, st.livePins, st.timerPanel, st.groupRareAlerts, st.alert = true, true, true, true, true
 			st.rareAlerts = "all"

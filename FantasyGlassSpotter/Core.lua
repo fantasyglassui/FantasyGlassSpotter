@@ -853,6 +853,11 @@ f:SetScript("OnEvent", function(_, event, arg1)
 		if ns.OnReady then ns:OnReady() end
 	elseif event == "PLAYER_LOGIN" then
 		migrateFromSpawnScout()
+		-- 2.0.0's presets switched every herb and ore on, which slows the game: start from none
+		if ns.db and not ns.db.nodesCleared201 then
+			wipe(ns.db.settings.nodes)
+			ns.db.nodesCleared201 = true
+		end
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		ns:RecordUnit("target")
 	elseif event == "UPDATE_MOUSEOVER_UNIT" then

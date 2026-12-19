@@ -90,6 +90,29 @@ end
 
 -- arrow on the minimap's rim pointing at the nearest tracked spawn that's off the minimap
 local arrow
+-- the route's current stop, drawn on the minimap when it's in range (the game's own waypoint can
+-- vanish; this one stays)
+local stopPin
+local function getStopPin()
+	if stopPin then return stopPin end
+	stopPin = CreateFrame("Frame", "FantasyGlassSpotterRouteStop", Minimap)
+	stopPin:SetSize(18, 18)
+	stopPin:SetFrameLevel(Minimap:GetFrameLevel() + 7)
+	stopPin.tex = stopPin:CreateTexture(nil, "ARTWORK")
+	stopPin.tex:SetAllPoints()
+	stopPin:EnableMouse(true)
+	stopPin:SetScript("OnEnter", function(self)
+		local R = ns.route
+		if not R then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L["Next stop on your farming route"])
+		GameTooltip:AddLine(string.format(L["Stop %d of %d: %d yards"], R.idx, #R.stops, self.dist or 0), 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	stopPin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	return stopPin
+end
+
 local function getArrow()
 	if arrow then return arrow end
 	arrow = CreateFrame("Frame", nil, Minimap)
@@ -129,6 +152,7 @@ function ns:RefreshMinimap()
 	for i = 1, nodeUsed do nodeIcons[i]:Hide() end
 	nodeUsed = 0
 	if arrow then arrow:Hide() end
+	if stopPin then stopPin:Hide() end
 	if not self.db.settings.minimap then return end
 	local hasLive = self.db.settings.livePins and self.liveRares and next(self.liveRares)
 	local hasNodes = self.db.settings.nodeMinimap and self.AnyNodesShown and self:AnyNodesShown()
@@ -236,6 +260,19 @@ function ns:RefreshMinimap()
 		if facing then ux, uy = east * cosF + north * sinF, -east * sinF + north * cosF end
 		nearest, nearestDist, nearestUX, nearestUY, nearestIcon = "route", math.sqrt(east * east + north * north), ux, uy, 1
 		anyInside = false
+		if nearestDist <= radiusYards * 0.95 then
+			local sp = getStopPin()
+			local PA = ns.PinArt
+			if PA and PA.On() then
+				PA.Mob(sp, 18, 1, nil)
+			else
+				sp.tex:SetTexture(ns.ICON_PATH .. 1)
+			end
+			sp.dist = math.floor(nearestDist + 0.5)
+			sp:ClearAllPoints()
+			sp:SetPoint("CENTER", Minimap, "CENTER", ux / radiusYards * radiusPx, uy / radiusYards * radiusPx)
+			sp:Show()
+		end
 	end
 
 	-- live rares: a pulsing ring around their marker
