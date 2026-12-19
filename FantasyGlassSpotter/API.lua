@@ -185,7 +185,7 @@ end)
 
 -- Events: SIGHTING (npcID, mapID, x, y, source), RARE_SPOTTED (npcID, name, mapID, x, y, source),
 -- TRACKED_CHANGED (npcID, tracked). Returns a handle for UnregisterCallback.
-API.EVENTS = { SIGHTING = true, RARE_SPOTTED = true, TRACKED_CHANGED = true }
+API.EVENTS = { SIGHTING = true, RARE_SPOTTED = true, TRACKED_CHANGED = true, ALERT = true }
 local handlers = {}
 public("RegisterCallback", function(event, fn)
 	if not API.EVENTS[event] then return nil, "unknown event" end

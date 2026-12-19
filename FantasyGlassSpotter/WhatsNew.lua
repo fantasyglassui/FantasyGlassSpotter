@@ -9,6 +9,7 @@ ns.CHANGES = {
 		version = "2.0.0",
 		{ L["Glass map markers"], L["Every pin redrawn in the Fantasy Glass style: crowns on elites, sparkles on rares, herbs and ore in their colours."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
 		{ L["Picked nodes disappear"], L["Herbs, veins and chests you gather vanish from your maps until they're likely back, and routes skip them."], "Interface\\Icons\\INV_Misc_Flower_02" },
+		{ L["Better alerts"], L["Alerts are cards with how far and which way, a Waypoint button and their own sound for each kind. No alerts for tagged, dead or grey rares, none mid-fight, and a heads-up before a respawn is due."], "Interface\\Icons\\INV_Misc_PocketWatch_01" },
 		{ L["Best places to farm"], L["The new Farm tab ranks mobs at your level by gold per hour, or shows where to farm an item. /fgs best"], "Interface\\Icons\\INV_Misc_Coin_02" },
 		{ L["Gold per hour by route"], L["Sessions remember the farming route you ran, so you can compare routes. /fgs gold routes"], "Interface\\Icons\\INV_Misc_Map_01" },
 		{ L["One panel, fewer settings"], L["Rare timers and gold per hour share one panel. Pick what you use Spotter for and the rest is set for you; everything else is under Advanced."], "Interface\\Icons\\INV_Misc_Gear_01" },

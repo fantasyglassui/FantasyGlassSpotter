@@ -295,7 +295,8 @@ local function onMessage(text, channel, sender)
 		local rare = ns:IsRareClass(class) or (info and ns:IsRareClass(info.class))
 		if ns.db.tracked[npcID] then
 			local key = "shared:" .. npcID .. ":" .. math.floor(GetTime() / 120)
-			ns:Alert(key, npcID, string.format(L["%s spotted %s in %s (%.1f, %.1f)"], who, mobName, ns.GetMapName(mapID), x * 100, y * 100))
+			ns:Alert(key, npcID, string.format(L["%s spotted %s in %s (%.1f, %.1f)"], who, mobName, ns.GetMapName(mapID), x * 100, y * 100),
+				{ kind = "tracked", name = mobName, mapID = mapID, x = x, y = y, label = string.format(L["Spotted by %s"], who) })
 		end
 		if rare and s.groupRareAlerts then
 			ns:RareSeen(npcID, mobName, mapID, x, y, nil, "party:" .. who)

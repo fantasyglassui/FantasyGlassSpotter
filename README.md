@@ -22,6 +22,9 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
   sightings are recorded as you play and fill in what the database doesn't know.
 - **Track mobs**: pins on your maps, an alert when one is near, and an arrow on the minimap's rim
   pointing to the nearest spawn.
+- **Alerts you can act on**: a card with how far and which way, a Waypoint button and a sound per kind;
+  the taskbar flashes when you're tabbed out; no alerts for tagged, dead or grey rares, none mid-fight,
+  and a heads-up a minute before a tracked mob's respawn is due.
 - **Rares**: spotted from the game's rare markers (with their exact position), nameplates and your
   group. Live pins while a rare's marker is up, alerts for all rares or a watchlist with a cooldown,
   and a rare log of everything seen.
@@ -45,7 +48,7 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
   code and live with your party, raid or guild.
 - **[OpenMap](https://www.curseforge.com/wow/addons/openmap) support**: pins, routes and search follow its seamless map.
 - **[Fantasy Glass UI](https://fantasyglassui.com) support**: it takes your theme's colors and
-  lettering, is dressed in Starcut, shows alerts as its notices, and adds itself to the Tools tab and info bar.
+  lettering, is dressed in Starcut, and adds itself to the Tools tab and info bar.
 - **Easy to use**: a track pin on every row, right-click menus everywhere, one search for mobs, items,
   herbs and zones, a map preview that zooms in on the spawns, and a compact window to keep open while you play.
 - **Key bindings** for the window, tracking or watching your target, a waypoint to the nearest

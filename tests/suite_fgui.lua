@@ -186,8 +186,9 @@ accent[1], accent[2], accent[3] = 0.20, 0.90, 0.60
 FGUI_THEME_CB()
 check(math.abs(T.P.accent[2] - 0.90) < 1e-6, "theme change updates the palette")
 check(T.Hex("accent") == "|cff33e699", "colored text follows the new accent: "..T.Hex("accent"))
--- alerts become toasts
+-- alerts become toasts (when its notices are switched on)
 ns.db.settings.alert = true
+ns.db.settings.fguiToasts = true
 ns:Alert("k1", 448, "Hogger is nearby!")
 check(FGUI_CALLS.toast and FGUI_CALLS.toast:find("Hogger is nearby"), "alerts shown as Fantasy Glass UI toasts")
 -- info bar piece

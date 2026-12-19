@@ -216,7 +216,8 @@ function ns:RareSeen(npcID, name, mapID, x, y, guid, source)
 			local by = source and source:match("^party:(.+)") 
 			local text = by and string.format(L["%s spotted rare %s in %s"], by, name, where)
 				or string.format(L["Rare: %s in %s%s"], name, where, guid and ns:AlertSuffix(guid) or "")
-			self:Alert(nil, npcID, text)
+			self:Alert(nil, npcID, text, { kind = by and "group" or "rare", guid = guid, name = name, mapID = mapID, x = x, y = y,
+				label = by and string.format(L["Rare, spotted by %s"], by) or nil })
 		end
 	end
 	self:Notify()
@@ -282,7 +283,8 @@ local function scanVignettes()
 						ns:RunSightingHooks(npcID, guid, name, mapID, x, y, "rare-marker")
 					end
 					if ns.db.tracked[npcID] then
-						ns:Alert(guid, npcID, string.format(L["%s spotted at %.1f, %.1f!%s"], name, x * 100, y * 100, ns:AlertSuffix(guid)))
+						ns:Alert(guid, npcID, string.format(L["%s spotted at %.1f, %.1f!%s"], name, x * 100, y * 100, ns:AlertSuffix(guid)),
+							{ kind = "tracked", guid = guid, name = name, mapID = mapID, x = x, y = y })
 					end
 					ns:RareSeen(npcID, name, mapID, x, y, guid, "marker")
 				end

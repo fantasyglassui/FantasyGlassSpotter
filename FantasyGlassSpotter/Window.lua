@@ -1115,6 +1115,29 @@ local function buildSettings(parent)
 	end)
 	y = heading(x, y - 8, L["Alerts & farming"])
 	y = check(x, y, "sound", L["Play a sound with alerts"])
+	y = check(x, y, "flashTaskbar", L["Flash the taskbar icon"], L["When the game is in the background, its taskbar icon flashes with an alert."])
+	p.soundSteppers = {}
+	for _, kind in ipairs({ "rare", "group", "tracked", "soon" }) do
+		local upd
+		upd, y = stepper(x, y, function()
+			local key = ns.db.settings.alertSounds[kind]
+			local label = ns.ALERT_SOUNDS[1].label
+			for _, snd in ipairs(ns.ALERT_SOUNDS) do if snd.key == key then label = snd.label end end
+			return ns.ALERT_KIND_LABEL[kind] .. ":  " .. label
+		end, function(d)
+			local list, key = ns.ALERT_SOUNDS, ns.db.settings.alertSounds[kind]
+			local i = 1
+			for j, snd in ipairs(list) do if snd.key == key then i = j end end
+			i = (i - 1 + d) % #list + 1
+			ns.db.settings.alertSounds[kind] = list[i].key
+			ns:PlayAlertSound(kind)
+		end)
+		p.soundSteppers[#p.soundSteppers + 1] = upd
+	end
+	local try = T.Button(into, L["Try an alert"], 110, 22)
+	try:SetPoint("TOPLEFT", x + 2, y)
+	try:SetScript("OnClick", function() ns:TestAlert() end)
+	y = y - 30
 	y = check(x, y, "routeAutoAdvance", L["Farm route: auto next stop"], L["Move the route's waypoint on when you reach each stop."])
 	y = check(x, y, "autoScan", L["Scan the Auction House when it opens"], L["At most once an hour. Without it, use the Spotter: scan prices button on the Auction House."])
 	y = heading(x, y - 8, L["Window"])
@@ -1194,6 +1217,7 @@ local function buildSettings(parent)
 		self.updPin()
 		self.updScale()
 		self.updCd()
+		for _, upd in ipairs(self.soundSteppers) do upd() end
 		for _, b in ipairs(self.modeChips) do b:SetSelected((ns.db.settings.rareAlerts or "all") == b.mode) end
 		for _, b in ipairs(self.presetChips) do b:SetSelected(ns.db.settings.preset == b.key) end
 		self.adv:SetShown(self.showAdvanced and true or false)

@@ -62,7 +62,9 @@ local defaults = {
 		minimapButton = true,
 		mapSearch = true,      -- search bar on the world map
 		otherAddons = true,    -- spots from other installed add-ons (Sources.lua)
-		fguiToasts = true,     -- with Fantasy Glass UI: show alerts as its toasts
+		fguiToasts = false,    -- with Fantasy Glass UI: alerts as its notices instead of Spotter's cards
+		flashTaskbar = true,   -- flash the game's taskbar icon with an alert
+		alertSounds = { rare = "warning", group = "ping", tracked = "ready", soon = "bell" },
 		routes = true,         -- draw patrol routes
 		edgeArrow = true,      -- minimap rim arrow to the nearest tracked spawn
 		shareParty = true,     -- share sightings/alerts with party & raid members running Fantasy Glass Spotter
@@ -242,7 +244,6 @@ end
 -- Recording
 ---------------------------------------------------------------------------
 local seenGUID = {}    -- one sighting per spawned mob instance per session
-local alertedGUID = {}
 -- how precisely your position stands for a unit's: within 10 yards, within 28, or further (nameplate range)
 function ns.UnitPrecision(unit)
 	if CheckInteractDistance then
@@ -263,33 +264,15 @@ function ns:RunObserveHooks(unit, guid, npcID, q, mapID, x, y)
 end
 ns.sightingHooks = {}  -- fn(npcID, guid, name, mapID, x, y, class) after a new mob instance is seen
 
--- Show an alert (chat, raid warning banner, sound). key de-duplicates.
-function ns:Alert(key, npcID, text)
-	if key then
-		if alertedGUID[key] then return end
-		alertedGUID[key] = true
-	end
-	local s = self.db.settings
-	if not s.alert then return end
-	local icon = self.db.tracked[npcID]
-	text = string.format("|T%s%d:0|t %s", self.ICON_PATH, icon or 8, text)
-	self:Print(text)
-	-- with Fantasy Glass UI: its corner notice, in the player's theme; else the raid-warning banner
-	if self.FGUIToast and self.FGUIToast(L["Fantasy Glass Spotter"], text) then
-		-- shown as a toast
-	elseif RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
-		pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo["RAID_WARNING"])
-	end
-	if s.sound and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
-		pcall(PlaySound, SOUNDKIT.RAID_WARNING, "Master")
-	end
-end
+-- alerts: Alerts.lua (ns:Alert)
 
 -- extra text for alerts, e.g. " (spawned 4m ago)"; filled in by Timers.lua
 function ns:AlertSuffix(guid) return "" end
 
 local function alertTracked(npcID, name, guid)
-	ns:Alert(guid, npcID, (name or ns:NpcName(npcID) or (L["NPC "] .. npcID)) .. L[" is nearby!"] .. ns:AlertSuffix(guid))
+	local mapID, x, y = ns.PlayerMapPos()
+	ns:Alert(guid, npcID, (name or ns:NpcName(npcID) or (L["NPC "] .. npcID)) .. L[" is nearby!"] .. ns:AlertSuffix(guid),
+		{ kind = "tracked", guid = guid, name = name, mapID = mapID, x = x, y = y })
 end
 
 -- Store one sighting. opts: { weight, level, class, name }. Returns true if it made a new point.

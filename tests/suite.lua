@@ -297,7 +297,7 @@ check(arrowShown and arrowShown > 300 and ns.db.tracked[arrowTo], "minimap edge 
 -- 12. rares: live marker, log, alert modes, cooldown
 local alerts = 0
 local origAlert = ns.Alert
-ns.Alert = function(self, key, id, text) if text:find("Rare:") or text:find("spotted rare") then alerts = alerts + 1 end return origAlert(self, key, id, text) end
+ns.Alert = function(self, key, id, text, opts) if text:find("Rare:") or text:find("spotted rare") then alerts = alerts + 1 end return origAlert(self, key, id, text, opts) end
 VIG = {}
 VIG["vgR"] = { objectGUID = hexGUID(462, NOW - 30), name = "Vultros", x = 0.40, y = 0.60, atlasName = "VignetteKill" }
 fireAll("VIGNETTES_UPDATED")
@@ -1229,6 +1229,118 @@ do
   tick(0.15, 14)
   check(calls == first + 2, "and once every 2 seconds anyway, for rares on the move")
   ns.RefreshMinimap = real
+end
+
+-- 33. alerts: cards you can act on, sounds by kind, the taskbar, fewer useless alerts
+do
+  local st = ns.db.settings
+  st.alert, st.sound, st.rareAlerts, st.fguiToasts, st.rareCooldown = true, true, "all", false, 0
+  ns:ClearAlerts()
+  local SOUNDS, FLASHES = {}, 0
+  PlaySound = function(id) SOUNDS[#SOUNDS + 1] = id end
+  SOUNDKIT = { RAID_WARNING = 8959, READY_CHECK = 8960, MAP_PING = 3175, ALARM_CLOCK_WARNING_3 = 12889 }
+  FlashClientIcon = function() FLASHES = FLASHES + 1 end
+  local TAPPED, COMBAT, INSIDE = false, false, false
+  UnitIsTapDenied = function() return TAPPED end
+  InCombatLockdown = function() return COMBAT end
+  IsInInstance = function() if INSIDE then return true, "party" end return false, "none" end
+  local saveGUID = UnitGUID
+  local VULTROS = 462
+  PX, PY = 0.30, 0.80
+  -- a rare's marker: a card with where it is from you
+  VIG = { vgA = { objectGUID = hexGUID(VULTROS, NOW - 5), name = "Vultros", x = 0.30, y = 0.75 } }
+  wipe(ns.liveRares)
+  for k in pairs(ns.db.rareAlerted) do ns.db.rareAlerted[k] = nil end
+  fireAll("VIGNETTES_UPDATED")
+  local cards = ns:AlertCards()
+  check(#cards == 1 and cards[1].npcID == VULTROS and cards[1].kind == "rare", "a rare's marker brings up an alert card")
+  local where = ns:WhereFromYou(cards[1].mapID, cards[1].x, cards[1].y)
+  check(where and where:find(" yd N") ~= nil, "it says how far and which way: " .. tostring(where))
+  check(SOUNDS[#SOUNDS] == 8959 and FLASHES == 1, "the rare's sound plays and the taskbar flashes")
+  check(textAny("Waypoint") ~= nil, "the card has a Waypoint button")
+  -- the marker moves: the card follows; the marker goes: the card clears
+  VIG.vgA.x = 0.40
+  ns.ScanVignettes()
+  for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, 0.6) end end
+  check(math.abs(ns:AlertCards()[1].x - 0.40) < 1e-9, "the card follows the rare")
+  VIG = {}
+  ns.ScanVignettes()
+  for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, 0.6) end end
+  check(#ns:AlertCards() == 1, "when its marker goes, the card says so for a moment")
+  local t0 = GetTime
+  local base = GetTime and GetTime() or 0
+  GetTime = function() return base + 10 end
+  for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, 0.6) end end
+  check(#ns:AlertCards() == 0, "then it clears itself")
+  GetTime = t0
+  -- different kinds, different sounds
+  ns:Alert("k-tracked", 448, "Hogger is nearby!", { kind = "tracked", mapID = 1429, x = 0.3, y = 0.8 })
+  check(SOUNDS[#SOUNDS] == 8960, "tracked mobs have their own sound")
+  st.alertSounds.tracked = "none"
+  local n = #SOUNDS
+  ns:Alert("k-tracked2", 6, "Kobold is nearby!", { kind = "tracked" })
+  check(#SOUNDS == n, "a kind can be silent")
+  st.alertSounds.tracked = "ready"
+  -- the same mob again refreshes its card instead of stacking
+  ns:ClearAlerts()
+  ns:Alert("a1", 448, "one", { kind = "tracked" })
+  ns:Alert("a2", 448, "two", { kind = "tracked" })
+  check(#ns:AlertCards() == 1 and ns:AlertCards()[1].text == "two", "one card per mob")
+  for i = 1, 5 do ns:Alert("many" .. i, 1000 + i, "x", { kind = "tracked" }) end
+  check(#ns:AlertCards() == 3, "at most three cards at once")
+  ns:ClearAlerts()
+  -- alerts you can't use are skipped
+  CUR_GUID = hexGUID(VULTROS, NOW - 1)
+  UnitGUID = function(u) if u == "target" then return CUR_GUID end end
+  TAPPED = true
+  ns:Alert("tap", VULTROS, "Vultros", { kind = "rare", guid = CUR_GUID })
+  check(#ns:AlertCards() == 0 and ns.lastSkipped.reason == "tagged", "a rare another player tagged: no alert")
+  TAPPED = false
+  DEAD = true
+  ns:Alert("dead", VULTROS, "Vultros", { kind = "rare", guid = CUR_GUID })
+  check(#ns:AlertCards() == 0 and ns.lastSkipped.reason == "dead", "a dead mob: no alert")
+  DEAD = false
+  UnitGUID = saveGUID
+  local savedLevel = UnitLevel
+  UnitLevel = function() return 60 end
+  local wasWatched = ns.db.watchlist[VULTROS]
+  ns.db.watchlist[VULTROS] = nil
+  ns:Alert("low", VULTROS, "Vultros", { kind = "rare" })
+  check(#ns:AlertCards() == 0 and ns.lastSkipped.reason == "low", "a rare far below your level: no alert")
+  ns.db.watchlist[VULTROS] = true
+  ns:Alert("low2", VULTROS, "Vultros", { kind = "rare" })
+  check(#ns:AlertCards() == 1, "unless it's on your watchlist")
+  ns.db.watchlist[VULTROS] = wasWatched
+  UnitLevel = savedLevel
+  ns:ClearAlerts()
+  -- in a fight alerts wait; in instances they only go to chat
+  COMBAT = true
+  ns:Alert("fight", 448, "Hogger is nearby!", { kind = "tracked" })
+  check(#ns:AlertCards() == 0, "no card in the middle of a fight")
+  COMBAT = false
+  fireAll("PLAYER_REGEN_ENABLED")
+  check(#ns:AlertCards() == 1, "it shows when the fight ends")
+  ns:ClearAlerts()
+  INSIDE = true
+  n = #SOUNDS
+  ns:Alert("inside", 448, "Hogger is nearby!", { kind = "tracked" })
+  check(#ns:AlertCards() == 0 and #SOUNDS == n, "in instances: chat only")
+  INSIDE = false
+  -- respawn due
+  ns:Track(448)
+  ns.db.respawn[448] = { 300, 300, 300 }
+  ns.db.kills[448] = { { t = ns.Now() - 260, m = 1429, x = 0.3, y = 0.8 } }
+  for _, f in ipairs(frames) do local fn = f._st.scripts.OnUpdate; if fn then pcall(fn, f, 6) end end
+  local soonCard
+  for _, a in ipairs(ns:AlertCards()) do if a.kind == "soon" then soonCard = a end end
+  check(soonCard and soonCard.text:find("should be up in"), "a tracked mob's respawn due soon: a heads-up")
+  check(SOUNDS[#SOUNDS] == 12889, "with its own sound")
+  -- try it from Settings
+  ns:ClearAlerts()
+  ns:TestAlert()
+  check(#ns:AlertCards() == 1, "Try an alert shows a sample card")
+  ns:ClearAlerts()
+  ns:Untrack(448)
 end
 
 -- 18. nothing the client forbids add-ons

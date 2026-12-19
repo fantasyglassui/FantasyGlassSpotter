@@ -59,6 +59,7 @@ end)
 |---|---|
 | `SIGHTING` | `npcID, mapID, x, y, source` (`"mine"` or `"shared"`) |
 | `RARE_SPOTTED` | `npcID, name, mapID, x, y, source` (`"marker"`, `"nameplate"`, `"target"` or the group member's name) |
+| `ALERT` | `npcID, kind, mapID, x, y`: Spotter just alerted the player (`kind`: `"rare"`, `"group"`, `"tracked"` or `"soon"`) |
 | `TRACKED_CHANGED` | `npcID, tracked` |
 
 ## Spots from other add-ons
