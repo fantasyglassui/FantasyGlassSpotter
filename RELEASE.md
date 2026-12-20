@@ -1,3 +1,13 @@
+## 2.3.0
+
+- **Catch-up when you log in.** Spotter asks the Spotter network once (at most every 6 hours) and one player who is online sends you what they've learned: new spawn spots, respawn times, confirmed spots, drop counts and levels. New players no longer start with an empty network.
+- **Herbs and ore you find are kept.** Pick a herb or mine a vein where the database has none and the loot tells Spotter which node it was: it goes on your maps, and on other Spotter players'.
+- **Confirmed spots.** Seeing a mob, or gathering, at a spot the database already has counts as a confirmation on WoW: Forever, shared with other players. It's the groundwork for showing how sure each spot is.
+- **Drop counts from your own kills.** Spotter counts what mobs drop when you loot them (one count per corpse; skinning, gathering and fishing aren't counted), and drop chances now add your counts and other players' to the community data's.
+- **Node respawn times are learned from everyone's picks**, and shared.
+- **Send your data on the website.** Contribute data now points to spotter.fantasyglassui.com/#send: paste your code there, no GitHub account needed. Codes are merged into each update once enough players agree.
+- Spots are no longer recorded on a continent map by mistake.
+
 ## 2.2.1
 
 - **Worth per kill counts skinning again.** The details panel and its drops tooltip only added up the loot; skinning is back in.

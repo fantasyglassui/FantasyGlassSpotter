@@ -2,7 +2,7 @@
 ## Title: |cff33ccffFantasy Glass|r Spotter Data
 ## Notes: Spawn, patrol route, loot and name data for Fantasy Glass Spotter (QuestieDB, and the WoW Forever Community Data Pack by WowAddons, CC BY 4.0). Loads automatically when Fantasy Glass Spotter needs it.
 ## Author: DustyMouse
-## Version: 2.2.1
+## Version: 2.3.0
 ## Dependencies: FantasyGlassSpotter
 ## LoadOnDemand: 1
 ## X-License: GPL-3.0

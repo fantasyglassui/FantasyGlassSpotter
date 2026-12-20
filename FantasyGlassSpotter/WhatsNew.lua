@@ -6,6 +6,12 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
 	{
+		version = "2.3.0",
+		{ L["Catch up when you log in"], L["One Spotter player who is online sends you what the network has learned: spots, respawn times, drops and more."], "Interface\\Icons\\INV_Misc_Note_01" },
+		{ L["Herbs and ore you find are kept"], L["Gather where the database has nothing and the spot goes on your maps, and other players' too."], "Interface\\Icons\\INV_Misc_Flower_02" },
+		{ L["Send your data on the website"], L["Contribute data now opens spotter.fantasyglassui.com/#send: paste your code, no GitHub account needed."], "Interface\\Icons\\INV_Letter_15" },
+	},
+	{
 		version = "2.2.1",
 		{ L["Fixes and polish"], L["Worth per kill counts skinning again, Is it up? stops guessing Dead, and long German and French text fits everywhere."], "Interface\\Icons\\Ability_Repair" },
 		{ L["The world map on the website"], L["Spawns, herbs, ore and rares are drawn on the real world map at spotter.fantasyglassui.com, with a page for the whole world."], "Interface\\Icons\\INV_Misc_Map_01" },
