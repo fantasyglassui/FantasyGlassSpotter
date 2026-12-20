@@ -6,7 +6,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.CONTRIBUTE_URL = "https://github.com/fantasyglassui/FantasyGlassSpotter/issues/new?template=spawn_data.yml"
+ns.CONTRIBUTE_URL = "https://spotter.fantasyglassui.com/#send" -- the Spotter website's Send your data page
 local CODE = "FGSC1"
 
 local function safeName(s)
@@ -18,7 +18,7 @@ end
 function ns:ContributionCode()
 	self:EnsureData()
 	local parts = { CODE, "v=" .. tostring(self.version), "loc=" .. tostring(GetLocale and GetLocale() or "?") }
-	local stats = { mobs = 0, newMobs = 0, spots = 0, respawns = 0, patrols = 0, moved = 0 }
+	local stats = { mobs = 0, newMobs = 0, spots = 0, respawns = 0, patrols = 0, moved = 0, confirmed = 0, drops = 0, levels = 0 }
 	local ids = {}
 	for id in pairs(self.db.mobs) do ids[#ids + 1] = id end
 	table.sort(ids)
@@ -28,6 +28,7 @@ function ns:ContributionCode()
 		local maps = {}
 		for mapID, pts in pairs(mob.maps) do
 			local list = {}
+			if not ns.IsSpotMap(mapID) then pts = {} end -- older saved spots on a continent map stay out
 			for _, p in ipairs(pts) do
 				if (p.mine or not p.others or (p.net or 0) >= 1) and self:IsNewSpot(id, mapID, p) then
 					list[#list + 1] = string.format("%d.%d.%d", math.floor(p.x * 1000 + 0.5), math.floor(p.y * 1000 + 0.5), math.min(p.n or 1, 99))
@@ -73,7 +74,48 @@ function ns:ContributionCode()
 			stats.respawns = stats.respawns + 1
 		end
 	end
-	if stats.mobs == 0 and stats.respawns == 0 and stats.patrols == 0 and stats.moved == 0 then return nil, stats end
+	-- database spots you saw the mob at (C<npcID>=<mapID>:x.y,...), from the last 60 days
+	local conf, now = {}, time()
+	for key, e in pairs(self.db.confirm or {}) do
+		local id, m, x, y = key:match("^(%d+):(%d+):(%d+):(%d+)$")
+		if id and now - (e.t or 0) < 60 * 86400 then
+			local k = id .. "=" .. m
+			conf[k] = conf[k] or {}
+			table.insert(conf[k], x .. "." .. y)
+		end
+	end
+	local ckeys = {}
+	for k in pairs(conf) do ckeys[#ckeys + 1] = k end
+	table.sort(ckeys)
+	for _, k in ipairs(ckeys) do
+		table.sort(conf[k])
+		parts[#parts + 1] = "C" .. k .. ":" .. table.concat(conf[k], ",")
+		stats.confirmed = stats.confirmed + #conf[k]
+	end
+	-- what mobs dropped when you looted them (D<npcID>=<looted>:item.count,...)
+	local dids = {}
+	for id in pairs(self.db.drops or {}) do dids[#dids + 1] = id end
+	table.sort(dids)
+	for _, id in ipairs(dids) do
+		local e = self.db.drops[id]
+		if (e.k or 0) > 0 then
+			local items = {}
+			for item, c in pairs(e.i or {}) do items[#items + 1] = item .. "." .. c end
+			table.sort(items)
+			parts[#parts + 1] = "D" .. id .. "=" .. e.k .. ":" .. table.concat(items, ",")
+			stats.drops = stats.drops + 1
+		end
+	end
+	-- levels you saw outside the database's range (L<npcID>=min,max)
+	for _, id in ipairs(ids) do
+		local mob, b = self.db.mobs[id], self.bundled and self.bundled[id]
+		if b and mob.minLevel and mob.maxLevel and (mob.minLevel < (b[2] or 0) or mob.maxLevel > (b[3] or 0)) then
+			parts[#parts + 1] = "L" .. id .. "=" .. mob.minLevel .. "," .. mob.maxLevel
+			stats.levels = stats.levels + 1
+		end
+	end
+	if stats.mobs == 0 and stats.respawns == 0 and stats.patrols == 0 and stats.moved == 0
+		and stats.confirmed == 0 and stats.drops == 0 and stats.levels == 0 then return nil, stats end
 	return table.concat(parts, ";"), stats
 end
 
@@ -94,7 +136,8 @@ local function make()
 	box:SetText(code)
 	summary:SetText(string.format(L["%d mobs (%d the database doesn't know), %d new spawn spots, respawn times for %d mobs."],
 		st.mobs, st.newMobs, st.spots, st.respawns)
-		.. " " .. string.format(L["%d patrols, %d spots that look moved."], st.patrols, st.moved))
+		.. " " .. string.format(L["%d patrols, %d spots that look moved."], st.patrols, st.moved)
+		.. " " .. string.format(L["%d database spots confirmed, drops from %d mobs."], st.confirmed, st.drops))
 	selectAll(box)
 	status:SetText(L["Code selected: press Ctrl+C (Cmd+C on a Mac) to copy it."])
 end
@@ -109,7 +152,7 @@ local function build()
 	intro:SetPoint("RIGHT", -16, 0)
 	intro:SetJustifyH("LEFT")
 	intro:SetText(L["The bundled database comes from Classic, so some WoW: Forever mobs and spots are missing. Your recordings can fill the gaps for everyone."]
-		.. "\n\n" .. L["Make a code, copy it, open the form and paste it there. The code holds only mob names, levels and map positions: nothing about you or your character. Nothing is sent unless you paste it yourself."])
+		.. "\n\n" .. L["Make a code, copy it, open the page and paste it there. The code holds only mob names, levels, drops and map positions: nothing about you or your character. Nothing is sent unless you paste it yourself."])
 	intro:SetJustifyV("TOP")
 
 	local makeB = T.Button(win, L["Make my code"], 130, 26, "primary")
@@ -145,7 +188,7 @@ local function build()
 
 	local linkLabel = T.Text(win, 11, "muted")
 	linkLabel:SetPoint("BOTTOMLEFT", 16, 86)
-	linkLabel:SetText(L["Form for contributions (open it in your web browser):"])
+	linkLabel:SetText(L["Page to send it to (open it in your web browser):"])
 	link = T.Field(win, 400, 22)
 	link:SetPoint("BOTTOMLEFT", 14, 58)
 	link:SetText(ns.CONTRIBUTE_URL)

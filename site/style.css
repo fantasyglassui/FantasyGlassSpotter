@@ -100,3 +100,13 @@ footer { max-width: 1080px; margin: 0 auto; padding: 18px 22px 40px; color: var(
   color: var(--text); font: 600 12px "Inter", sans-serif;
 }
 .zone-label span:hover { border-color: var(--accent); color: #fff; }
+
+/* Send your data */
+textarea#code { width: 100%; margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line2);
+  background: var(--bg2); color: var(--text); font: 12px "JetBrains Mono", ui-monospace, monospace; resize: vertical; }
+textarea#code:focus { outline: none; border-color: var(--accent); }
+.steps { margin: 12px 0 4px 20px; padding: 0; line-height: 1.7; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.btn { border: 1px solid var(--line2); background: var(--glass2); color: var(--text); border-radius: 999px; padding: 8px 18px; font: 600 14px "Inter", sans-serif; cursor: pointer; }
+.btn.primary { background: #e9ebf0; color: #12141c; border-color: transparent; }
+.btn:disabled { opacity: 0.6; cursor: default; }

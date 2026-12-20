@@ -4,7 +4,12 @@ local ns = FantasyGlassSpotter
 if not ns or not ns.bundled then return end
 -- [npcID] = { name, minLevel, maxLevel, rank, { [uiMapID] = { x1,y1, x2,y2, ... } } }  (0-100)
 local spots = {
-
+[426]={"Redridge Brute",17,18,0,{[1433]={32.8,35.5}}},
+[2069]={"Moonstalker",14,15,0,{[1439]={52.2,33.1,41.2,75.6}}},
+[2165]={"Grizzled Thistle Bear",16,17,0,{[1439]={43.3,79.8}}},
+[2202]={"Greymist Coastrunner",12,13,0,{[1439]={36.5,76.4}}},
+[3560]={"Healing Ward",17,18,0,{[1439]={52.1,33.8}}},
+[15760]={"Winter Reveler",30,40,0,{[1439]={36.9,44}}}
 }
 for id, c in pairs(spots) do
 	local b = ns.bundled[id]
@@ -57,4 +62,37 @@ for id, maps in pairs(moved) do
 			end
 		end
 	end
+end
+-- database spots players saw the mob at on WoW: Forever: [npcID] = { [uiMapID] = { x, y, players, ... } } (0-100)
+ns.communityConfirmed = {
+
+}
+-- what mobs dropped when players looted them: [npcID] = { looted, itemID, drops, itemID, drops, ... },
+-- added to the drop chances (ns.dropRates: [itemID] = { npcID, drops, kills, ... })
+local loot = {
+
+}
+ns.dropRates = ns.dropRates or {}
+for id, d in pairs(loot) do
+	local looted, got = d[1], {}
+	for i = 2, #d - 1, 2 do got[d[i]] = d[i + 1] end
+	-- items already counted for this mob: more kills, and these drops
+	for item, list in pairs(ns.dropRates) do
+		for i = 1, #list - 2, 3 do
+			if list[i] == id then list[i + 1] = list[i + 1] + (got[item] or 0); list[i + 2] = list[i + 2] + looted; got[item] = nil end
+		end
+	end
+	for item, n in pairs(got) do
+		local list = ns.dropRates[item] or {}
+		list[#list + 1], list[#list + 2], list[#list + 3] = id, n, looted
+		ns.dropRates[item] = list
+	end
+end
+-- levels players saw on WoW: Forever: [npcID] = { minLevel, maxLevel }
+local levels = {
+
+}
+for id, l in pairs(levels) do
+	local b = ns.bundled[id]
+	if b then b[2], b[3] = l[1], l[2] end
 end

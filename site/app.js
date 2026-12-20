@@ -220,6 +220,39 @@ function showWorld() {
   });
 }
 
+// Send your data: paste the add-on's "Contribute data" code; a nightly job merges what players send
+const API = "https://spotter-api.fantasyglassui.com";
+function showSend() {
+  document.title = "Send your data - Fantasy Glass Spotter";
+  view.innerHTML = `<div class="card"><h1>Send your data</h1>
+    <div class="sub">Spotter records the mobs you see, where, at what level, what they drop and how fast they come back.
+      Send it here and it helps fill the gaps for every player in the next update.</div>
+    <ol class="steps">
+      <li>In the game, open Spotter's <b>Settings</b>, then <b>Data &gt; Contribute data...</b> (or type <code>/fgs contribute</code>).</li>
+      <li>Click <b>Make my code</b>, then copy it (Ctrl+C, or Cmd+C on a Mac).</li>
+      <li>Paste it below and click <b>Send</b>.</li>
+    </ol>
+    <textarea id="code" rows="7" spellcheck="false" placeholder="FGSC1;v=...;loc=...;..."></textarea>
+    <div class="row"><button id="send" class="btn primary">Send</button><span id="sendStatus" class="faint"></span></div>
+    <div class="section">What's in a code</div>
+    <p class="faint small">Mob names, levels and map positions, what mobs dropped when you looted them, how long they took to come back,
+      and which known spots you saw them at. Nothing about you or your character. A spot is only added once enough players
+      report it, so one wrong report can't change anything. Codes are kept for 120 days.</p></div>`;
+  const box = $("#code"), btn = $("#send"), st = $("#sendStatus");
+  btn.onclick = async () => {
+    const text = box.value.trim();
+    if (!/FGSC1;/.test(text)) { st.textContent = "That isn't a Spotter code yet: it starts with FGSC1;"; return; }
+    btn.disabled = true; st.textContent = "Sending...";
+    try {
+      const r = await fetch(API + "/submit", { method: "POST", headers: { "Content-Type": "text/plain" }, body: text });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok) { st.textContent = j.duplicate ? "Thanks! You'd already sent this one." : "Thanks! It goes into the next update."; box.value = ""; }
+      else st.textContent = j.error || "That didn't work. Try again later.";
+    } catch (e) { st.textContent = "Couldn't reach the server. Try again later."; }
+    btn.disabled = false;
+  };
+}
+
 // a zone's rares on its map
 function zoneRaresMap(container, z, rares) {
   if (!rares.length) { container.remove(); return; }
@@ -379,6 +412,7 @@ function route() {
   window.scrollTo(0, 0);
   if (kind === "mob") showMob(+arg);
   else if (kind === "map") showWorld();
+  else if (kind === "send") showSend();
   else if (kind === "item") showItem(+arg);
   else if (kind === "node") showNode(arg);
   else if (kind === "zone") showZone(arg);

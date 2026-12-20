@@ -286,6 +286,11 @@ local function onMessage(text, channel, sender)
 		if ns.Network then ns.Network.OnMessage(text, sender) end
 		return
 	end
+	-- a catch-up answer from the Spotter network (only whispers that start with S and a digit, or SE)
+	if channel == "WHISPER" then
+		if ns.Network and (text:match("^S%d|") or text == "SE") then ns.Network.OnSync(text, sender) end
+		return
+	end
 	local kind, a, b, c, d, e, f = strsplit("|", text)
 	local npcID, mapID, x, y = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
 	if not (npcID and mapID and x and y) or x < 0 or x > 1000 or y < 0 or y > 1000 then return end

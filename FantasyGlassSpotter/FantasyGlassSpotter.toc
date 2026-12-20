@@ -36,6 +36,7 @@ Panel.lua
 TimerPanel.lua
 Market.lua
 GoldRate.lua
+Drops.lua
 Farm.lua
 Share.lua
 Network.lua

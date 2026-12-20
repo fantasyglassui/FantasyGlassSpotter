@@ -1,0 +1,53 @@
+name: Players' data
+
+# Each night: copy the codes players sent on the website (spotter.fantasyglassui.com/#send), merge everything in
+# contributions/ into FantasyGlassSpotter_Data/Community.lua, run the tests and open a pull request to review.
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: players-data
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - name: Fetch codes sent on the website
+        id: fetch
+        run: node tools/fetch_contributions.js contributions
+      - name: Merge and test
+        if: steps.fetch.outputs.saved != '0'
+        run: |
+          node tools/merge_contributions.js contributions FantasyGlassSpotter_Data/Community.lua
+          npm test
+      - name: Open a pull request
+        if: steps.fetch.outputs.saved != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          branch="players-data/$(date -u +%Y-%m-%d)"
+          git config user.name "DustyMouse"
+          git config user.email "fantasyglassui@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add contributions FantasyGlassSpotter_Data/Community.lua
+          git commit -m "Players' data: ${{ steps.fetch.outputs.saved }} new codes from the website"
+          git push -u origin "$branch"
+          summary=$(node tools/merge_contributions.js contributions /tmp/Community.lua)
+          body="Codes players sent on the Spotter website, merged into Community.lua. ${summary}. Look it over with \`node tools/review_contributions.js contributions review.html\`, then merge; it goes out with the next release."
+          # if the repository doesn't let workflows open pull requests, an issue links to the branch instead
+          gh pr create --title "Players' data: ${{ steps.fetch.outputs.saved }} new codes" --body "$body" \
+            || gh issue create --title "Players' data ready: ${{ steps.fetch.outputs.saved }} new codes" \
+                 --body "$body Branch: https://github.com/${{ github.repository }}/compare/$branch?expand=1"

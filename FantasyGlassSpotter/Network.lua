@@ -6,6 +6,9 @@
 --     the spot on everyone's maps (as a shared spot) and into their "Contribute data" codes, so it
 --     reaches the next release; the merge tool still wants it from more than one player's code
 --   * respawn times players measured, for mobs you haven't timed yourself
+--   * confirmations: "I saw this mob at a spot the database has", so spots seen on WoW: Forever count as confirmed
+--   * catch-up: a player who logs in asks once; one player who is online answers by whisper with what they've
+--     learned (new spots, respawn times, confirmations, drop counts and levels), paced and capped
 -- Messages are add-on messages: nothing appears in chat. Each sender is rate-limited and every value is
 -- checked. If the game refuses the channel, the network switches itself off and says why in /fgs report.
 
@@ -52,6 +55,11 @@ local function findChannel()
 	if type(id) == "number" and id > 0 then
 		Net.channelID = id
 		hideChannel()
+		-- once in, ask for a catch-up (a little later, when the channel has settled; at most every 6 hours)
+		if not Net.askScheduled then
+			Net.askScheduled = true
+			C_Timer.After(45, function() if Net.AskCatchUp then Net.AskCatchUp() end end)
+		end
 		return true
 	end
 	Net.channelID = nil
@@ -107,10 +115,20 @@ end)
 local function coord(v) return math.floor(v * 1000 + 0.5) end
 local function cell(npcID, mapID, x, y) return npcID .. ":" .. mapID .. ":" .. math.floor(x * GRID) .. ":" .. math.floor(y * GRID) end
 
--- your own sightings: a spot the database doesn't have goes out once (N|npcID|mapID|x|y|min|max|class|name)
+-- your own sightings: a spot the database doesn't have goes out once (N|npcID|mapID|x|y|min|max|class|name);
+-- one it has is a confirmation (C|npcID|mapID|x|y, the database spot's place), sent once a day and only when the
+-- channel is quiet (it's the least urgent thing we send)
 table.insert(ns.sightingHooks, function(npcID, guid, name, mapID, x, y, class)
-	if not Net.channelID or not ns.bundled then return end -- without the database every spot would look new
-	if not ns:IsNewSpot(npcID, mapID, { x = x, y = y }) then return end
+	if not ns.bundled or not ns.IsSpotMap(mapID) then return end -- without the database every spot would look new
+	local known = ns:KnownSpotNear(npcID, mapID, { x = x, y = y })
+	if known then
+		local key = ns:ConfirmSpot(npcID, mapID, { x = x, y = y })
+		if key and Net.channelID and #queue < 5 then
+			Net.Send(string.format("C|%d|%d|%d|%d", npcID, mapID, coord(known.x), coord(known.y)))
+		end
+		return
+	end
+	if not Net.channelID then return end
 	local n = db()
 	local key = cell(npcID, mapID, x, y)
 	if n.sent[key] then return end
@@ -234,12 +252,253 @@ function Net.Respawn(npcID)
 	return (#vals % 2 == 1) and vals[mid] or (vals[mid] + vals[mid + 1]) / 2, total
 end
 
+-- someone saw a mob at a database spot (counts each player once a day)
+local function receiveConfirm(who, npcID, mapID, x, y)
+	local n = db()
+	n.confirm = n.confirm or {}
+	local key = npcID .. ":" .. mapID .. ":" .. x .. ":" .. y
+	local e = n.confirm[key]
+	local now = time()
+	if not e then
+		n.confirmCount = (n.confirmCount or 0) + 1
+		if n.confirmCount > 20000 then n.confirm, n.confirmCount = {}, 1 end
+		e = { t = now, n = 0, from = {} }
+		n.confirm[key] = e
+	end
+	if now - e.t > 86400 then e.from = {} end
+	if e.from and e.from[who] then return end
+	if e.from then e.from[who] = true; if e.n >= 5 then e.from = nil end end
+	e.n, e.t = e.n + 1, now
+end
+
+-- when a database spot was last confirmed by you or other players: time, confirmations (nil if never)
+function Net.Confirmed(npcID, mapID, q)
+	local key = ns.SpotKey(npcID, mapID, q)
+	local mine = ns.db.confirm and ns.db.confirm[key]
+	local theirs = ns.db.net and ns.db.net.confirm and ns.db.net.confirm[key]
+	if not mine and not theirs then return nil end
+	return math.max(mine and mine.t or 0, theirs and theirs.t or 0), (mine and mine.n or 0) + (theirs and theirs.n or 0)
+end
+
+---------------------------------------------------------------------------
+-- catch-up: ask once after joining; one player answers by whisper
+--   Q|spots|version         (channel) "I'm new here, I know this many spots"
+--   QA|name                 (channel) "I'm answering name" (others then stay quiet)
+--   S1|npc|map|x.y,...|min|max|class   S2|npc,secs,n;...   S3|npc,map,x,y;...   S4|npc|looted|item.n,...
+--   S5|npc,min,max;...      SE  (whispers to the asker)
+---------------------------------------------------------------------------
+local SYNC_EVERY = 6 * 3600      -- ask at most this often
+local ANSWER_EVERY = 600         -- answer at most one player per 10 minutes
+local SYNC_SEND_EVERY = 1.5      -- seconds between whispers
+local SYNC_MAX = 120             -- whispers in one answer
+local SYNC_FROM_MAX = 150        -- whispers we take from the player answering us
+
+local syncQueue, syncTo, syncAcc = {}, nil, 0
+local claimed = {}               -- [asker] = time someone said they'd answer
+Net.syncFrom = nil               -- the player answering us, and until when we listen
+
+local function whisper(msg, to)
+	local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or _G.SendAddonMessage
+	if not send then return false end
+	local ok = pcall(send, ns.Share.PREFIX, msg, "WHISPER", to)
+	return ok
+end
+
+local syncFrame = CreateFrame("Frame")
+syncFrame:SetScript("OnUpdate", function(_, elapsed)
+	if not syncTo then return end
+	syncAcc = syncAcc + elapsed
+	if syncAcc < SYNC_SEND_EVERY then return end
+	syncAcc = 0
+	local msg = table.remove(syncQueue, 1)
+	if not msg then syncTo = nil; return end
+	if not whisper(msg, syncTo) then wipe(syncQueue); syncTo = nil; return end
+	Net.stats.syncSent = (Net.stats.syncSent or 0) + 1
+end)
+
+-- adds parts to whispers of at most ~240 characters: head .. part;part;...
+local function packer(out, head, sep)
+	local cur
+	return function(part)
+		if part == nil then if cur then out[#out + 1] = cur end; cur = nil; return end
+		if cur and #cur + #sep + #part > 240 then out[#out + 1] = cur; cur = nil end
+		cur = cur and (cur .. sep .. part) or (head .. part)
+	end
+end
+
+-- what we'd tell a newcomer, newest first, capped
+function Net.SyncMessages(limit)
+	limit = limit or SYNC_MAX
+	local out = {}
+	-- spots the database lacks: your own and ones the network confirmed (S1, one message per mob and map)
+	local spots = {}
+	for id, mob in pairs(ns.db.mobs) do
+		for mapID, pts in pairs(mob.maps or {}) do
+			if ns.IsSpotMap(mapID) then
+				local list, newest = {}, 0
+				for _, p in ipairs(pts) do
+					if (p.mine or (p.net or 0) >= 1) and ns:IsNewSpot(id, mapID, p) and #list < 24 then
+						list[#list + 1] = coord(p.x) .. "." .. coord(p.y)
+						newest = math.max(newest, p.t or 0)
+					end
+				end
+				if #list > 0 then
+					spots[#spots + 1] = { t = newest, msg = string.format("S1|%d|%d|%s|%d|%d|%s", id, mapID, table.concat(list, ","),
+						mob.minLevel or 0, mob.maxLevel or 0, (mob.class or ""):gsub("[|;,]", "")) }
+				end
+			end
+		end
+	end
+	table.sort(spots, function(a, b) return a.t > b.t end)
+	for i = 1, math.min(#spots, math.floor(limit * 0.6)) do out[#out + 1] = spots[i].msg end
+	-- respawn times you measured, and the network's medians (S2)
+	local add = packer(out, "S2|", ";")
+	for id in pairs(ns.db.respawn or {}) do
+		local secs, count = ns:OwnRespawn(id)
+		if secs and count >= 2 then add(string.format("%d,%d,%d", id, math.floor(secs + 0.5), count)) end
+	end
+	add(nil)
+	-- confirmations of database spots, last 30 days (S3)
+	add = packer(out, "S3|", ";")
+	local now, conf = time(), {}
+	for key, e in pairs(ns.db.confirm or {}) do if now - (e.t or 0) < 30 * 86400 then conf[#conf + 1] = { key, e.t } end end
+	table.sort(conf, function(a, b) return a[2] > b[2] end)
+	for i = 1, math.min(#conf, 300) do
+		local id, m, x, y = conf[i][1]:match("^(%d+):(%d+):(%d+):(%d+)$")
+		if id then add(id .. "," .. m .. "," .. x .. "," .. y) end
+	end
+	add(nil)
+	-- drops you counted (S4, one message per mob, its most common items)
+	for id, e in pairs(ns.db.drops or {}) do
+		if (e.k or 0) >= 3 then
+			local items = {}
+			for item, c in pairs(e.i or {}) do items[#items + 1] = { item, c } end
+			table.sort(items, function(a, b) return a[2] > b[2] end)
+			local parts = {}
+			for i = 1, math.min(#items, 12) do parts[#parts + 1] = items[i][1] .. "." .. items[i][2] end
+			if #parts > 0 then out[#out + 1] = string.format("S4|%d|%d|%s", id, e.k, table.concat(parts, ",")) end
+		end
+	end
+	-- levels you saw for mobs whose database levels differ (S5)
+	add = packer(out, "S5|", ";")
+	for id, mob in pairs(ns.db.mobs) do
+		local b = ns.bundled and ns.bundled[id]
+		if b and mob.minLevel and mob.maxLevel and (mob.minLevel < (b[2] or 0) or mob.maxLevel > (b[3] or 0)) then
+			add(id .. "," .. mob.minLevel .. "," .. mob.maxLevel)
+		end
+	end
+	add(nil)
+	while #out > limit - 1 do table.remove(out) end
+	out[#out + 1] = "SE"
+	return out
+end
+
+-- how much we know (for the newcomer's question and our answer's worth)
+local function knownCount()
+	local n = 0
+	for _, mob in pairs(ns.db.mobs) do for _, pts in pairs(mob.maps or {}) do n = n + #pts end end
+	return n
+end
+
+function Net.AskCatchUp(force)
+	local n = db()
+	if not Net.channelID then return false end
+	if not force and n.syncAsked and time() - n.syncAsked < SYNC_EVERY then return false end
+	n.syncAsked = time()
+	Net.Send(string.format("Q|%d|%s", knownCount(), tostring(ns.version or "")))
+	return true
+end
+
+local function answer(asker, theirCount)
+	local n = db()
+	if syncTo or (n.syncAnswered and time() - n.syncAnswered < ANSWER_EVERY) then return end
+	if claimed[asker] and time() - claimed[asker] < 120 then return end
+	if knownCount() <= (theirCount or 0) then return end
+	local msgs = Net.SyncMessages()
+	if #msgs <= 1 then return end
+	n.syncAnswered = time()
+	claimed[asker] = time()
+	Net.Send("QA|" .. asker)
+	syncQueue, syncTo, syncAcc = msgs, asker, 0
+end
+
+-- whispers from the player answering our catch-up (Share.lua passes them on)
+function Net.OnSync(text, sender)
+	if not ns.db.settings.network or not ns.db.settings.acceptShared then return end
+	local who = Ambiguate and Ambiguate(sender, "short") or sender
+	local f = Net.syncFrom
+	-- we take one answer: from the first player who whispers after we asked, for ten minutes
+	if not f then
+		local asked = db().syncAsked
+		if not asked or time() - asked > 300 then return end
+		f = { who = who, untilT = time() + 600, got = 0 }
+		Net.syncFrom = f
+	end
+	if f.who ~= who or time() > f.untilT then return end
+	f.got = f.got + 1
+	if f.got > SYNC_FROM_MAX then return end
+	Net.stats.syncReceived = (Net.stats.syncReceived or 0) + 1
+	local kind, a, b, c, d, e, g = strsplit("|", text)
+	if kind == "S1" then
+		local npcID, mapID = tonumber(a), tonumber(b)
+		if not (npcID and mapID and npcID > 0 and mapID > 0 and type(c) == "string") or not ns.IsSpotMap(mapID) then return end
+		local count = 0
+		for px, py in c:gmatch("(%d+)%.(%d+)") do
+			px, py = tonumber(px), tonumber(py)
+			count = count + 1
+			if count > 24 then break end
+			if px <= 1000 and py <= 1000 then receiveSpot(who, npcID, mapID, px / 1000, py / 1000, tonumber(d), tonumber(e), g, nil) end
+		end
+	elseif kind == "S2" and type(a) == "string" then
+		for id, secs, cnt in a:gmatch("(%d+),(%d+),(%d+)") do
+			id, secs, cnt = tonumber(id), tonumber(secs), tonumber(cnt)
+			if id > 0 and id <= 10000000 then receiveRespawn(who, id, secs, cnt) end
+		end
+	elseif kind == "S3" and type(a) == "string" then
+		for id, m, x, y in a:gmatch("(%d+),(%d+),(%d+),(%d+)") do
+			if tonumber(x) <= 1000 and tonumber(y) <= 1000 then receiveConfirm(who, tonumber(id), tonumber(m), tonumber(x), tonumber(y)) end
+		end
+	elseif kind == "S4" then
+		local npcID, looted = tonumber(a), tonumber(b)
+		if not (npcID and looted and looted > 0 and looted < 100000 and type(c) == "string") then return end
+		local n = db()
+		n.drops = n.drops or {}
+		local items = {}
+		for item, cnt in c:gmatch("(%d+)%.(%d+)") do
+			item, cnt = tonumber(item), tonumber(cnt)
+			if cnt <= looted then items[item] = cnt end
+		end
+		n.drops[npcID] = n.drops[npcID] or {}
+		n.drops[npcID][who] = { k = looted, i = items, t = time() }
+	elseif kind == "S5" and type(a) == "string" then
+		local n = db()
+		n.levels = n.levels or {}
+		for id, lo, hi in a:gmatch("(%d+),(%d+),(%d+)") do
+			id, lo, hi = tonumber(id), tonumber(lo), tonumber(hi)
+			if lo >= 1 and hi >= lo and hi <= 63 then n.levels[id] = { lo, hi, time() } end
+		end
+	elseif kind == "SE" then
+		Net.syncFrom = nil
+		db().syncDone = time()
+	end
+end
+
 -- called by Share.lua for every add-on message from the network channel
 function Net.OnMessage(text, sender)
 	if not ns.db.settings.network then return end
 	if not allow(sender) then Net.stats.ignored = Net.stats.ignored + 1; return end
 	Net.stats.received = Net.stats.received + 1
 	local kind, a, b, c, d, e, f, g, h = strsplit("|", text)
+	if kind == "Q" then
+		-- the full name (with the realm), so the whispers reach players from other realms too
+		local their = tonumber(a) or 0
+		-- wait a moment (somebody else may answer first), then answer if nobody has
+		C_Timer.After(1 + math.random() * 7, function() answer(sender, their) end)
+		return
+	elseif kind == "QA" then
+		if type(a) == "string" and a ~= "" then claimed[a] = time() end
+		return
+	end
 	if kind == "G" then
 		local mapID, x, y = tonumber(b), tonumber(c), tonumber(d)
 		if type(a) == "string" and #a <= 60 and mapID and x and y and x >= 0 and x <= 1000 and y >= 0 and y <= 1000 then
@@ -266,6 +525,11 @@ function Net.OnMessage(text, sender)
 	if kind == "R" then
 		local secs, count = tonumber(b), tonumber(c)
 		if secs and count then receiveRespawn(who, npcID, secs, count) end
+		return
+	end
+	if kind == "C" then
+		local mapID, x, y = tonumber(b), tonumber(c), tonumber(d)
+		if mapID and x and y and mapID > 0 and x >= 0 and x <= 1000 and y >= 0 and y <= 1000 then receiveConfirm(who, npcID, mapID, x, y) end
 		return
 	end
 	local mapID, x, y = tonumber(b), tonumber(c), tonumber(d)

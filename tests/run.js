@@ -121,6 +121,46 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
+// players' confirmations, drops and levels, and a saved-data file turned into a code
+{
+  const os = require('os');
+  const { execFileSync } = require('child_process');
+  const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) failed = true; };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsc2-'));
+  fs.writeFileSync(path.join(tmp, 'a.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=8:2318.3,2770.1;L448=9,13;C448=1415:100.100');
+  fs.writeFileSync(path.join(tmp, 'b.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=4:2318.2;L448=9,13;D9=50:99.999');
+  const out = path.join(tmp, 'Community.lua');
+  execFileSync('node', ['tools/merge_contributions.js', tmp, out]);
+  const gen = fs.readFileSync(out, 'utf8');
+  try { luaparse.parse(gen, { luaVersion: '5.1' }); ok(true, 'Community.lua with confirmations, drops and levels is valid Lua'); } catch (e) { ok(false, 'Community.lua with confirmations, drops and levels is valid Lua: ' + e.message); }
+  ok(/\[448\]=\{\[1429\]=\{25,92\.9,2\}\}/.test(gen) && !gen.includes('[1415]='), 'a spot two players confirmed is listed with 2 players; continent maps are left out');
+  ok(/\[3100\]=\{12,2318,5,2770,1\}/.test(gen), 'drop counts add up across players (12 looted)');
+  ok(/\[9\]=\{50\}/.test(gen), 'a drop count above what was looted is dropped');
+  ok(/\[448\]=\{9,13\}/.test(gen), 'levels two players saw are kept');
+  const L = lauxlib.luaL_newstate();
+  lualib.luaL_openlibs(L);
+  const prog = 'FantasyGlassSpotter = { bundled = { [448] = { "Hogger", 11, 11, 1, nil, nil, { [1429] = { 25, 92.9 } } } }, dropRates = { [2318] = { 3100, 10, 40 } } }\n'
+    + gen + '\nlocal ns = FantasyGlassSpotter\n'
+    + 'assert(ns.bundled[448][2] == 9 and ns.bundled[448][3] == 13, "levels applied")\n'
+    + 'assert(ns.dropRates[2318][2] == 15 and ns.dropRates[2318][3] == 52, "drops added to the pack counts: " .. ns.dropRates[2318][2] .. "/" .. ns.dropRates[2318][3])\n'
+    + 'assert(ns.dropRates[2770][1] == 3100 and ns.dropRates[2770][2] == 1 and ns.dropRates[2770][3] == 12, "a new item for the mob")\n'
+    + 'assert(ns.communityConfirmed[448][1429][3] == 2, "confirmations")';
+  const st = lauxlib.luaL_dostring(L, to_luastring(prog));
+  ok(st === 0, 'drops and levels merge into the data in game' + (st ? ': ' + lua.lua_tojsstring(L, -1) : ''));
+  // a saved-data file (as the game writes it) becomes the add-on's own contribution code
+  const sv = path.join(tmp, 'FantasyGlassSpotter.lua');
+  fs.writeFileSync(sv, 'FantasyGlassSpotterDB = {\n["mobs"] = {\n[99800] = {\n["name"] = "Saved \\"Find\\"",\n["minLevel"] = 7,\n["maxLevel"] = 8,\n["class"] = "normal",\n'
+    + '["maps"] = {\n[1429] = {\n{\n["x"] = 0.41,\n["y"] = 0.42,\n["n"] = 6,\n["mine"] = true,\n["t"] = 1766000000,\n},\n},\n[1415] = {\n{\n["x"] = 0.5,\n["y"] = 0.5,\n["n"] = 9,\n["mine"] = true,\n},\n},\n},\n},\n},\n'
+    + '["drops"] = {\n[3100] = {\n["k"] = 4,\n["i"] = {\n[2318] = 3,\n},\n},\n},\n["settings"] = {\n},\n}\n');
+  try {
+    const { savedToCode } = require('../tools/saved_code');
+    const { code } = savedToCode(sv);
+    ok(code.startsWith('FGSC1;') && code.includes('99800=Saved_"Find"^7^8^normal~1429:410.420.6') && !code.includes('1415:'), 'a saved-data file becomes a contribution code (continent spots left out): ' + code.slice(0, 120));
+    ok(code.includes('D3100=4:2318.3'), 'with its drop counts');
+  } catch (e) { ok(false, 'saved-data file to code: ' + e.message); }
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 // the data cleanup tool
 {
   const { dedupe, simplify } = require('../tools/compact_data');

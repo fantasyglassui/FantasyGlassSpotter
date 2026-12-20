@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 
 const RANK = { normal: 0, elite: 1, rareelite: 2, worldboss: 3, rare: 4 };
+// the world and continent maps: a spot on one of these covers far too much ground, so it's never kept
+const NOT_ZONES = new Set([946, 947, 948, 1414, 1415, 1945, 12, 13, 113]);
 const median = a => { const s = [...a].sort((x, y) => x - y); const i = Math.floor(s.length / 2); return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
 const r1 = v => Math.round(v * 10) / 10;
 const tally = (m, k) => m.set(k, (m.get(k) || 0) + 1);
@@ -35,12 +37,41 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
   const respawn = new Map();  // id -> [seconds]
   const patrols = new Map();  // "id:map" -> [{ pts, player }]
   const moved = new Map();    // "id:map" -> [{ x, y, player }]
+  const confirm = new Map();  // "id:map:x:y" (x, y 0-1000: the database spot) -> Set(players)
+  const drops = new Map();    // id -> { looted, items: Map(item -> drops), players: Set }
+  const levels = new Map();   // id -> [{ min, max, player }]
   let player = 0;
   for (const code of codes) {
     player++;
     for (const block of code.split(';').slice(1)) {
       if (/^(v|loc)=/.test(block)) continue;
+      let cm = block.match(/^C(\d+)=(\d+):([\d.,]+)$/);
+      if (cm) {
+        if (NOT_ZONES.has(+cm[2])) continue;
+        for (const p of cm[3].matchAll(/(\d+)\.(\d+)/g)) {
+          if (+p[1] > 1000 || +p[2] > 1000) continue;
+          const key = `${cm[1]}:${cm[2]}:${+p[1]}:${+p[2]}`;
+          (confirm.get(key) || confirm.set(key, new Set()).get(key)).add(player);
+        }
+        continue;
+      }
+      cm = block.match(/^D(\d+)=(\d+):([\d.,]*)$/);
+      if (cm) {
+        const looted = +cm[2];
+        if (looted <= 0 || looted > 100000) continue;
+        const d = drops.get(+cm[1]) || { looted: 0, items: new Map(), players: new Set() };
+        d.looted += looted; d.players.add(player);
+        for (const p of cm[3].matchAll(/(\d+)\.(\d+)/g)) if (+p[2] <= looted) d.items.set(+p[1], (d.items.get(+p[1]) || 0) + +p[2]);
+        drops.set(+cm[1], d);
+        continue;
+      }
+      cm = block.match(/^L(\d+)=(\d+),(\d+)$/);
+      if (cm) {
+        if (+cm[2] >= 1 && +cm[3] >= +cm[2] && +cm[3] <= 63) (levels.get(+cm[1]) || levels.set(+cm[1], []).get(+cm[1])).push({ min: +cm[2], max: +cm[3], player });
+        continue;
+      }
       const pm0 = block.match(/^([PX])(\d+)=(\d+):([\d.,]+)$/);
+      if (pm0 && NOT_ZONES.has(+pm0[3])) continue;
       if (pm0) {
         const key = pm0[2] + ':' + pm0[3];
         const pts = flatPts(pm0[4]);
@@ -66,7 +97,7 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
       if (RANK[m[5]] !== undefined) tally(mob.ranks, m[5]);
       for (const part of m[6].split('~')) {
         const pm = part.match(/^(\d+):(.+)$/);
-        if (!pm) continue;
+        if (!pm || NOT_ZONES.has(+pm[1])) continue;
         const pts = mob.maps.get(+pm[1]) || [];
         for (const p of pm[2].matchAll(/(\d+)\.(\d+)\.(\d+)/g)) {
           const x = +p[1] / 10, y = +p[2] / 10, n = Math.min(+p[3], 99);
@@ -78,7 +109,21 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
     }
   }
 
-  const result = { codes: codes.size, mobs: new Map(), spots: [], patrols: [], moved: [], respawn: [], minPlayers, minSightings };
+  const result = { codes: codes.size, mobs: new Map(), spots: [], patrols: [], moved: [], respawn: [], confirmed: [], drops: [], levels: [], minPlayers, minSightings };
+  // confirmations: every database spot players saw the mob at, with how many players
+  for (const [key, players] of [...confirm.entries()].sort()) {
+    const [id, mapID, x, y] = key.split(':').map(Number);
+    result.confirmed.push({ id, mapID, x: x / 10, y: y / 10, players: players.size });
+  }
+  // drops: everyone's counts added up (kept from 10 looted corpses on)
+  for (const [id, d] of [...drops.entries()].sort((a, b) => a[0] - b[0])) {
+    result.drops.push({ id, looted: d.looted, items: [...d.items.entries()].sort((a, b) => b[1] - a[1]), players: d.players.size, kept: d.looted >= 10 });
+  }
+  // levels: the middle of what players saw, when enough players saw it
+  for (const [id, list] of [...levels.entries()].sort((a, b) => a[0] - b[0])) {
+    const players = new Set(list.map(l => l.player)).size;
+    result.levels.push({ id, min: Math.round(median(list.map(l => l.min))), max: Math.round(median(list.map(l => l.max))), players, kept: players >= minPlayers });
+  }
   // spots: cluster each mob's points per map; keep the ones enough players (or sightings) back up
   for (const [id, mob] of [...mobs.entries()].sort((a, b) => a[0] - b[0])) {
     result.mobs.set(id, {
@@ -153,6 +198,14 @@ function toLua(r) {
     mv.set(p.id, m);
   }
   const resp = r.respawn.filter(x => x.kept).map(x => `[${x.id}]={${x.secs},${x.count}}`);
+  const conf = new Map();
+  for (const c of r.confirmed) {
+    const m = conf.get(c.id) || new Map();
+    (m.get(c.mapID) || m.set(c.mapID, []).get(c.mapID)).push(`${r1(c.x)},${r1(c.y)},${c.players}`);
+    conf.set(c.id, m);
+  }
+  const loot = r.drops.filter(d => d.kept).map(d => `[${d.id}]={${[d.looted, ...d.items.flat()].join(',')}}`);
+  const lvl = r.levels.filter(l => l.kept).map(l => `[${l.id}]={${l.min},${l.max}}`);
   return `-- Generated by tools/merge_contributions.js from players' "Contribute data" codes. Do not edit.
 -- Spawn spots, patrols and respawn times that players of WoW: Forever recorded, added to the bundled database.
 local ns = FantasyGlassSpotter
@@ -213,6 +266,39 @@ for id, maps in pairs(moved) do
 \t\tend
 \tend
 end
+-- database spots players saw the mob at on WoW: Forever: [npcID] = { [uiMapID] = { x, y, players, ... } } (0-100)
+ns.communityConfirmed = {
+${[...conf.entries()].map(([id, m]) => `[${id}]={${[...m.entries()].map(([k, p]) => `[${k}]={${p.join(',')}}`).join(',')}}`).join(',\n')}
+}
+-- what mobs dropped when players looted them: [npcID] = { looted, itemID, drops, itemID, drops, ... },
+-- added to the drop chances (ns.dropRates: [itemID] = { npcID, drops, kills, ... })
+local loot = {
+${loot.join(',\n')}
+}
+ns.dropRates = ns.dropRates or {}
+for id, d in pairs(loot) do
+\tlocal looted, got = d[1], {}
+\tfor i = 2, #d - 1, 2 do got[d[i]] = d[i + 1] end
+\t-- items already counted for this mob: more kills, and these drops
+\tfor item, list in pairs(ns.dropRates) do
+\t\tfor i = 1, #list - 2, 3 do
+\t\t\tif list[i] == id then list[i + 1] = list[i + 1] + (got[item] or 0); list[i + 2] = list[i + 2] + looted; got[item] = nil end
+\t\tend
+\tend
+\tfor item, n in pairs(got) do
+\t\tlocal list = ns.dropRates[item] or {}
+\t\tlist[#list + 1], list[#list + 2], list[#list + 3] = id, n, looted
+\t\tns.dropRates[item] = list
+\tend
+end
+-- levels players saw on WoW: Forever: [npcID] = { minLevel, maxLevel }
+local levels = {
+${lvl.join(',\n')}
+}
+for id, l in pairs(levels) do
+\tlocal b = ns.bundled[id]
+\tif b then b[2], b[3] = l[1], l[2] end
+end
 `;
 }
 
@@ -229,6 +315,6 @@ if (require.main === module) {
   const r = analyze(readCodes(inDir), a);
   fs.writeFileSync(outFile, toLua(r));
   const k = list => list.filter(x => x.kept).length;
-  console.log(`${r.codes} codes, ${new Set(r.spots.filter(s => s.kept).map(s => s.id)).size} mobs, ${k(r.spots)} spots, ${k(r.respawn)} respawn times, ${k(r.patrols)} patrols, ${k(r.moved)} moved spots -> ${outFile}`);
+  console.log(`${r.codes} codes, ${new Set(r.spots.filter(s => s.kept).map(s => s.id)).size} mobs, ${k(r.spots)} spots, ${k(r.respawn)} respawn times, ${k(r.patrols)} patrols, ${k(r.moved)} moved spots, ${r.confirmed.length} confirmed spots, drops for ${k(r.drops)} mobs, ${k(r.levels)} level fixes -> ${outFile}`);
 }
 module.exports = { readCodes, analyze, toLua, parseArgs, RANK };

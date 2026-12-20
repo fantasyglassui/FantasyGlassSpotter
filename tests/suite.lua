@@ -1764,6 +1764,116 @@ do
   check(FantasyGlassSpotterCopyFrame:IsShown(), "the full list opens to copy")
 end
 
+-- 28. players' own data: confirmations, drops, levels and the network's catch-up
+do
+  check(ns:AddSighting(99500, 1415, 0.5, 0.5, {}) == false and not (ns.db.mobs[99500] and ns.db.mobs[99500].maps[1415]), "sightings on a continent map aren't kept")
+  -- confirmations of database spots
+  local b = ns.bundled[448]
+  local m, flat = next(b[7])
+  local q = { x = flat[1] / 100, y = flat[2] / 100 }
+  ns.db.confirm = {}
+  local key = ns:ConfirmSpot(448, m, { x = q.x + 0.001, y = q.y })
+  check(key == ns.SpotKey(448, m, q), "seeing a mob at a database spot confirms that spot: " .. tostring(key))
+  check(ns:ConfirmSpot(448, m, q) == nil and ns.db.confirm[key].n >= 1, "... once a day")
+  check(ns:ConfirmSpot(448, m, { x = 0.99, y = 0.01 }) == nil, "a spot the database doesn't have isn't a confirmation")
+  local cx, cy = key:match(":(%d+):(%d+)$")
+  net(string.format("C|448|%d|%s|%s", m, cx, cy), "Scout-Realm")
+  net(string.format("C|448|%d|%s|%s", m, cx, cy), "Scout-Realm")
+  local ct, cn = Net.Confirmed(448, m, q)
+  check(ct and cn == 2, "another player's confirmation counts once (" .. tostring(cn) .. " with yours)")
+  -- drops: one count per corpse; skinning doesn't count
+  ns.db.drops = {}
+  local LOOT = {}
+  GetNumLootItems = function() return #LOOT end
+  GetLootSlotLink = function(i) return LOOT[i].id and ("|Hitem:" .. LOOT[i].id .. "::::|h[x]|h") or nil end
+  GetLootSourceInfo = function(i) return LOOT[i].guid end
+  GetLootSlotType = function() return 1 end
+  GetLootSlotInfo = function() return nil, "x", 1 end
+  IsFishingLoot = function() return false end
+  NOW = NOW + 60
+  LOOT = { { id = 2318, guid = "Creature-0-1-0-1-3100-000A1" }, { id = 2770, guid = "Creature-0-1-0-1-3100-000A1" } }
+  fireAll("LOOT_READY", false)
+  fireAll("LOOT_READY", false)
+  LOOT = { { id = 2318, guid = "Creature-0-1-0-1-3100-000A2" } }
+  fireAll("LOOT_READY", false)
+  local looted, items = ns:OwnDrops(3100)
+  check(looted == 2 and items[2318] == 2 and items[2770] == 1, "each corpse counts once (" .. tostring(looted) .. " looted)")
+  NOW = NOW + 60
+  fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-9", 8613)
+  LOOT = { { id = 2318, guid = "Creature-0-1-0-1-3100-000A3" } }
+  fireAll("LOOT_READY", false)
+  check(ns:OwnDrops(3100) == 2, "skinning loot isn't counted as a drop")
+  NOW = NOW + 60
+  local mine = ns.db.drops
+  ns.db.drops = nil
+  local _, d0, k0 = ns:DropRate(2318, 3100)
+  ns.db.drops = mine
+  local _, d1, k1 = ns:DropRate(2318, 3100)
+  check(k1 == (k0 or 0) + 2 and d1 == (d0 or 0) + 2, "drop chances add your own loot (" .. tostring(d1) .. " of " .. tostring(k1) .. ")")
+  -- all of it goes into the contribution code
+  ns.db.mobs[448] = ns.db.mobs[448] or { maps = {} }
+  ns.db.mobs[448].minLevel, ns.db.mobs[448].maxLevel = 9, 13
+  local code = ns:ContributionCode()
+  check(code and code:find("C448=" .. m .. ":" .. cx .. "." .. cy, 1, true), "confirmed spots go into the code")
+  check(code and code:find("D3100=2:", 1, true), "drops go into the code")
+  check(code and code:find("L448=9,13", 1, true), "levels outside the database's range go into the code")
+  -- catch-up: asking
+  Net.channelID = 5
+  ns.db.net.syncAsked = nil
+  SENT = {}
+  check(Net.AskCatchUp(), "a player who logs in asks the network for a catch-up")
+  pump()
+  local asked
+  for _, s in ipairs(SENT) do if s[1]:find("^Q|%d+|") and s[2] == "CHANNEL" then asked = s[1] end end
+  check(asked ~= nil, "... once, on the channel: " .. tostring(asked))
+  check(not Net.AskCatchUp(), "... and not again for hours")
+  -- answering a newcomer: claim it on the channel, then whispers to them, ending with SE
+  SENT = {}
+  ns.db.net.syncAnswered = nil
+  ns.db.mobs[99700] = { name = "Fresh Find", minLevel = 4, maxLevel = 5, class = "normal", maps = { [1429] = { { x = 0.61, y = 0.62, n = 3, mine = true, t = NOW } } } }
+  net("Q|0|2.2.1", "Newbie-Realm")
+  flush()
+  for _ = 1, 60 do pump() end
+  local claim, whispers, first, last = false, 0, nil, nil
+  for _, s in ipairs(SENT) do
+    if s[1] == "QA|Newbie-Realm" and s[2] == "CHANNEL" then claim = true end
+    if s[2] == "WHISPER" and s[3] == "Newbie-Realm" then whispers = whispers + 1; first = first or s[1]; last = s[1] end
+  end
+  check(claim, "the answer is claimed on the channel, so others stay quiet")
+  check(whispers >= 2 and first:find("^S1|") and last == "SE", "the catch-up goes by whisper to the newcomer (" .. whispers .. ", first " .. tostring(first) .. ")")
+  local stream = ""
+  for _, s in ipairs(SENT) do if s[2] == "WHISPER" then stream = stream .. s[1] .. "\n" end end
+  check(stream:find("S1|99700|1429|610.620", 1, true) and stream:find("S3|", 1, true) and stream:find("S4|", 1, true) == nil, "it holds new spots and confirmations (drops need 3 corpses)")
+  SENT = {}
+  net("Q|0|2.2.1", "Another-Realm")
+  flush(); pump()
+  local again = false
+  for _, s in ipairs(SENT) do if s[2] == "WHISPER" or s[1]:find("^QA|") then again = true end end
+  check(not again, "a player answers at most once every ten minutes")
+  -- receiving a catch-up: only from the player who answers, only after we asked
+  ns.db.net.syncAsked = NOW
+  Net.syncFrom = nil
+  local function w(msg, who) fireAll("CHAT_MSG_ADDON", "FGSpotter", msg, "WHISPER", who) end
+  w("S1|99600|1429|300.300,330.330|5|6|normal", "Helper-Realm")
+  check(#FGS.GetSpawns(99600) == 2, "spots from a catch-up go on your maps")
+  w("S1|99601|1429|300.300|5|6|normal", "Other-Realm")
+  check(#FGS.GetSpawns(99601) == 0, "a second player can't push in during someone's catch-up")
+  w("S2|99600,300,4;99602,20000000,4", "Helper-Realm")
+  check(Net.Respawn(99600) == 300 and Net.Respawn(99602) == nil, "respawn times come with it (bad ones dropped)")
+  local _, dd0, kk0 = ns:DropRate(2318, 3100)
+  w("S4|3100|10|2318.4,9999.99", "Helper-Realm")
+  local _, dd1, kk1 = ns:DropRate(2318, 3100)
+  check(kk1 == kk0 + 10 and dd1 == dd0 + 4, "and other players' drop counts (more than looted is dropped)")
+  w("S5|448,9,13;449,70,1", "Helper-Realm")
+  check(ns.db.net.levels[448] and ns.db.net.levels[448][2] == 13 and ns.db.net.levels[449] == nil, "and levels players saw")
+  w("SE", "Helper-Realm")
+  check(Net.syncFrom == nil and ns.db.net.syncDone, "SE ends the catch-up")
+  ns.db.net.syncAsked = NOW - 3600
+  w("S1|99603|1429|300.300|5|6|normal", "Helper-Realm")
+  check(#FGS.GetSpawns(99603) == 0, "whispers nobody asked for are ignored")
+  Net.channelID = nil
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

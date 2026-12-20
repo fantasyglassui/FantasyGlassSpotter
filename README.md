@@ -112,9 +112,13 @@ Every text goes through `L["English text"]`. A language is one file in `FantasyG
 
 ## Adding contributed data
 
-Save each **Spawn data** issue's text in `contributions/`, look it over with
-`node tools/review_contributions.js contributions review.html` (a page per zone, in your browser), run
-`node tools/merge_contributions.js contributions FantasyGlassSpotter_Data/Community.lua`, and release.
+Players send their **Contribute data** codes on the website (https://spotter.fantasyglassui.com/#send). The
+`worker/` folder is the small Cloudflare Worker that takes them (it checks each code, rate-limits by a hashed
+address and keeps no personal data). Each night the **Players' data** job (`.github/workflows/contributions.yml`)
+copies new codes into `contributions/` (`tools/fetch_contributions.js`), merges them into `Community.lua`, runs the
+tests and opens a pull request: look it over with `node tools/review_contributions.js contributions review.html`
+and merge it. Your own saved data counts too: `node tools/saved_code.js <WTF/.../SavedVariables/FantasyGlassSpotter.lua>
+contributions/saved-<date>.txt` makes the same code the add-on would, then merge as usual.
 The data from QuestieDB is rebuilt once a month by a GitHub job (Actions > Update data from QuestieDB),
 which opens a pull request when anything changed. To take in a newer WoW Forever data pack (one comes out
 each night at https://wowaddons.gg/petit-oeil), unzip it and run

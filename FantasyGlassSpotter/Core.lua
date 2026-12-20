@@ -285,8 +285,16 @@ local function alertTracked(npcID, name, guid)
 end
 
 -- Store one sighting. opts: { weight, level, class, name }. Returns true if it made a new point.
+-- a zone, city or dungeon map; never the world or a continent (where a "spot" covers half a continent)
+function ns.IsSpotMap(mapID)
+	if type(mapID) ~= "number" then return false end
+	local info = C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+	return not (info and type(info.mapType) == "number" and info.mapType < 3)
+end
+
 function ns:AddSighting(npcID, mapID, x, y, opts)
 	opts = opts or {}
+	if not ns.IsSpotMap(mapID) then return false end
 	local mob = self.db.mobs[npcID]
 	if not mob then
 		mob = { maps = {} }
@@ -485,17 +493,43 @@ function ns:PointsFor(npcID, mapID)
 end
 
 -- is a recorded point somewhere the bundled database has no spawn of this mob? (for contributions)
-function ns:IsNewSpot(npcID, mapID, p)
+-- the database spot a sighting belongs to (the nearest one within merging distance), or nil
+function ns:KnownSpotNear(npcID, mapID, p)
 	local b = self.bundled and self.bundled[npcID]
-	if not (b and b[7][mapID]) then return true end
+	if not (b and b[7][mapID]) then return nil end
 	local w, h = mapYards(mapID)
+	local best, bestD
 	for _, q in ipairs(bundledPoints(b, npcID, mapID)) do
 		local dx, dy = p.x - q.x, p.y - q.y
-		if w then
-			if math.sqrt((dx * w) ^ 2 + (dy * h) ^ 2) <= MERGE_YARDS * 2 then return false end
-		elseif math.sqrt(dx * dx + dy * dy) <= MERGE_FALLBACK * 2 then return false end
+		local d, limit
+		if w then d, limit = math.sqrt((dx * w) ^ 2 + (dy * h) ^ 2), MERGE_YARDS * 2
+		else d, limit = math.sqrt(dx * dx + dy * dy), MERGE_FALLBACK * 2 end
+		if d <= limit and (not bestD or d < bestD) then best, bestD = q, d end
 	end
-	return true
+	return best
+end
+
+function ns:IsNewSpot(npcID, mapID, p)
+	return self:KnownSpotNear(npcID, mapID, p) == nil
+end
+
+-- "npcID:mapID:x:y" (x, y 0-1000) for a database spot: the key players' confirmations of it are kept under
+function ns.SpotKey(npcID, mapID, q)
+	return npcID .. ":" .. mapID .. ":" .. math.floor(q.x * 1000 + 0.5) .. ":" .. math.floor(q.y * 1000 + 0.5)
+end
+
+-- you saw a mob at a spot the database already has: remember when (and how often), so the spot counts
+-- as confirmed on WoW: Forever. Returns the key the first time today (worth telling the network), else nil.
+function ns:ConfirmSpot(npcID, mapID, p)
+	local q = self:KnownSpotNear(npcID, mapID, p)
+	if not q then return nil end
+	self.db.confirm = self.db.confirm or {}
+	local key = ns.SpotKey(npcID, mapID, q)
+	local e = self.db.confirm[key]
+	local now = time()
+	if e and now - (e.t or 0) < 86400 then e.n = (e.n or 1) + (now - (e.t or 0) > 300 and 1 or 0); e.t = now; return nil end
+	if e then e.n, e.t = (e.n or 1) + 1, now else self.db.confirm[key] = { t = now, n = 1 } end
+	return key
 end
 
 local function sortIDs(self, out)
@@ -748,8 +782,18 @@ function ns:DropRate(itemID, npcID)
 		self.rateIndex = idx
 	end
 	local r = self.rateIndex[itemID] and self.rateIndex[itemID][npcID]
-	if not r or r[2] <= 0 then return nil end
-	return r[1] / r[2], r[1], r[2]
+	local drops, kills = r and r[1] or 0, r and r[2] or 0
+	-- plus what you looted yourself, and what other Spotter players counted (each player once)
+	local own = self.db and self.db.drops and self.db.drops[npcID]
+	if own and (own.k or 0) > 0 then drops, kills = drops + ((own.i or {})[itemID] or 0), kills + own.k end
+	local theirs = self.db and self.db.net and self.db.net.drops and self.db.net.drops[npcID]
+	if theirs then
+		for _, e in pairs(theirs) do
+			if (e.k or 0) > 0 then drops, kills = drops + ((e.i or {})[itemID] or 0), kills + e.k end
+		end
+	end
+	if kills <= 0 or (drops <= 0 and not r) then return nil end
+	return drops / kills, drops, kills
 end
 
 -- what skinning a mob gives, from what players skinned (the WoW Forever data pack), most likely
