@@ -335,31 +335,69 @@ local syncQueue, syncTo, syncAcc = {}, nil, 0
 local claimed = {}               -- [asker] = time someone said they'd answer
 Net.syncFrom = nil               -- the player answering us, and until when we listen
 
+-- the game answers a send with a result code rather than an error (Enum.SendAddonMessageResult):
+-- "ok", "wait" (throttled: try the same message again later) or "no" (offline, other faction, not allowed...)
+local THROTTLED = { [3] = true, [8] = true }
 local function whisper(msg, to)
 	local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or _G.SendAddonMessage
-	if not send then return false end
-	local ok = pcall(send, ns.Share.PREFIX, msg, "WHISPER", to)
-	return ok
+	if not send then return "no" end
+	local ok, r = pcall(send, ns.Share.PREFIX, msg, "WHISPER", to)
+	if not ok or r == false then return "no" end
+	if r == nil or r == true or r == 0 then return "ok" end
+	if THROTTLED[r] then return "wait" end
+	return "no"
+end
+
+-- the answer goes by whisper; if the game won't whisper them (no add-on whispers, the other faction...), the
+-- answer goes on the channel instead, addressed to them (T|name|...) and shorter, so the channel stays usable
+local SYNC_CHANNEL_MAX = 40
+local syncMode, syncClaimed
+local function startChannelMode()
+	syncMode = "channel"
+	while #syncQueue > SYNC_CHANNEL_MAX - 1 do table.remove(syncQueue, #syncQueue - 1) end -- keep SE last
 end
 
 local syncFrame = CreateFrame("Frame")
 syncFrame:SetScript("OnUpdate", function(_, elapsed)
 	if not syncTo then return end
 	syncAcc = syncAcc + elapsed
-	if syncAcc < SYNC_SEND_EVERY then return end
+	local every = syncMode == "channel" and SEND_EVERY + 0.5 or SYNC_SEND_EVERY
+	if syncAcc < every then return end
 	syncAcc = 0
-	local msg = table.remove(syncQueue, 1)
-	if not msg then syncTo = nil; return end
-	if not whisper(msg, syncTo) then wipe(syncQueue); syncTo = nil; return end
+	local msg = syncQueue[1]
+	if not msg then syncTo, syncMode = nil, nil; return end
+	if syncMode == "channel" then
+		if #queue > 3 then return end -- live messages first
+		table.remove(syncQueue, 1)
+		Net.Send("T|" .. syncTo .. "|" .. msg)
+	else
+		local r = whisper(msg, syncTo)
+		if r == "wait" then return end
+		if r == "no" then
+			-- the first whisper failed: the answer goes on the channel instead (claimed there, so others stay quiet)
+			if not syncClaimed and Net.channelID then
+				startChannelMode()
+				syncClaimed = true
+				claimed[syncTo] = time()
+				Net.Send("QA|" .. syncTo)
+				return
+			end
+			wipe(syncQueue); syncTo, syncMode = nil, nil
+			return
+		end
+		table.remove(syncQueue, 1)
+		-- claim it only once a whisper got through, so if we can't reach them somebody else can answer
+		if not syncClaimed then syncClaimed = true; claimed[syncTo] = time(); Net.Send("QA|" .. syncTo) end
+	end
 	Net.stats.syncSent = (Net.stats.syncSent or 0) + 1
 end)
 
--- adds parts to whispers of at most ~240 characters: head .. part;part;...
+-- adds parts to messages of at most ~200 characters: head .. part;part;...
 local function packer(out, head, sep)
 	local cur
 	return function(part)
 		if part == nil then if cur then out[#out + 1] = cur end; cur = nil; return end
-		if cur and #cur + #sep + #part > 240 then out[#out + 1] = cur; cur = nil end
+		if cur and #cur + #sep + #part > 200 then out[#out + 1] = cur; cur = nil end -- room for "T|name-realm|" on the channel
 		cur = cur and (cur .. sep .. part) or (head .. part)
 	end
 end
@@ -375,7 +413,7 @@ function Net.SyncMessages(limit)
 			if ns.IsSpotMap(mapID) then
 				local list, newest = {}, 0
 				for _, p in ipairs(pts) do
-					if (p.mine or (p.net or 0) >= 1) and ns:IsNewSpot(id, mapID, p) and #list < 24 then
+					if (p.mine or (p.net or 0) >= 1) and ns:IsNewSpot(id, mapID, p) and #list < 20 then
 						list[#list + 1] = coord(p.x) .. "." .. coord(p.y)
 						newest = math.max(newest, p.t or 0)
 					end
@@ -423,7 +461,7 @@ function Net.SyncMessages(limit)
 		for mapID, list in pairs(maps) do
 			local pts = {}
 			for _, p in ipairs(list) do
-				if (p.mine or p.others) and #pts < 24 then pts[#pts + 1] = coord(p.x) .. "." .. coord(p.y) end
+				if (p.mine or p.others) and #pts < 16 then pts[#pts + 1] = coord(p.x) .. "." .. coord(p.y) end
 			end
 			if #pts > 0 and #out < limit - 10 then out[#out + 1] = string.format("S6|%s|%d|%s", SafeName(name), mapID, table.concat(pts, ",")) end
 		end
@@ -471,6 +509,15 @@ function Net.AskCatchUp(force)
 	if not force and n.syncAsked and time() - n.syncAsked < SYNC_EVERY then return false end
 	n.syncAsked = time()
 	Net.Send(string.format("Q|%d|%s", knownCount(), tostring(ns.version or "")))
+	-- nobody answered (nobody online, or they couldn't reach us): ask again in 15 minutes, twice at most
+	local asked = n.syncAsked
+	C_Timer.After(15 * 60, function()
+		local m = db()
+		if m.syncAsked ~= asked or (m.syncDone and m.syncDone >= asked) or Net.syncFrom then return end
+		m.syncRetries = (m.syncRetries or 0) + 1
+		if m.syncRetries > 2 then m.syncRetries = 0; return end
+		Net.AskCatchUp(true)
+	end)
 	return true
 end
 
@@ -482,9 +529,7 @@ local function answer(asker, theirCount)
 	local msgs = Net.SyncMessages()
 	if #msgs <= 1 then return end
 	n.syncAnswered = time()
-	claimed[asker] = time()
-	Net.Send("QA|" .. asker)
-	syncQueue, syncTo, syncAcc = msgs, asker, 0
+	syncQueue, syncTo, syncAcc, syncMode, syncClaimed = msgs, asker, SYNC_SEND_EVERY, nil, false
 end
 
 -- whispers from the player answering our catch-up (Share.lua passes them on)
@@ -567,6 +612,7 @@ function Net.OnSync(text, sender)
 	elseif kind == "SE" then
 		Net.syncFrom = nil
 		db().syncDone = time()
+		db().syncRetries = 0
 	end
 end
 
@@ -576,6 +622,16 @@ function Net.OnMessage(text, sender)
 	if not allow(sender) then Net.stats.ignored = Net.stats.ignored + 1; return end
 	Net.stats.received = Net.stats.received + 1
 	local kind, a, b, c, d, e, f, g, h = strsplit("|", text)
+	if kind == "T" then
+		-- a catch-up answer sent on the channel because whispers didn't reach: only for the player it names
+		local me = UnitName and UnitName("player")
+		local name, realm = (a or ""):match("^([^-]+)-?(.*)$")
+		local myRealm = GetNormalizedRealmName and GetNormalizedRealmName() or ""
+		local payload = text:match("^T|[^|]+|(.+)$")
+		local forMe = me and name == me and (realm == "" or myRealm == "" or realm == myRealm)
+		if forMe and payload and (payload:match("^S%d|") or payload == "SE") then Net.OnSync(payload, sender) end
+		return
+	end
 	if kind == "Q" then
 		-- the full name (with the realm), so the whispers reach players from other realms too
 		local their = tonumber(a) or 0

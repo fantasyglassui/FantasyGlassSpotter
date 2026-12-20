@@ -1949,6 +1949,78 @@ do
   PX, PY = nil, nil
 end
 
+-- 30. catch-up when whispers don't get through: checked results, claimed only on success, the channel instead
+do
+  Net.channelID = 5
+  local realSend = C_ChatInfo.SendAddonMessage
+  local function answerOnce(result)
+    SENT = {}
+    ns.db.net.syncAnswered = nil
+    C_ChatInfo.SendAddonMessage = function(prefix, msg, chat, target)
+      if chat == "WHISPER" then return result end
+      return realSend(prefix, msg, chat, target)
+    end
+    net("Q|0|2.3.1", "Faraway-Realm")
+    flush()
+    for _ = 1, 80 do pump() end
+    C_ChatInfo.SendAddonMessage = realSend
+    local out = { claim = false, whispers = 0, addressed = 0, last = nil }
+    for _, s in ipairs(SENT) do
+      if s[1] == "QA|Faraway-Realm" then out.claim = true end
+      if s[2] == "WHISPER" then out.whispers = out.whispers + 1 end
+      if s[1]:find("^T|Faraway%-Realm|") then out.addressed = out.addressed + 1; out.last = s[1] end
+    end
+    return out
+  end
+  -- the game refuses the whisper (12: target offline / not reachable): the answer goes on the channel, addressed
+  local r = answerOnce(12)
+  check(r.claim and r.addressed >= 2 and r.last == "T|Faraway-Realm|SE", "when whispers don't get through, the answer goes on the channel, addressed to them (" .. r.addressed .. ")")
+  check(r.addressed <= 40, "... and shorter there, so the channel stays usable")
+  local fits = true
+  for _, s in ipairs(SENT) do if #s[1] > 255 then fits = false end end
+  check(fits, "every message fits the game's 255 characters")
+  -- throttled: the same message is tried again, nothing is lost
+  NOW = NOW + 700
+  local tries, seen = 0, {}
+  SENT = {}
+  ns.db.net.syncAnswered = nil
+  C_ChatInfo.SendAddonMessage = function(prefix, msg, chat, target)
+    if chat == "WHISPER" then
+      tries = tries + 1
+      if tries % 2 == 1 then return 3 end
+      seen[#seen + 1] = msg
+      return 0
+    end
+    return realSend(prefix, msg, chat, target)
+  end
+  net("Q|0|2.3.1", "Busy-Realm")
+  flush()
+  for _ = 1, 200 do pump() end
+  C_ChatInfo.SendAddonMessage = realSend
+  check(#seen >= 2 and seen[#seen] == "SE", "a throttled whisper is sent again later, and the answer still ends with SE")
+  -- receiving an answer on the channel: only the player it names takes it
+  ns.db.net.syncAsked = NOW
+  Net.syncFrom = nil
+  local me = UnitName("player")
+  net("T|Someoneelse-Realm|S1|99900|1429|300.300|5|6|normal", "Helper-Realm")
+  check(#FGS.GetSpawns(99900) == 0, "an answer addressed to someone else is ignored")
+  net("T|" .. me .. "|S1|99900|1429|300.300|5|6|normal", "Helper-Realm")
+  check(#FGS.GetSpawns(99900) == 1, "an answer addressed to you is taken")
+  net("T|" .. me .. "|SE", "Helper-Realm")
+  -- nobody answered: ask again in 15 minutes
+  flush(); flush() -- earlier tests' timers (the mock runs every pending timer at once)
+  ns.db.net.syncAsked, ns.db.net.syncDone, ns.db.net.syncRetries = nil, nil, 0
+  Net.syncFrom = nil
+  SENT = {}
+  Net.AskCatchUp()
+  NOW = NOW + 15 * 60 + 5
+  flush(); pump()
+  local asks = 0
+  for _, s in ipairs(SENT) do if s[1]:find("^Q|") then asks = asks + 1 end end
+  check(asks == 3, "with no answer, the catch-up is asked again every 15 minutes, twice at most (" .. asks .. " asks)")
+  Net.channelID = nil
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")
