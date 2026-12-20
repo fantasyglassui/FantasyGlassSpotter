@@ -6,6 +6,11 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
 	{
+		version = "2.2.1",
+		{ L["Fixes and polish"], L["Worth per kill counts skinning again, Is it up? stops guessing Dead, and long German and French text fits everywhere."], "Interface\\Icons\\Ability_Repair" },
+		{ L["The world map on the website"], L["Spawns, herbs, ore and rares are drawn on the real world map at spotter.fantasyglassui.com, with a page for the whole world."], "Interface\\Icons\\INV_Misc_Map_01" },
+	},
+	{
 		version = "2.2.0",
 		{ L["The Frosted HUD layout"], L["A new main window: line-icon sidebar, rounded buttons and filters, rows with markers and a second line, and details with a map, respawn tiles and drops."], "Interface\\Icons\\INV_Misc_Gem_Pearl_04" },
 		{ L["A Rares page"], L["Live and timed rares with their status, the rare that's up now on top with a Waypoint button, the rare log and your watchlist."], "Interface\\Icons\\INV_Misc_PocketWatch_01" },
