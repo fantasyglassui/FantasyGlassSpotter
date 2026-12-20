@@ -24,25 +24,11 @@ local state = {
 }
 
 local RANK_COLOR = { elite = "f2c76b", rareelite = "9fc4ff", rare = "d0d4dc", worldboss = "ff9a4a" }
-local RANK_LABEL = { elite = L["Elite"], rareelite = L["Rare Elite"], rare = L["Rare"], worldboss = L["Boss"] }
 
 function ns.LevelText(info)
 	if not info or not info.minLevel then return "" end
 	if info.minLevel == info.maxLevel then return " [" .. info.minLevel .. "]" end
 	return " [" .. info.minLevel .. "-" .. info.maxLevel .. "]"
-end
-
--- a small icon before a mob's name: rare, elite, boss or friendly (the colors say the same)
-local RANK_ICON = {
-	elite = { "Interface\\Tooltips\\EliteNameplateIcon", 1, 0.82, 0.3 },
-	rareelite = { "Interface\\Tooltips\\EliteNameplateIcon", 0.62, 0.77, 1 },
-	rare = { "Interface\\Tooltips\\EliteNameplateIcon", 0.82, 0.83, 0.86 },
-	worldboss = { "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", 1, 0.6, 0.3 },
-}
-local FRIENDLY_ICON = { "Interface\\COMMON\\Indicator-Green", 1, 1, 1 }
-local function rankIcon(info)
-	if info.friendly then return FRIENDLY_ICON end
-	return RANK_ICON[info.class]
 end
 
 local function coloredName(info)
@@ -451,16 +437,6 @@ local function drawPreview(npcID, mapID)
 	pv.zoom:SetText(view.z > 1 and string.format("%.1fx", view.z) or "")
 end
 
-local function drawNodePreview(name, mapID)
-	local pts = ns:NodePoints(name, mapID)
-	fitView(pts)
-	paintTiles(mapID)
-	local mark = { node = ns:NodeIcon(name), kind = ns.nodes[name] and ns.nodes[name][1] }
-	for i = 1, math.min(#pts, 400) do paintDot(i, pts[i].x, pts[i].y, mark, 12, 1) end
-	paintPlayer(mapID)
-	det.preview.zoom:SetText(view.z > 1 and string.format("%.1fx", view.z) or "")
-end
-
 -- zone list for the detail panel's < > switcher: { {mapID, count}, ... } most first
 local function sortedMaps(counts)
 	local maps = {}
@@ -494,7 +470,15 @@ end
 local function setTile(i, label, value, role)
 	local t = det.tiles[i]
 	t.label:SetText(label)
+	-- long values ("il y a 50m") step the size down rather than cutting off
+	local font, _, flags = t.value:GetFont()
+	local size, room = 15, (t:GetWidth() or 0) - 16
+	if font then t.value:SetFont(font, size, flags or "") end
 	t.value:SetText(value)
+	while font and room > 0 and size > 11 and (t.value:GetStringWidth() or 0) > room do
+		size = size - 1
+		t.value:SetFont(font, size, flags or "")
+	end
 	local c = ns.Theme.P[role or "text"] or ns.Theme.P.text
 	t.value:SetTextColor(c[1], c[2], c[3])
 end
@@ -510,10 +494,9 @@ local function updateDetail()
 
 	ns.PinArt.Mob(det.mk, 34, ns.db.tracked[id], info.class)
 	det.name:SetText(coloredName(info))
-	local maps = {}
 	local counts = {}
 	for m in pairs(ns:MapsFor(id)) do counts[m] = #ns:PointsFor(id, m) end
-	maps = sortedMaps(counts)
+	local maps = sortedMaps(counts)
 	local lvl = info.minLevel and (L["Level "] .. ns.LevelText(info):gsub("[%[%] ]", "")) or L["Level ?"]
 	local rank = RANK_WORD[info.class]
 	local where = maps[1] and ns.GetMapName(maps[1][1])
@@ -524,7 +507,7 @@ local function updateDetail()
 	if mapID then drawPreview(id, mapID) end
 
 	-- respawn, last kill, up?
-	local est, n = ns:RespawnEstimate(id)
+	local est = ns:RespawnEstimate(id)
 	setTile(1, L["Respawn"], est and ("~" .. ns.FormatDuration(est)) or "\226\128\148", est and "text" or "faint")
 	local k = ns:LastKill(id)
 	local since = k and (ns.Now() - k.t)
@@ -535,7 +518,7 @@ local function updateDetail()
 	if rankN == 0 then up, upRole = L["Up now"], "good"
 	elseif rankN == 1 then up, upRole = "~" .. ns.FormatDuration(secs), "warn"
 	elseif rankN == 2 then up, upRole = L["Likely"], "good"
-	elseif rankN == 3 then up, upRole = L["Dead"], "bad"
+	elseif rankN == 3 and secs and secs < 300 then up, upRole = L["Dead"], "bad" -- just killed; after that, with no respawn time, we can't say
 	elseif rankN == 4 then up, upRole = L["Likely"], "good" end
 	setTile(3, L["Up?"], up, upRole)
 
@@ -576,7 +559,8 @@ local function updateDetail()
 	local more = #list - shown
 	det.dropsMore:SetText(more > 0 and ("+" .. more .. L[" more"]) or "")
 	det.dropsNone:SetShown(#list == 0 and #skins == 0)
-	local loot, skin = ns.MobWorth and ns:MobWorth(id)
+	local loot, skin
+	if ns.MobWorth then loot, skin = ns:MobWorth(id) end
 	det.worth:SetText((loot and (loot + (skin or 0)) > 0) and (L["Worth per kill"] .. "  " .. ns.Hex("money") .. ns.MoneyText(loot + (skin or 0), true) .. "|r") or "")
 
 	-- actions
@@ -707,7 +691,6 @@ local function gatherItems()
 	end
 	local items = {}
 	for i, sp in ipairs(spots) do
-		local d = ns.nodes[sp.names[1]]
 		local names = #sp.names <= 3 and table.concat(sp.names, ", ") or string.format(L["%s + %d more"], table.concat({ sp.names[1], sp.names[2] }, ", "), #sp.names - 2)
 		items[#items + 1] = {
 			text = ns.GetMapName(sp.mapID) .. ns.Hex("faint") .. "  " .. (sp.kind == "herb" and L["Herbs"] or L["Ore"]) .. "|r",
@@ -734,7 +717,6 @@ end
 local function farmItems()
 	if state.farmMode == "gather" and not state.farmItem then return gatherItems() end
 	local item = state.farmItem
-	local level = UnitLevel and UnitLevel("player") or 1
 	farmCard.title:SetText(L["Compared"])
 	pageSubtitle = item and (ns:ItemName(item) or (L["Item "] .. item)) or L["Ranked for you"]
 	local spots = ns:BestFarmSpots(item)
@@ -758,7 +740,8 @@ local function farmItems()
 			if item then tip[#tip + 1] = { string.format(L["~%.1f an hour"], sp.value), 1, 0.85, 0.4 } end
 			tip[#tip + 1] = { string.format(L["~%s an hour (an estimate)"], ns.MoneyText(sp.gold, true)), 1, 0.85, 0.4 }
 			tip[#tip + 1] = { string.format(L["~%d kills an hour, ~%s a kill"], math.floor(sp.kills + 0.5), ns.MoneyText(sp.worth, true)), 0.85, 0.85, 0.85 }
-			local rate, runs = ns.RouteGoldRate and info and ns:RouteGoldRate(info.name)
+			local rate, runs
+			if ns.RouteGoldRate and info then rate, runs = ns:RouteGoldRate(info.name) end
 			if rate then tip[#tip + 1] = { string.format(L["Your runs: %s an hour (%d)"], ns.MoneyText(rate, true), runs), 0.5, 1, 0.5 } end
 			tip[#tip + 1] = { L["Right-click: farm route, track, waypoint"], 0.4, 0.8, 1 }
 			it.tooltip = tip
@@ -1339,18 +1322,19 @@ local function buildSettings(parent)
 	p.cards = {}
 	for i, pr in ipairs(ns.PRESETS) do
 		local card = CreateFrame("Button", nil, c)
-		card:SetHeight(86)
+		card:SetHeight(94) -- room for three lines of description (German and French run long)
 		card.shape = T.Shape(card, "r6", "BACKGROUND")
 		local meta = PRESET_CARD[pr.key] or { "star", "" }
 		card.icon = T.Icon(card, meta[1], 16)
 		card.icon:SetPoint("TOPLEFT", 12, -12)
 		card.title = T.Text(card, 13, "strong")
-		card.title:SetPoint("TOPLEFT", 12, -34)
+		card.title:SetPoint("TOPLEFT", 12, -32)
 		card.title:SetText(pr.label)
 		card.desc = T.Text(card, 11, "faint")
 		card.desc:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
 		card.desc:SetPoint("RIGHT", -10, 0)
 		card.desc:SetJustifyH("LEFT")
+		card.desc:SetJustifyV("TOP")
 		card.desc:SetText(meta[2])
 		card.check = T.Icon(card, "rec", 14, "good")
 		card.check:SetPoint("TOPRIGHT", -10, -11)
@@ -1376,7 +1360,7 @@ local function buildSettings(parent)
 	end
 
 	-- the essentials, in two columns
-	local TOP = -128
+	local TOP = -136
 	local x, y = COL_X[1], TOP
 	p.colHeads = {}
 	y = heading(x, y, L["Spotting"])
@@ -1410,7 +1394,6 @@ local function buildSettings(parent)
 	local leftY = y
 
 	x, y = COL_X[2], TOP
-	local onScreenX = x
 	y = heading(x, y, L["On screen"])
 	y = check(x, y, "worldmap", L["Pins on the world map"])
 	y = check(x, y, "minimap", L["Pins on the minimap"])
@@ -1697,11 +1680,11 @@ local function placeList(top, right, bottom)
 end
 
 local function updateFarmCard(items)
-	local T = ns.Theme
 	local card = farmCard
 	local list = {}
 	for _, it in ipairs(items) do if it.chartValue then list[#list + 1] = it end end
 	local top = list[1] and list[1].chartValue or 1
+	card.empty:SetShown(#list == 0)
 	for i, bar in ipairs(card.bars) do
 		local it = list[i]
 		if it and i <= 6 then
@@ -1822,6 +1805,12 @@ Refresh = function(resetScroll)
 			prevR = b
 		end
 	end
+	-- the heading stops short of the chips (long translations end in "..." instead of running under them)
+	mid.title:ClearAllPoints()
+	mid.title:SetPoint("TOPLEFT", 0, -7)
+	if prevR then mid.title:SetPoint("RIGHT", prevR, "LEFT", -10, 0) end
+	mid.title:SetWordWrap(false)
+	mid.title:SetJustifyH("LEFT")
 	local level = UnitLevel and UnitLevel("player") or 1
 	if farm then
 		mid.title:SetText(state.farmItem and string.format(L["Where to farm %s"], ns:ItemName(state.farmItem) or (L["Item "] .. state.farmItem))
@@ -2126,7 +2115,8 @@ local function buildDetails(parent)
 					ns.ChanceText(sk[2], sk[3]) .. ns.Hex("faint") .. " / " .. sk[3] .. "|r", 1, 1, 1, 1, 1, 1)
 			end
 		end
-		local loot, skin = ns.MobWorth and ns:MobWorth(state.selected)
+		local loot, skin
+		if ns.MobWorth then loot, skin = ns:MobWorth(state.selected) end
 		if loot and (loot > 0 or (skin or 0) > 0) then
 			GameTooltip:AddLine(" ")
 			GameTooltip:AddDoubleLine(L["Worth per kill"], ns.MoneyText(loot) .. ((skin or 0) > 0 and (ns.Hex("faint") .. "  +" .. ns.MoneyText(skin) .. " " .. L["skinned"] .. "|r") or ""), 0.6, 0.8, 1, 1, 1, 1)
@@ -2204,6 +2194,12 @@ local function buildFarmCard(parent)
 		T.Paint(bar.fill, function(t, P) t:SetVertexColor(P.money[1], P.money[2], P.money[3], 1) end)
 		card.bars[i] = bar
 	end
+	-- nothing ranked yet: say so where the bars would be
+	card.empty = T.Text(card, 12, "faint")
+	card.empty:SetPoint("TOPLEFT", 12, -40)
+	card.empty:SetPoint("RIGHT", -12, 0)
+	card.empty:SetJustifyH("LEFT")
+	card.empty:SetText(L["The top places show here once there's something to rank."])
 	local div = T.Divider(card, DET_W - 44)
 	div:SetPoint("TOPLEFT", 12, -36 - 6 * 22 - 4)
 	card.note = T.Text(card, 12, "dim")

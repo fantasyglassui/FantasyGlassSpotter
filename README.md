@@ -96,7 +96,7 @@ Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
 | `tools/` | Builds the data from QuestieDB, imports the WoW Forever data pack, merges players' contributions, draws the logo (`logo.py`), the map markers (`pins.py`) and the interface pieces (`ui_art.py`) |
 | `contributions/` | Players' spawn data codes, merged into `FantasyGlassSpotter_Data/Community.lua` |
 | `media/` | The logo and screenshots |
-| `site/` | The [Spotter website](https://spotter.fantasyglassui.com/), built from the data by `tools/build_site.js` and published by the Website workflow |
+| `site/` | The [Spotter website](https://spotter.fantasyglassui.com/), built from the data by `tools/build_site.js` and published by the Website workflow. Its world map (`site/map/`) is the [Fantasy Glass UI map](https://fantasyglassui.com/map/); `tools/map_zones.py` places the zones on it |
 
 ## Releasing
 
@@ -156,6 +156,10 @@ The data is used under the GNU GPL v3, as QuestieDB's maintainers allow, so Fant
 licensed under the **GNU General Public License v3**: see [LICENSE](LICENSE).
 Copyright (c) 2026 DustyMouse.
 
-OpenMap and Fantasy Glass UI support use their public APIs; none of their code is included. The fonts in
+OpenMap and Fantasy Glass UI support use their public APIs; none of their code is included in the add-on.
+The website's world map (`site/map/`, not part of the add-on) uses [OpenMap](https://openmap.world/)'s zone art
+(MIT, `site/map/LICENSE-OpenMap.txt`; the painted pieces between zones are by Santiago Reyes, used by OpenMap with
+his permission; map art © Blizzard Entertainment) and [Leaflet](https://leafletjs.com/) (BSD 2-clause,
+`site/map/leaflet/LICENSE.txt`). Zone positions come from the game's UiMapAssignment table (`tools/mapdata`). The fonts in
 `FantasyGlassSpotter/Media/Fonts` (Inter, Cinzel, Space Grotesk and JetBrains Mono) are under the SIL Open Font
 License (see the `*-OFL.txt` files there).

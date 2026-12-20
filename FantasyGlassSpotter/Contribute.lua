@@ -105,14 +105,15 @@ local function build()
 	win:SetFrameStrata("DIALOG")
 
 	local intro = T.Text(win, 12)
-	intro:SetPoint("TOPLEFT", 16, -60)
+	intro:SetPoint("TOPLEFT", 16, -64)
 	intro:SetPoint("RIGHT", -16, 0)
 	intro:SetJustifyH("LEFT")
 	intro:SetText(L["The bundled database comes from Classic, so some WoW: Forever mobs and spots are missing. Your recordings can fill the gaps for everyone."]
 		.. "\n\n" .. L["Make a code, copy it, open the form and paste it there. The code holds only mob names, levels and map positions: nothing about you or your character. Nothing is sent unless you paste it yourself."])
+	intro:SetJustifyV("TOP")
 
 	local makeB = T.Button(win, L["Make my code"], 130, 26, "primary")
-	makeB:SetPoint("TOPLEFT", 14, -138)
+	makeB:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", -2, -12) -- below the intro, however many lines it takes
 	makeB:SetScript("OnClick", make)
 	summary = T.Text(win, 11, "dim")
 	summary:SetPoint("LEFT", makeB, "RIGHT", 10, 0)
@@ -120,7 +121,7 @@ local function build()
 	summary:SetJustifyH("LEFT")
 
 	local frame = CreateFrame("Frame", nil, win)
-	frame:SetPoint("TOPLEFT", 14, -172)
+	frame:SetPoint("TOPLEFT", makeB, "BOTTOMLEFT", 0, -10)
 	frame:SetPoint("BOTTOMRIGHT", -14, 108)
 	T.Glass(frame, "inset")
 	local sf = CreateFrame("ScrollFrame", nil, frame)

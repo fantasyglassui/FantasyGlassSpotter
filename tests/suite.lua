@@ -498,6 +498,7 @@ check(ns.version == "9.9.9", "version read from the TOC: "..tostring(ns.version)
 wipe(ns.errorLog)
 local txt = ns:ReportText()
 check(txt:find("Fantasy Glass Spotter: 9.9.9", 1, true) and txt:find("Errors caught by the add-on: none", 1, true), "report has version and no errors")
+check(txt:find("Client: 1.60.1 (70291), interface 16001", 1, true), "report names the client build and interface")
 ns:OnChange(function() if BOOM then error("test failure in a refresh") end end)
 BOOM = true; ns:Notify(); ns:Notify(); BOOM = false
 check(#ns.errorLog == 1 and ns.errorLog[1].count == 2, "caught errors are logged and repeats counted")
@@ -1005,6 +1006,16 @@ do
   check(textAny("Gold per hour") ~= nil, "the gold panel shows with a session going")
   local w = ns:MobWorth(3100)
   check(w and select(2, ns:MobWorth(3100)) > 0, "a mob's worth per kill includes skinning it")
+  do -- a mob's worth in the detail panel counts skinning too
+    local loot, skin = ns:MobWorth(3100)
+    local seen, money = {}, ns.MoneyText
+    ns.MoneyText = function(c, plain) seen[#seen + 1] = c; return money(c, plain) end
+    ns:ShowMob(3100)
+    ns.MoneyText = money
+    local w = ""
+    for _, c in ipairs(seen) do if loot and skin and math.abs(c - (loot + skin)) < 1e-6 then w = money(c, true) end end
+    check(loot and skin and skin > 0 and w:find(ns.MoneyText(loot + skin, true), 1, true), "worth per kill includes skinning: " .. w)
+  end
   local lines = table.concat(ns:DiagnosticLines(), "\n")
   check(lines:find("Auction House scan: yes, last") and lines:find("Gold per hour: paused"), "diagnostics report scans and gold per hour")
   SlashCmdList.FANTASYGLASSSPOTTER("price 2447")

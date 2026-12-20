@@ -69,11 +69,16 @@ local function build()
 		x:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 		x:SetJustifyH("LEFT")
 		x:SetText(r.text)
+		-- a row grows with its text (two lines in French and German)
+		x:SetWidth(508 - 46 - 8)
+		local th = x:GetStringHeight()
+		local h = math.max(46, 6 + 16 + 3 + (type(th) == "number" and th or 14) + 8)
+		row:SetHeight(h)
 		row:SetScript("OnClick", function()
 			close()
 			r.action()
 		end)
-		y = y - 50
+		y = y - h - 4
 	end
 	local d2 = T.Divider(win, 508)
 	d2:SetPoint("TOPLEFT", 16, y - 6)

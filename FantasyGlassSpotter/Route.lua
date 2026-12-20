@@ -557,14 +557,14 @@ end
 -- Saved loops, route codes and the route editor
 ---------------------------------------------------------------------------
 local SAVED_MAX = 30       -- saved loops kept (the oldest goes)
-local MAX_STOPS = 200
+local MAX_SAVED_STOPS = 200 -- saved, shared and edited loops
 
 -- run a loop exactly as given (a saved or shared one, or one you edited): no clustering or reordering
 function ns:LoadRoute(def, quiet)
 	if not (def and def.mapID and def.stops and #def.stops > 0) then return false end
 	local stops = {}
 	for i, s in ipairs(def.stops) do
-		if i > MAX_STOPS then break end
+		if i > MAX_SAVED_STOPS then break end
 		stops[#stops + 1] = { x = s.x, y = s.y, n = s.n or 1 }
 	end
 	local node = def.node
@@ -633,7 +633,7 @@ local function findSaved(name)
 end
 
 function ns:LoadSavedRoute(name)
-	local n, d = findSaved(name)
+	local _, d = findSaved(name)
 	if not d then self:Print(string.format(L["No saved route called '%s'."], name or "")); return false end
 	d.t = time()
 	return self:LoadRoute(d)
@@ -703,7 +703,7 @@ function ns:ParseRouteCode(code)
 	local mapID = tonumber(parts[2])
 	if not mapID or mapID < 1 or mapID ~= math.floor(mapID) then return nil, L["That isn't a Spotter route code."] end
 	local st = parts[6]
-	if #st == 0 or #st % 4 ~= 0 or #st / 4 > MAX_STOPS then return nil, L["That isn't a Spotter route code."] end
+	if #st == 0 or #st % 4 ~= 0 or #st / 4 > MAX_SAVED_STOPS then return nil, L["That isn't a Spotter route code."] end
 	local stops = {}
 	for i = 1, #st, 4 do
 		local x, y = dec(st:sub(i, i + 1)), dec(st:sub(i + 2, i + 3))
@@ -777,7 +777,7 @@ function ns:RouteAddStop(x, y)
 		if m ~= R.mapID then self:Print(L["You're not in the route's zone."]); return end
 		x, y = px, py
 	end
-	if #R.stops >= MAX_STOPS then return end
+	if #R.stops >= MAX_SAVED_STOPS then return end
 	table.insert(R.stops, R.idx + 1, { x = x, y = y, n = 1 })
 	R.idx = R.idx + 1
 	routeChanged(R)

@@ -70,7 +70,7 @@ local function build(entry)
 	intro:SetPoint("TOPLEFT", 16, -60)
 	intro:SetText(string.format(L["Fantasy Glass Spotter %s"], entry.version))
 
-	local y = -70
+	local y = -84
 	for _, item in ipairs(entry) do
 		local c = CreateFrame("Frame", nil, win)
 		c:SetPoint("TOPLEFT", 14, y)
@@ -90,8 +90,14 @@ local function build(entry)
 		text:SetPoint("RIGHT", c, "RIGHT", -12, 0)
 		text:SetJustifyH("LEFT")
 		text:SetText(item[2])
-		y = y - 64
+		-- each card fits its text (three lines in French and German)
+		text:SetWidth(520 - 28 - 54 - 12)
+		local th = text:GetStringHeight()
+		local ch = math.max(58, 8 + 17 + 3 + (type(th) == "number" and th or 14) + 10)
+		c:SetHeight(ch)
+		y = y - ch - 6
 	end
+	win:SetHeight(-y + 56)
 
 	local hint = T.Text(win, 11, "muted")
 	hint:SetPoint("BOTTOMLEFT", 16, 20)

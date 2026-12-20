@@ -242,7 +242,7 @@ local function placeButton()
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:AddLine(L["Market prices for Fantasy Glass Spotter"])
 		GameTooltip:AddLine(L["Reads every listing at once, for gold per hour and item values. The game allows one full scan every 15 minutes."], 1, 1, 1, true)
-		local t, listings, items = ns:MarketScanInfo()
+		local t, _, items = ns:MarketScanInfo()
 		if t then
 			GameTooltip:AddLine(string.format(L["Last scan: %s ago, %d items"], ns.FormatDuration(time() - t), items), 0.6, 0.8, 1)
 		else

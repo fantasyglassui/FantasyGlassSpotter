@@ -6,6 +6,7 @@
 <title>Fantasy Glass Spotter: WoW: Forever spawns, drops, herbs and ore</title>
 <meta name="description" content="Where mobs spawn on WoW: Forever, what they drop and how often, and where herbs, ore and chests are. The data from the Fantasy Glass Spotter add-on.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="map/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,6 +19,7 @@
     <input id="q" type="search" placeholder="Search mobs, items, herbs, ore, zones..." autocomplete="off" spellcheck="false" aria-label="Search">
   </div>
   <nav>
+    <a href="#map">World map</a>
     <a href="#zones">Zones</a>
     <a href="#nodes">Herbs &amp; ore</a>
     <a href="https://www.curseforge.com/projects/1882649" rel="noopener">Get the add-on</a>
@@ -34,10 +36,14 @@
   </p>
   <p>
     Made by DustyMouse. <a href="https://github.com/fantasyglassui/FantasyGlassSpotter" rel="noopener">Source on GitHub</a>.
-    Not affiliated with Blizzard Entertainment. Maps are drawn as plain grids (0-100 coordinates, as in game).
+    World map: the <a href="https://fantasyglassui.com/map/" rel="noopener">Fantasy Glass UI map</a>, from <a href="https://openmap.world/" rel="noopener">OpenMap</a>'s zone art
+    (<a href="map/LICENSE-OpenMap.txt">MIT</a>; painted pieces between zones by Santiago Reyes, used with permission), drawn with
+    <a href="https://leafletjs.com/" rel="noopener">Leaflet</a> (<a href="map/leaflet/LICENSE.txt">BSD 2-clause</a>), all served from this site.
+    Map art &copy; Blizzard Entertainment. Not made or endorsed by Blizzard Entertainment.
     <span id="built"></span>
   </p>
 </footer>
+<script src="map/leaflet/leaflet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -103,7 +103,7 @@ fs.writeFileSync(path.join(out, 'data', 'meta.json'), JSON.stringify({
   version: (fs.readFileSync(path.join(root, 'FantasyGlassSpotter', 'FantasyGlassSpotter.toc'), 'utf8').match(/## Version: (\S+)/) || [])[1],
   built: new Date().toISOString().slice(0, 10),
 }));
-for (const f of fs.readdirSync(path.join(root, 'site'))) fs.copyFileSync(path.join(root, 'site', f), path.join(out, f));
+fs.cpSync(path.join(root, 'site'), out, { recursive: true }); // pages, and map/ (tiles, Leaflet, zone boxes)
 for (const f of ['Cinzel-SemiBold.ttf', 'Inter-Regular.ttf', 'Inter-Medium.ttf', 'Inter-SemiBold.ttf', 'SpaceGrotesk-SemiBold.ttf', 'JetBrainsMono-Medium.ttf', 'Cinzel-OFL.txt', 'Inter-OFL.txt', 'SpaceGrotesk-OFL.txt', 'JetBrainsMono-OFL.txt']) {
   fs.copyFileSync(path.join(root, 'FantasyGlassSpotter', 'Media', 'Fonts', f), path.join(out, 'fonts', f));
 }

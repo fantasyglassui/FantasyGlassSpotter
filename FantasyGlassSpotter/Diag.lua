@@ -9,7 +9,8 @@ local function yes(v) return v and "yes" or "NO" end
 function ns:DiagnosticLines()
 	local lines = {}
 	local function add(label, value) lines[#lines + 1] = label .. ": " .. tostring(value) end
-	local version, build, _, iface = GetBuildInfo and GetBuildInfo()
+	local version, build, _, iface
+	if GetBuildInfo then version, build, _, iface = GetBuildInfo() end
 	add("Fantasy Glass Spotter", self.version)
 	add("Client", tostring(version) .. " (" .. tostring(build) .. "), interface " .. tostring(iface))
 	add("Spots from other add-ons", (function()
@@ -121,16 +122,17 @@ local function build()
 	win:SetFrameStrata("DIALOG")
 
 	local steps = T.Text(win, 12)
-	steps:SetPoint("TOPLEFT", 16, -58)
+	steps:SetPoint("TOPLEFT", 16, -64)
 	steps:SetPoint("RIGHT", -16, 0)
 	steps:SetJustifyH("LEFT")
 	steps:SetText(L["1. Click "] .. ns.Hex("accent") .. L["Copy report|r, then press Ctrl+C (Cmd+C on a Mac).\n"]
 		.. L["2. Click "] .. ns.Hex("accent") .. L["Copy link|r and open the address in your web browser (or find the add-on on GitHub).\n"]
 		.. L["3. Describe what went wrong and paste the report into the form."])
+	steps:SetJustifyV("TOP")
 
 	-- the report, in a scrolling read-only box
 	local frame = CreateFrame("Frame", nil, win)
-	frame:SetPoint("TOPLEFT", 14, -104)
+	frame:SetPoint("TOPLEFT", steps, "BOTTOMLEFT", -2, -10) -- below the steps, however many lines they take
 	frame:SetPoint("BOTTOMRIGHT", -14, 108)
 	T.Glass(frame, "inset")
 	local sf = CreateFrame("ScrollFrame", nil, frame)

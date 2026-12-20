@@ -12,6 +12,7 @@ ignore:
   - tools
   - contributions
   - media
+  - site
   - README.md
   - RELEASE.md
   - package.json

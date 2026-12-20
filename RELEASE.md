@@ -1,3 +1,13 @@
+## 2.2.1
+
+- **Worth per kill counts skinning again.** The details panel and its drops tooltip only added up the loot; skinning is back in.
+- The Farm tooltip no longer errors when you have your own runs of a route recorded, and the problem report shows your client's build and interface number again.
+- **Is it up?** only says Dead in the first few minutes after a kill; with no respawn time known after that, it shows ? instead of guessing.
+- Long translations fit: the details tiles shrink their numbers to fit, the Settings cards have room for three lines, the Farm heading stops before its buttons, the search box hint is shorter in German and French, and the Welcome, What's new, Share, Report and Contribute windows make room for longer text instead of overlapping.
+- Farm's comparison card says what will show there when nothing is ranked yet.
+- Buttons re-fit their label when they change size.
+- **Website:** spawns, herbs, ore and rares are drawn on the real world map (the Fantasy Glass UI map, from OpenMap's zone art), with a new World map page where you can click any zone. The site now uses the add-on's 2.2 colours.
+
 ## 2.2.0
 
 - **The Frosted HUD layout, as in the mock-ups.** The main window is rebuilt: a header with what you're looking at under the title and the search beside it, a sidebar with line icons (Spawns, Tracked, Rares, Zones, Gathering, Farm, Settings), rounded buttons and pill-shaped filters, and list rows with a glass marker, the mob's level and zone, a second line (rank, respawn, tracked) and its spawn count.

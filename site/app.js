@@ -64,7 +64,7 @@ function mapCanvas(spots, lines, color) {
     g.beginPath(); g.moveTo(0, (i * H) / 10); g.lineTo(W, (i * H) / 10); g.stroke();
   }
   g.fillStyle = "rgba(160,176,212,0.5)";
-  g.font = "12px 'Exo 2', sans-serif";
+  g.font = "12px Inter, sans-serif";
   for (let i = 1; i < 10; i++) { g.fillText(i * 10, (i * W) / 10 + 3, 13); g.fillText(i * 10, 3, (i * H) / 10 - 3); }
   for (const line of lines || []) {
     g.strokeStyle = "rgba(124,196,255,0.7)";
@@ -85,18 +85,84 @@ function mapCanvas(spots, lines, color) {
   return c;
 }
 
-// zone chips above one map
+// The world map: the Fantasy Glass UI website's map (fantasyglassui.com/map: OpenMap's zone art), drawn with Leaflet
+// from this site. map/zones.json says where each zone sits on it (tools/map_zones.py); spots are 0-100 on their zone.
+const WM = {};
+async function loadWorld() {
+  if (WM.ready) return WM.ready;
+  WM.ready = (async () => {
+    if (!window.L) return false;
+    const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
+    const [meta, zones, have] = await Promise.all([get("map/tiles/meta.json"), get("map/zones.json"), get("map/tiles-have.json").catch(() => null)]);
+    WM.meta = meta; WM.zones = zones;
+    if (have) { WM.have = {}; for (const [z, list] of Object.entries(have)) for (const k of list) WM.have[z + "/" + k] = 1; }
+    return true;
+  })().catch(() => false);
+  return WM.ready;
+}
+const onWorld = (z) => !!(WM.zones && WM.zones[z]);
+// a spot on a zone (0-100) to the world map's pixels
+function zonePx(z, x, y) {
+  const r = WM.zones[z];
+  return [r[0] + (x / 100) * (r[2] - r[0]), r[1] + (y / 100) * (r[3] - r[1])];
+}
+function worldMap(el) {
+  const { width: W, height: H, maxZoom: Z } = WM.meta, TS = WM.meta.tileSize || 256;
+  const map = L.map(el, { crs: L.CRS.Simple, minZoom: 0, maxZoom: Z + 1, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 120,
+    attributionControl: false, maxBoundsViscosity: 1 });
+  const ll = (x, y) => map.unproject([x, y], Z);
+  const bounds = L.latLngBounds(ll(0, H), ll(W, 0));
+  map.setMaxBounds(bounds.pad(0.05));
+  const Tiles = L.TileLayer.extend({
+    createTile(c, done) {
+      if (WM.have && !WM.have[c.z + "/" + c.y + "/" + c.x]) { const sea = document.createElement("div"); setTimeout(() => done(null, sea), 0); return sea; }
+      return L.TileLayer.prototype.createTile.call(this, c, done);
+    },
+  });
+  new Tiles("map/tiles/{z}/{y}/{x}.webp", { tileSize: TS, minZoom: 0, maxZoom: Z + 1, maxNativeZoom: Z, noWrap: true, bounds, keepBuffer: 3 }).addTo(map);
+  el.style.background = WM.meta.sea || "#2e3c44";
+  map.invalidateSize();
+  map.fitBounds(bounds);
+  return { map, ll, bounds };
+}
+// fit a zone, with a little of its neighbours around it
+function fitZone(w, z) {
+  const r = WM.zones[z], pad = Math.max(r[2] - r[0], r[3] - r[1]) * 0.06;
+  w.map.fitBounds(L.latLngBounds(w.ll(r[0] - pad, r[3] + pad), w.ll(r[2] + pad, r[1] - pad)));
+}
+function dot(w, z, x, y, color, r) {
+  const [px, py] = zonePx(z, x, y);
+  return L.circleMarker(w.ll(px, py), { radius: r || 5, color: "rgba(255,255,255,0.85)", weight: 1.5, fillColor: color, fillOpacity: 1 });
+}
+
+// zone chips above one map: the real world map where the zone is on it, else a plain 0-100 grid
 function zoneMaps(container, byZone, linesByZone, color) {
   const zones = Object.keys(byZone).sort((a, b) => byZone[b].length - byZone[a].length);
   if (!zones.length) { container.innerHTML = '<p class="faint">No spots known.</p>'; return; }
   const chips = document.createElement("div");
   chips.className = "chips";
   const holder = document.createElement("div");
+  const legend = document.createElement("div");
+  legend.className = "legend";
+  let w = null, layer = null;
   const show = (z) => {
     chips.querySelectorAll(".chip").forEach((b) => b.classList.toggle("on", b.dataset.z === z));
-    holder.replaceChildren(mapCanvas(byZone[z], linesByZone && linesByZone[z], color));
-    const legend = document.createElement("div");
-    legend.className = "legend";
+    if (onWorld(z)) {
+      if (!w) { holder.replaceChildren(); const el = document.createElement("div"); el.className = "map world"; holder.appendChild(el); w = worldMap(el); }
+      if (layer) layer.remove();
+      layer = L.layerGroup().addTo(w.map);
+      for (const line of (linesByZone && linesByZone[z]) || []) {
+        const pts = [];
+        for (let i = 0; i + 1 < line.length; i += 2) { const [px, py] = zonePx(z, line[i], line[i + 1]); pts.push(w.ll(px, py)); }
+        L.polyline(pts, { color: "#5aa8f0", weight: 2, opacity: 0.85 }).addTo(layer);
+      }
+      const s = byZone[z];
+      for (let i = 0; i + 1 < s.length; i += 2) dot(w, z, s[i], s[i + 1], color || "#f2c76b").addTo(layer);
+      fitZone(w, z);
+    } else {
+      w = null; layer = null;
+      holder.replaceChildren(mapCanvas(byZone[z], linesByZone && linesByZone[z], color));
+    }
     legend.innerHTML = `${byZone[z].length / 2} spots in <a href="#zone/${z}">${esc(zoneName(z))}</a>` + (linesByZone && linesByZone[z] ? " &middot; lines: patrol paths" : "");
     holder.appendChild(legend);
   };
@@ -108,7 +174,68 @@ function zoneMaps(container, byZone, linesByZone, color) {
     chips.appendChild(b);
   }
   container.replaceChildren(chips, holder);
-  show(zones[0]);
+  loadWorld().then(() => show(zones[0]));
+}
+
+// the whole world: every zone with spawns, named where it is; a click opens the zone
+function showWorld() {
+  view.innerHTML = `<div class="card"><h1>World map</h1><div class="sub">Kalimdor and the Eastern Kingdoms. Click a zone to see its mobs, rares, herbs and ore.</div>
+    <div class="map world big" id="wm"></div>
+    <p class="faint small">Map: the <a href="https://fantasyglassui.com/map/" rel="noopener">Fantasy Glass UI world map</a>, from OpenMap's zone art.</p></div>`;
+  document.title = "World map - Fantasy Glass Spotter";
+  loadWorld().then((ok) => {
+    const el = $("#wm");
+    if (!el) return;
+    if (!ok) { el.outerHTML = '<p class="faint">The map needs JavaScript to show.</p>'; return; }
+    const w = worldMap(el);
+    const labels = [];
+    // a zone's name shows once the zone is wide enough on screen for it (no pile of names when zoomed out)
+    // and doesn't sit on a bigger zone's name
+    const tidy = () => {
+      const k = Math.pow(2, w.map.getZoom() - WM.meta.maxZoom), placed = [];
+      for (const [m, r] of labels) {
+        const el2 = m.getElement();
+        if (!el2) continue;
+        el2.style.display = "";
+        const span = el2.firstChild, p = w.map.latLngToContainerPoint(m.getLatLng());
+        const bw = (span.offsetWidth || 80) + 6, bh = (span.offsetHeight || 20) + 4;
+        const box = [p.x - bw / 2, p.y - bh / 2, p.x + bw / 2, p.y + bh / 2];
+        const clash = placed.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]);
+        if ((r[2] - r[0]) * k < 70 || clash) el2.style.display = "none"; else placed.push(box);
+      }
+    };
+    w.map.on("zoomend", tidy);
+    for (const z of Object.keys(D.mobsByZone)) {
+      if (!onWorld(z) || !D.meta.zones[z]) continue;
+      const r = WM.zones[z];
+      const rares = D.mobsByZone[z].filter((id) => [2, 4].includes(D.mobs[id][3])).length;
+      const tip = `${zoneName(z)} \u00b7 ${D.mobsByZone[z].length} mobs` + (rares ? `, ${rares} rares` : "");
+      const m = L.marker(w.ll((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), { title: tip, keyboard: true,
+        icon: L.divIcon({ className: "zone-label", html: `<span>${esc(zoneName(z))}</span>`, iconSize: null }) });
+      m.on("click", () => { location.hash = "zone/" + z; }).addTo(w.map);
+      labels.push([m, r]);
+    }
+    labels.sort((a, b) => (b[1][2] - b[1][0]) * (b[1][3] - b[1][1]) - (a[1][2] - a[1][0]) * (a[1][3] - a[1][1]));
+    tidy();
+  });
+}
+
+// a zone's rares on its map
+function zoneRaresMap(container, z, rares) {
+  if (!rares.length) { container.remove(); return; }
+  loadWorld().then(() => {
+    if (!onWorld(z)) { container.remove(); return; }
+    const el = document.createElement("div"); el.className = "map world";
+    container.replaceChildren(el);
+    const w = worldMap(el);
+    for (const id of rares) {
+      const s = D.mobs[id][5][z] || [];
+      for (let i = 0; i + 1 < s.length; i += 2) {
+        dot(w, z, s[i], s[i + 1], "#c9d6e8", 6).bindTooltip(esc(D.mobs[id][0])).on("click", () => { location.hash = "mob/" + id; }).addTo(w.map);
+      }
+    }
+    fitZone(w, z);
+  });
 }
 
 function chanceRows(list, kind) {
@@ -187,10 +314,12 @@ function showZone(z) {
       <div class="card"><div class="section">Mobs</div><table><tr><th>Mob</th><th>Level</th><th class="r">Spots</th></tr>
         ${mobs.map((id) => `<tr><td>${mobLink(id)}</td><td class="num">${levels(D.mobs[id][1], D.mobs[id][2])}</td><td class="r num faint">${D.mobs[id][5][z].length / 2}</td></tr>`).join("")}</table></div>
       <div class="card"><div class="section">Rares</div>${rares.length ? rares.map(mobLink).join("<br>") : '<p class="faint">None known.</p>'}
+        <div id="zrares"></div>
         <div class="section">Herbs, ore and chests</div><table><tr><th>Node</th><th>Skill</th><th class="r">Spots</th></tr>
         ${nodes.map((nm) => `<tr><td><a href="#node/${encodeURIComponent(nm)}">${esc(nm)}</a> <span class="faint">${KIND_LABEL[D.nodes[nm][0]] || ""}</span></td><td class="num">${D.nodes[nm][1] || ""}</td><td class="r num faint">${D.nodes[nm][3][z].length / 2}</td></tr>`).join("")}</table></div>
     </div>`;
   document.title = zoneName(z) + " - Fantasy Glass Spotter";
+  zoneRaresMap($("#zrares"), z, rares);
 }
 
 function showZones() {
@@ -249,6 +378,7 @@ function route() {
   const arg = rest.join("/");
   window.scrollTo(0, 0);
   if (kind === "mob") showMob(+arg);
+  else if (kind === "map") showWorld();
   else if (kind === "item") showItem(+arg);
   else if (kind === "node") showNode(arg);
   else if (kind === "zone") showZone(arg);

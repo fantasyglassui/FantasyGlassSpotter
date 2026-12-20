@@ -675,7 +675,7 @@ L["OpenMap detected|r: pins and routes follow its seamless map; Fantasy Glass Sp
 L["OpenMap not loaded: using the standard world map.|r"] = "OpenMap non chargé : utilisation de la carte du monde standard.|r"
 L["Delete ALL of your recorded Fantasy Glass Spotter sightings, kills and respawn times?\n(The bundled database isn't affected.)"] = "Supprimer TOUTES vos observations, morts et délais de réapparition enregistrés par Fantasy Glass Spotter ?\n(La base fournie n'est pas touchée.)"
 L["All recorded data deleted."] = "Toutes les données enregistrées ont été supprimées."
-L["Search mobs, items, herbs..."] = "Rechercher monstres, objets, herbes..."
+L["Search mobs, items, herbs..."] = "Monstres, objets, herbes..."
 L["Tracked"] = "Suivis"
 L["Farm"] = "Farm"
 L["Track target"] = "Suivre la cible"
@@ -838,3 +838,4 @@ L["Live and timed rares with their status, the rare that's up now on top with a 
 L["Your own look, or your theme"] = "Votre look, ou votre thème"
 L["With Fantasy Glass UI installed Spotter keeps its Frosted HUD look; Settings > Advanced takes your theme's colours and fonts instead."] = "Avec Fantasy Glass UI, Spotter garde son look Frosted HUD ; Paramètres > Avancés reprend plutôt les couleurs et polices de votre thème."
 L["seen %s ago"] = "vu il y a %s"
+L["The top places show here once there's something to rank."] = "Les meilleurs endroits s'afficheront ici dès qu'il y aura de quoi comparer."

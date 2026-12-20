@@ -214,7 +214,7 @@ function ns:RareSeen(npcID, name, mapID, x, y, guid, source)
 		if not lastAlert or t - lastAlert >= cd then
 			self.db.rareAlerted[npcID] = t
 			local where = string.format("%s (%.1f, %.1f)", ns.GetMapName(mapID), x * 100, y * 100)
-			local by = source and source:match("^party:(.+)") 
+			local by = source and source:match("^party:(.+)")
 			local text = by and string.format(L["%s spotted rare %s in %s"], by, name, where)
 				or string.format(L["Rare: %s in %s%s"], name, where, guid and ns:AlertSuffix(guid) or "")
 			self:Alert(nil, npcID, text, { kind = by and "group" or "rare", guid = guid, name = name, mapID = mapID, x = x, y = y,

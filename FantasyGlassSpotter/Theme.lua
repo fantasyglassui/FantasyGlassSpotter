@@ -379,7 +379,6 @@ function T.Button(parent, text, w, h, variant, iconName)
 		end
 		local tx, ic
 		if variant == "primary" then
-			local f = P.btn
 			shape:Set({ "btn", (hover and 1 or 0.92) }, { "btn", 1 })
 			tx = { T.Ink() }
 			ic = tx
@@ -419,6 +418,7 @@ function T.Button(parent, text, w, h, variant, iconName)
 	end
 	b:HookScript("OnEnter", function() hover = true; paint() end)
 	b:HookScript("OnLeave", function() hover = false; pressed = false; paint() end)
+	b:HookScript("OnSizeChanged", function() paint() end) -- re-fit the label when the button grows or shrinks
 	b:SetScript("OnMouseDown", function() if b:IsEnabled() then pressed = true; paint() end end)
 	b:SetScript("OnMouseUp", function() pressed = false; paint() end)
 	b:SetScript("OnDisable", function() b:SetAlpha(0.4) end)

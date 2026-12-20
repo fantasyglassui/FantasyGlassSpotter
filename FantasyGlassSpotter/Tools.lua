@@ -228,7 +228,6 @@ function ns:DataHealth()
 		if not z then z = { mapID = m, mobs = 0, spots = 0, chances = 0, timed = 0, recorded = 0 }; zones[m] = z end
 		return z
 	end
-	local hasChance = {}
 	for npcID in pairs(self.bundled) do
 		local maps = self:MapsFor(npcID)
 		if next(maps) then
@@ -236,7 +235,6 @@ function ns:DataHealth()
 			for _, itemID in ipairs(self:DropsOf(npcID)) do
 				if self:DropRate(itemID, npcID) then chance = true; break end
 			end
-			hasChance[npcID] = chance
 			local respawn = self:RespawnEstimate(npcID) ~= nil
 			for m in pairs(maps) do
 				local z = zone(m)

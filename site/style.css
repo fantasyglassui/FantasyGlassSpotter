@@ -7,19 +7,19 @@
 @font-face { font-family: "Cinzel"; src: url(fonts/Cinzel-SemiBold.ttf) format("truetype"); font-weight: 600; font-display: swap; }
 
 :root {
-  --bg: #070b16; --bg2: #0d1426;
-  --glass: rgba(20, 32, 58, 0.62); --glass2: rgba(28, 44, 78, 0.55);
-  --line: rgba(140, 180, 255, 0.16); --line2: rgba(140, 180, 255, 0.3);
-  --text: #dbe6ff; --muted: #9fb0d4; --faint: #6c7ca3;
-  --accent: #7cc4ff; --gold: #f2c86b; --good: #7be3a1; --bad: #ff8f8f;
-  --rare: #c9d6e8; --elite: #f2c86b; --rareelite: #8fb8ff; --boss: #ff9b6b; --friendly: #7be3a1;
+  /* the add-on's Frosted HUD palette (Theme.lua) */
+  --bg: #10131c; --bg2: #161a26;
+  --glass: rgba(24, 28, 40, 0.82); --glass2: rgba(34, 39, 54, 0.82);
+  --line: rgba(170, 185, 215, 0.16); --line2: rgba(170, 185, 215, 0.32);
+  --text: #eef0f6; --muted: #c0c6d4; --faint: #99a1b4;
+  --accent: #5aa8f0; --gold: #f2c76b; --good: #6fd39a; --bad: #ff8f8f;
+  --rare: #c9d6e8; --elite: #f2c76b; --rareelite: #8fb8ff; --boss: #ff9b6b; --friendly: #6fd39a;
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body {
   margin: 0; color: var(--text); font: 500 15px/1.5 "Inter", system-ui, sans-serif;
-  background: radial-gradient(1200px 600px at 15% -10%, #1a2c55 0%, transparent 60%),
-              radial-gradient(900px 500px at 100% 0%, #241a4d 0%, transparent 55%), var(--bg);
+  background: radial-gradient(1200px 600px at 15% -10%, #1b2233 0%, transparent 60%), var(--bg);
   min-height: 100vh;
 }
 a { color: var(--accent); text-decoration: none; }
@@ -31,17 +31,17 @@ h2 { font-size: 18px; margin-top: 22px; }
 
 .top {
   position: sticky; top: 0; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
-  padding: 12px 22px; background: rgba(7, 11, 22, 0.78); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line);
+  padding: 12px 22px; background: rgba(16, 19, 28, 0.85); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; gap: 10px; align-items: center; color: var(--text); font-family: Cinzel, serif; font-size: 18px; }
-.brand b { color: #33ccff; font-weight: 600; }
+.brand b { color: var(--accent); font-weight: 600; }
 .brand:hover { text-decoration: none; }
 .search { flex: 1; min-width: 220px; }
 .search input {
   width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line2); outline: none;
   background: var(--glass); color: var(--text); font: inherit;
 }
-.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 196, 255, 0.15); }
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(90, 168, 240, 0.18); }
 nav { display: flex; gap: 16px; font-weight: 600; }
 
 main { max-width: 1080px; margin: 0 auto; padding: 24px 22px 40px; }
@@ -58,8 +58,8 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px 22px 40px; }
 
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font: 600 11px "Inter"; text-transform: uppercase; letter-spacing: 0.1em; color: var(--faint); padding: 6px 8px; border-bottom: 1px solid var(--line); }
-td { padding: 7px 8px; border-bottom: 1px solid rgba(140, 180, 255, 0.07); vertical-align: top; }
-tr:hover td { background: rgba(124, 196, 255, 0.05); }
+td { padding: 7px 8px; border-bottom: 1px solid rgba(170, 185, 215, 0.08); vertical-align: top; }
+tr:hover td { background: rgba(255, 255, 255, 0.03); }
 td.r, th.r { text-align: right; }
 
 .rank-rare { color: var(--rare); } .rank-elite { color: var(--elite); } .rank-rareelite { color: var(--rareelite); }
@@ -70,12 +70,12 @@ td.r, th.r { text-align: right; }
   padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--glass2); color: var(--text);
   font: 600 13px "Inter"; cursor: pointer;
 }
-.chip.on { border-color: var(--accent); color: #fff; background: rgba(124, 196, 255, 0.18); }
+.chip.on { border-color: var(--accent); color: #fff; background: rgba(90, 168, 240, 0.18); }
 
 .map { width: 100%; max-width: 520px; aspect-ratio: 3 / 2; display: block; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); }
 .legend { font-size: 13px; color: var(--muted); margin-top: 6px; }
-.bar { height: 6px; border-radius: 3px; background: rgba(124, 196, 255, 0.15); overflow: hidden; min-width: 60px; }
-.bar > i { display: block; height: 100%; background: linear-gradient(90deg, #4aa3ff, #7cc4ff); }
+.bar { height: 6px; border-radius: 3px; background: rgba(90, 168, 240, 0.15); overflow: hidden; min-width: 60px; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
 .hero { padding: 26px 24px; }
 .hero p { max-width: 720px; color: var(--muted); }
 .stats { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 12px; }
@@ -84,3 +84,19 @@ td.r, th.r { text-align: right; }
 
 footer { max-width: 1080px; margin: 0 auto; padding: 18px 22px 40px; color: var(--faint); font-size: 13px; border-top: 1px solid var(--line); }
 @media (max-width: 640px) { nav { width: 100%; } h1 { font-size: 22px; } main { padding: 16px 14px; } }
+
+/* the world map (Leaflet) */
+.map.world { width: 100%; max-width: none; aspect-ratio: auto; height: 460px; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; z-index: 0; }
+.map.world.big { height: min(72vh, 680px); }
+.small { font-size: 13px; }
+.leaflet-container { font: 500 13px "Inter", system-ui, sans-serif; }
+.leaflet-bar a { background: var(--glass2); color: var(--text); border-color: var(--line); }
+.leaflet-bar a:hover { background: var(--bg2); color: var(--text); }
+.leaflet-tooltip { background: var(--bg2); color: var(--text); border: 1px solid var(--line2); box-shadow: none; }
+.leaflet-tooltip-top:before { border-top-color: var(--line2); }
+.zone-label span {
+  display: inline-block; transform: translate(-50%, -50%); white-space: nowrap; cursor: pointer;
+  padding: 3px 8px; border-radius: 999px; background: rgba(16, 19, 28, 0.78); border: 1px solid var(--line2);
+  color: var(--text); font: 600 12px "Inter", sans-serif;
+}
+.zone-label span:hover { border-color: var(--accent); color: #fff; }

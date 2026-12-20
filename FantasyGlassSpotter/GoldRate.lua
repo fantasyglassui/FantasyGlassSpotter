@@ -213,7 +213,6 @@ function ns:GoldCSV()
 	lines[#lines + 1] = ""
 	lines[#lines + 1] = "route,runs,minutes,copper,copper_per_hour"
 	for _, r in ipairs(self:RouteGoldRates()) do
-		local st = self.db.routeStats[r.label]
 		lines[#lines + 1] = table.concat({ q(r.label), r.runs, math.floor(r.seconds / 60 + 0.5), math.floor(r.rate * r.seconds / 3600), math.floor(r.rate) }, ",")
 	end
 	return table.concat(lines, "\n")

@@ -375,8 +375,8 @@ function ns:EnsureData()
 	if self.dataTried then return false end
 	self.dataTried = true
 	local load = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
-	local ok, loaded, reason
-	if load then ok, loaded, reason = pcall(load, "FantasyGlassSpotter_Data") end
+	local reason
+	if load then local _, _, why = pcall(load, "FantasyGlassSpotter_Data"); reason = why end
 	if not self.bundled then
 		self:Print(L["The spawn database (FantasyGlassSpotter_Data) isn't installed or is disabled"]
 			.. (reason and (" (" .. tostring(reason) .. ")") or "") .. L[". Only your own sightings are available."])
