@@ -18,7 +18,7 @@ end
 function ns:ContributionCode()
 	self:EnsureData()
 	local parts = { CODE, "v=" .. tostring(self.version), "loc=" .. tostring(GetLocale and GetLocale() or "?") }
-	local stats = { mobs = 0, newMobs = 0, spots = 0, respawns = 0, patrols = 0, moved = 0, confirmed = 0, drops = 0, levels = 0 }
+	local stats = { mobs = 0, newMobs = 0, spots = 0, respawns = 0, patrols = 0, moved = 0, confirmed = 0, drops = 0, levels = 0, nodeSpots = 0, nodeConfirmed = 0, nodeRespawns = 0 }
 	local ids = {}
 	for id in pairs(self.db.mobs) do ids[#ids + 1] = id end
 	table.sort(ids)
@@ -114,8 +114,57 @@ function ns:ContributionCode()
 			stats.levels = stats.levels + 1
 		end
 	end
+	-- herbs and ore: spots the database lacks (GS<node>=<mapID>:x.y.picks,...), database spots you gathered at
+	-- (GC<node>=<mapID>:x.y,...) and how long they took to come back (GR<node>=seconds,...)
+	local names = {}
+	for name in pairs(self.db.nodeSpots or {}) do names[#names + 1] = name end
+	table.sort(names)
+	for _, name in ipairs(names) do
+		local mids = {}
+		for mapID in pairs(self.db.nodeSpots[name]) do mids[#mids + 1] = mapID end
+		table.sort(mids)
+		for _, mapID in ipairs(mids) do
+			local pts = {}
+			for _, p in ipairs(self.db.nodeSpots[name][mapID]) do
+				if (p.mine or p.others) and ns.IsSpotMap(mapID) then
+					pts[#pts + 1] = string.format("%d.%d.%d", math.floor(p.x * 1000 + 0.5), math.floor(p.y * 1000 + 0.5), math.max(1, math.min(p.n or 1, 99)))
+				end
+			end
+			if #pts > 0 then
+				parts[#parts + 1] = "GS" .. safeName(name) .. "=" .. mapID .. ":" .. table.concat(pts, ",")
+				stats.nodeSpots = stats.nodeSpots + #pts
+			end
+		end
+	end
+	local nconf = {}
+	for key, e in pairs(self.db.nodeConfirm or {}) do
+		local name, m, x, y = key:match("^(.+)|(%d+)|(%d+)|(%d+)$")
+		if name and now - (e.t or 0) < 60 * 86400 then
+			local k = safeName(name) .. "=" .. m
+			nconf[k] = nconf[k] or {}
+			table.insert(nconf[k], x .. "." .. y)
+		end
+	end
+	local nkeys = {}
+	for k in pairs(nconf) do nkeys[#nkeys + 1] = k end
+	table.sort(nkeys)
+	for _, k in ipairs(nkeys) do
+		table.sort(nconf[k])
+		parts[#parts + 1] = "GC" .. k .. ":" .. table.concat(nconf[k], ",")
+		stats.nodeConfirmed = stats.nodeConfirmed + #nconf[k]
+	end
+	local rnames = {}
+	for name, list in pairs(self.db.nodeRespawn or {}) do if #list > 0 then rnames[#rnames + 1] = name end end
+	table.sort(rnames)
+	for _, name in ipairs(rnames) do
+		local vals = {}
+		for _, v in ipairs(self.db.nodeRespawn[name]) do vals[#vals + 1] = math.floor(v + 0.5) end
+		parts[#parts + 1] = "GR" .. safeName(name) .. "=" .. table.concat(vals, ",")
+		stats.nodeRespawns = stats.nodeRespawns + 1
+	end
 	if stats.mobs == 0 and stats.respawns == 0 and stats.patrols == 0 and stats.moved == 0
-		and stats.confirmed == 0 and stats.drops == 0 and stats.levels == 0 then return nil, stats end
+		and stats.confirmed == 0 and stats.drops == 0 and stats.levels == 0
+		and stats.nodeSpots == 0 and stats.nodeConfirmed == 0 and stats.nodeRespawns == 0 then return nil, stats end
 	return table.concat(parts, ";"), stats
 end
 
@@ -137,7 +186,8 @@ local function make()
 	summary:SetText(string.format(L["%d mobs (%d the database doesn't know), %d new spawn spots, respawn times for %d mobs."],
 		st.mobs, st.newMobs, st.spots, st.respawns)
 		.. " " .. string.format(L["%d patrols, %d spots that look moved."], st.patrols, st.moved)
-		.. " " .. string.format(L["%d database spots confirmed, drops from %d mobs."], st.confirmed, st.drops))
+		.. " " .. string.format(L["%d database spots confirmed, drops from %d mobs."], st.confirmed, st.drops)
+		.. " " .. string.format(L["Herbs and ore: %d new spots, %d confirmed."], st.nodeSpots, st.nodeConfirmed))
 	selectAll(box)
 	status:SetText(L["Code selected: press Ctrl+C (Cmd+C on a Mac) to copy it."])
 end

@@ -127,8 +127,8 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   const { execFileSync } = require('child_process');
   const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) failed = true; };
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsc2-'));
-  fs.writeFileSync(path.join(tmp, 'a.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=8:2318.3,2770.1;L448=9,13;C448=1415:100.100');
-  fs.writeFileSync(path.join(tmp, 'b.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=4:2318.2;L448=9,13;D9=50:99.999');
+  fs.writeFileSync(path.join(tmp, 'a.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=8:2318.3,2770.1;L448=9,13;C448=1415:100.100;GSPeacebloom=1429:105.105.2,700.700.1;GCPeacebloom=1429:356.694;GRPeacebloom=600,620;GSCopper_Vein=1429:120.880.6');
+  fs.writeFileSync(path.join(tmp, 'b.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=4:2318.2;L448=9,13;D9=50:99.999;GSPeacebloom=1429:106.106.1;GCPeacebloom=1429:356.694;GRPeacebloom=640;GSPeacebloom=1415:500.500.9');
   const out = path.join(tmp, 'Community.lua');
   execFileSync('node', ['tools/merge_contributions.js', tmp, out]);
   const gen = fs.readFileSync(out, 'utf8');
@@ -137,14 +137,19 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   ok(/\[3100\]=\{12,2318,5,2770,1\}/.test(gen), 'drop counts add up across players (12 looted)');
   ok(/\[9\]=\{50\}/.test(gen), 'a drop count above what was looted is dropped');
   ok(/\[448\]=\{9,13\}/.test(gen), 'levels two players saw are kept');
+  ok(/\["Peacebloom"\]=\{\[1429\]=\{10\.5,10\.5\}\}/.test(gen) && /\["Copper Vein"\]=\{\[1429\]=\{12,88\}\}/.test(gen), 'herb spots two players picked, and ore picked 6 times by one, are kept; a lone single pick is not');
+  ok(/\["Peacebloom"\]=\{\[1429\]=\{35\.6,69\.4,2\}\}/.test(gen), 'a database herb spot two players gathered at is listed as confirmed');
+  ok(/\["Peacebloom"\]=620/.test(gen), 'a node respawn time is the middle of players\' picks');
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
-  const prog = 'FantasyGlassSpotter = { bundled = { [448] = { "Hogger", 11, 11, 1, nil, nil, { [1429] = { 25, 92.9 } } } }, dropRates = { [2318] = { 3100, 10, 40 } } }\n'
+  const prog = 'FantasyGlassSpotter = { bundled = { [448] = { "Hogger", 11, 11, 1, nil, nil, { [1429] = { 25, 92.9 } } } }, dropRates = { [2318] = { 3100, 10, 40 } }, nodes = { ["Peacebloom"] = { "herb", 1, 2447, { [1429] = { 35.6, 69.4 } } } } }\n'
     + gen + '\nlocal ns = FantasyGlassSpotter\n'
     + 'assert(ns.bundled[448][2] == 9 and ns.bundled[448][3] == 13, "levels applied")\n'
     + 'assert(ns.dropRates[2318][2] == 15 and ns.dropRates[2318][3] == 52, "drops added to the pack counts: " .. ns.dropRates[2318][2] .. "/" .. ns.dropRates[2318][3])\n'
     + 'assert(ns.dropRates[2770][1] == 3100 and ns.dropRates[2770][2] == 1 and ns.dropRates[2770][3] == 12, "a new item for the mob")\n'
-    + 'assert(ns.communityConfirmed[448][1429][3] == 2, "confirmations")';
+    + 'assert(ns.communityConfirmed[448][1429][3] == 2, "confirmations")\n'
+    + 'assert(#ns.nodes["Peacebloom"][4][1429] == 4 and ns.nodes["Peacebloom"][4][1429][3] == 10.5, "herb spots added to the database")\n'
+    + 'assert(ns.communityNodeRespawn["Peacebloom"] == 620, "node respawn")';
   const st = lauxlib.luaL_dostring(L, to_luastring(prog));
   ok(st === 0, 'drops and levels merge into the data in game' + (st ? ': ' + lua.lua_tojsstring(L, -1) : ''));
   // a saved-data file (as the game writes it) becomes the add-on's own contribution code

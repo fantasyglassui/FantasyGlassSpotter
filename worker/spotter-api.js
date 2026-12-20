@@ -8,7 +8,7 @@ const ORIGINS = ['https://spotter.fantasyglassui.com', 'http://localhost:8765'];
 const MAX_BYTES = 64 * 1024;          // a code is a few KB; the biggest ones stay well under this
 const PER_HOUR = 10;                  // codes one address may send in an hour
 const KEEP_DAYS = 120;                // codes are kept this long (the nightly job copies them to GitHub)
-const BLOCK = /^(v|loc)=[\w.\-]{1,20}$|^\d+=[^;]{1,80}~[\d:.,~]+$|^[PX]\d+=\d+:[\d.,]+$|^R\d+=[\d,]+$|^C\d+=\d+:[\d.,]+$|^D\d+=\d+:[\d.,]*$|^L\d+=\d+,\d+$/;
+const BLOCK = /^(v|loc)=[\w.\-]{1,20}$|^\d+=[^;]{1,80}~[\d:.,~]+$|^[PX]\d+=\d+:[\d.,]+$|^R\d+=[\d,]+$|^C\d+=\d+:[\d.,]+$|^D\d+=\d+:[\d.,]*$|^L\d+=\d+,\d+$|^G[SC][^=;:]{1,60}=\d+:[\d.,]+$|^GR[^=;:]{1,60}=[\d,]+$/;
 
 function cors(req) {
   const o = req.headers.get('Origin');

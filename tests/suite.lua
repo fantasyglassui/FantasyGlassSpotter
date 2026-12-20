@@ -1874,6 +1874,81 @@ do
   Net.channelID = nil
 end
 
+-- 29. herbs and ore: new spots from what you gather, confirmations, respawn times, shared and contributed
+do
+  ns:EnsureData()
+  check(ns.NodeForItem(2447, "herb") == "Peacebloom" and ns.NodeForItem(2770, "ore") == "Copper Vein" and ns.NodeForItem(2447, "ore") == nil, "a looted herb or ore tells which node it came from")
+  local LOOT = {}
+  GetNumLootItems = function() return #LOOT end
+  GetLootSlotLink = function(i) return LOOT[i].id and ("|Hitem:" .. LOOT[i].id .. "::::|h[x]|h") or nil end
+  GetLootSourceInfo = function(i) return LOOT[i].guid end
+  local OBJ = "GameObject-0-1-0-1-1617-000B1"
+  Net.channelID = 5
+  ns.db.nodeSpots, ns.db.nodeConfirm, ns.db.nodeSpotCount = {}, {}, 0
+  -- gathering at a database spot confirms it, and tells the network once a day
+  local flat = ns.nodes["Peacebloom"][4][1429]
+  PX, PY = flat[1] / 100 + 0.001, flat[2] / 100
+  SENT = {}
+  NOW = NOW + 1000
+  fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-h1", 2366)
+  LOOT = { { id = 2447, guid = OBJ } }; fireAll("LOOT_READY", false)
+  pump()
+  local ckey = "Peacebloom|1429|" .. math.floor(flat[1] * 10 + 0.5) .. "|" .. math.floor(flat[2] * 10 + 0.5)
+  check(ns.db.nodeConfirm[ckey], "picking a herb at a database spot confirms it: " .. ckey)
+  local hc
+  for _, s in ipairs(SENT) do if s[1]:find("^HC|Peacebloom|1429|") then hc = s[1] end end
+  check(hc ~= nil, "... and the network hears of it: " .. tostring(hc))
+  check(next(ns.db.nodeSpots) == nil, "a known spot isn't recorded as new")
+  -- gathering where the database has nothing: the loot names the node, and it's a new spot
+  PX, PY = 0.105, 0.105
+  SENT = {}
+  NOW = NOW + 1000
+  fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-h2", 2366)
+  LOOT = { { id = 2447, guid = "GameObject-0-1-0-1-1617-000B2" } }; fireAll("LOOT_READY", false)
+  pump()
+  local rec = ns.db.nodeSpots["Peacebloom"] and ns.db.nodeSpots["Peacebloom"][1429]
+  check(rec and #rec == 1 and rec[1].mine and math.abs(rec[1].x - 0.105) < 0.001, "a herb picked where the database has none becomes a new spot")
+  local onMap = false
+  for _, p in ipairs(ns:NodePoints("Peacebloom", 1429)) do if p.rec and math.abs(p.x - 0.105) < 0.001 then onMap = true end end
+  check(onMap and ns:IsPicked("Peacebloom", 1429, 0.105, 0.105), "it shows on your maps, picked for now")
+  local h
+  for _, s in ipairs(SENT) do if s[1]:find("^H|Peacebloom|1429|105|105") then h = s[1] end end
+  check(h ~= nil, "new herb spots go to the network")
+  NOW = NOW + 1000
+  fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-h3", 2366)
+  LOOT = { { id = 2447, guid = "GameObject-0-1-0-1-1617-000B3" } }; fireAll("LOOT_READY", false)
+  check(#rec == 1 and rec[1].n == 2, "picking it again counts another pick, not another spot")
+  -- other players' spots, confirmations and respawn times
+  net("H|Copper_Vein|1429|120|880", "Miner-Realm")
+  net("H|Not_A_Vein|1429|120|880", "Miner-Realm")
+  local cv = ns.db.nodeSpots["Copper Vein"] and ns.db.nodeSpots["Copper Vein"][1429]
+  check(cv and #cv == 1 and cv[1].others and not ns.db.nodeSpots["Not A Vein"], "another player's ore spot joins your maps (unknown node types are ignored)")
+  net("HC|Silverleaf|1429|500|500", "Miner-Realm")
+  check(ns.db.net.nodeConfirm and ns.db.net.nodeConfirm["Silverleaf|1429|500|500"], "their confirmations are kept")
+  -- everything goes into the contribution code
+  ns.db.nodeRespawn["Peacebloom"] = { 600, 620, 640 }
+  local code = ns:ContributionCode()
+  check(code and code:find("GSPeacebloom=1429:105.105.2", 1, true) and code:find("GSCopper_Vein=1429:120.880.1", 1, true), "new herb and ore spots go into the code")
+  check(code and code:find("GCPeacebloom=1429:", 1, true) and code:find("GRPeacebloom=600,620,640", 1, true), "with confirmations and respawn times")
+  -- the catch-up carries them both ways
+  local msgs = table.concat(Net.SyncMessages(), "\n")
+  check(msgs:find("S6|Peacebloom|1429|105.105", 1, true) and msgs:find("S7|", 1, true) and msgs:find("S8|Peacebloom,1429,", 1, true), "the catch-up sends herb and ore spots, respawn times and confirmations")
+  ns.db.net.syncAsked = NOW
+  Net.syncFrom = nil
+  local function w(msg, who) fireAll("CHAT_MSG_ADDON", "FGSpotter", msg, "WHISPER", who) end
+  ns.db.nodeRespawn["Silverleaf"] = nil
+  w("S6|Silverleaf|1429|130.130,140.140", "Helper-Realm")
+  w("S7|Silverleaf,900,5;Bad,10,5", "Helper-Realm")
+  w("S8|Silverleaf,1429,600,600", "Helper-Realm")
+  local sl = ns.db.nodeSpots["Silverleaf"] and ns.db.nodeSpots["Silverleaf"][1429]
+  check(sl and #sl == 2, "spots from a catch-up go on your maps")
+  check(ns:NodeRespawn("Silverleaf") == 900, "a node type you never timed uses other players' respawn time")
+  check(ns.db.net.nodeConfirm["Silverleaf|1429|600|600"], "and their confirmations")
+  w("SE", "Helper-Realm")
+  Net.channelID = nil
+  PX, PY = nil, nil
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

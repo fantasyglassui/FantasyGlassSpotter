@@ -13,4 +13,6 @@ A spot is added when at least 2 players reported it, or one player saw it at lea
 name and levels most players reported. Respawn times are the median of everyone's measurements (3 or more).
 A patrol is added when 2 players walked the same path; a database spot is removed when 2 players found it
 empty again and again. Confirmations (a database spot a player saw the mob at) are all listed, with how many
-players; drop counts are added up once 10 corpses were looted; levels need 2 players. The review page shows all of it on each zone, before you merge.
+players; drop counts are added up once 10 corpses were looted; levels need 2 players. Herbs and ore work like
+mobs: a new spot needs 2 players or 5 picks by one, database spots gathered at are listed as confirmed, and a node
+type's respawn time is the median of players' picks (3 or more). The review page shows all of it on each zone, before you merge.

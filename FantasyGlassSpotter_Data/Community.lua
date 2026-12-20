@@ -96,3 +96,25 @@ for id, l in pairs(levels) do
 	local b = ns.bundled[id]
 	if b then b[2], b[3] = l[1], l[2] end
 end
+-- herb and ore spots players gathered that the database lacks: [node] = { [uiMapID] = { x1,y1, ... } } (0-100)
+local nodeSpots = {
+
+}
+for name, maps in pairs(nodeSpots) do
+	local d = ns.nodes and ns.nodes[name]
+	if d then
+		for mapID, pts in pairs(maps) do
+			local list = d[4][mapID] or {}
+			for i = 1, #pts do list[#list + 1] = pts[i] end
+			d[4][mapID] = list
+		end
+	end
+end
+-- database herb and ore spots players gathered at on WoW: Forever: [node] = { [uiMapID] = { x, y, players, ... } }
+ns.communityNodeConfirmed = {
+
+}
+-- how long node types take to come back, from players' picks (seconds)
+ns.communityNodeRespawn = {
+
+}

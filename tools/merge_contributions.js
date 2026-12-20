@@ -40,11 +40,43 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
   const confirm = new Map();  // "id:map:x:y" (x, y 0-1000: the database spot) -> Set(players)
   const drops = new Map();    // id -> { looted, items: Map(item -> drops), players: Set }
   const levels = new Map();   // id -> [{ min, max, player }]
+  const nodeSpots = new Map(); // "name|map" -> [{ x, y, n, player }]
+  const nodeConf = new Map();  // "name|map|x|y" -> Set(players)
+  const nodeResp = new Map();  // name -> [seconds]
   let player = 0;
   for (const code of codes) {
     player++;
     for (const block of code.split(';').slice(1)) {
       if (/^(v|loc)=/.test(block)) continue;
+      // herbs and ore: GS (new spots), GC (database spots gathered at), GR (respawn seconds)
+      let gm = block.match(/^G([SCR])([^=;:]{1,60})=(.+)$/);
+      if (gm) {
+        const name = gm[2].replace(/_/g, ' ').trim();
+        if (!name) continue;
+        if (gm[1] === 'R') {
+          const list = nodeResp.get(name) || [];
+          for (const v of gm[3].split(',').map(Number)) if (v >= 60 && v <= 3 * 3600) list.push(v);
+          nodeResp.set(name, list);
+          continue;
+        }
+        const pm = gm[3].match(/^(\d+):([\d.,]+)$/);
+        if (!pm || NOT_ZONES.has(+pm[1])) continue;
+        if (gm[1] === 'S') {
+          const key = name + '|' + pm[1];
+          const list = nodeSpots.get(key) || [];
+          for (const p of pm[2].matchAll(/(\d+)\.(\d+)\.(\d+)/g)) {
+            if (+p[1] < 1000 && +p[2] < 1000 && +p[3] > 0) list.push({ x: +p[1] / 10, y: +p[2] / 10, n: Math.min(+p[3], 99), player });
+          }
+          nodeSpots.set(key, list);
+        } else {
+          for (const p of pm[2].matchAll(/(\d+)\.(\d+)/g)) {
+            if (+p[1] >= 1000 || +p[2] >= 1000) continue;
+            const key = `${name}|${pm[1]}|${+p[1]}|${+p[2]}`;
+            (nodeConf.get(key) || nodeConf.set(key, new Set()).get(key)).add(player);
+          }
+        }
+        continue;
+      }
       let cm = block.match(/^C(\d+)=(\d+):([\d.,]+)$/);
       if (cm) {
         if (NOT_ZONES.has(+cm[2])) continue;
@@ -109,7 +141,26 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
     }
   }
 
-  const result = { codes: codes.size, mobs: new Map(), spots: [], patrols: [], moved: [], respawn: [], confirmed: [], drops: [], levels: [], minPlayers, minSightings };
+  const result = { codes: codes.size, mobs: new Map(), spots: [], patrols: [], moved: [], respawn: [], confirmed: [], drops: [], levels: [], nodeSpots: [], nodeConfirmed: [], nodeRespawn: [], minPlayers, minSightings };
+  // herb and ore spots: clustered like mobs' (25 yards is about 1 map unit in most zones)
+  for (const [key, pts] of [...nodeSpots.entries()].sort()) {
+    const [name, mapID] = [key.slice(0, key.lastIndexOf('|')), +key.slice(key.lastIndexOf('|') + 1)];
+    const clusters = [];
+    for (const p of pts.sort((a, b) => b.n - a.n)) {
+      const c = clusters.find(c => Math.hypot(c.x - p.x, c.y - p.y) <= radius);
+      if (c) { c.x = (c.x * c.n + p.x * p.n) / (c.n + p.n); c.y = (c.y * c.n + p.y * p.n) / (c.n + p.n); c.n += p.n; c.players.add(p.player); }
+      else clusters.push({ x: p.x, y: p.y, n: p.n, players: new Set([p.player]) });
+    }
+    for (const c of clusters) result.nodeSpots.push({ name, mapID, x: c.x, y: c.y, n: c.n, players: c.players.size, kept: c.players.size >= minPlayers || c.n >= minSightings });
+  }
+  for (const [key, players] of [...nodeConf.entries()].sort()) {
+    const parts = key.split('|');
+    const y = +parts.pop(), x = +parts.pop(), mapID = +parts.pop();
+    result.nodeConfirmed.push({ name: parts.join('|'), mapID, x: x / 10, y: y / 10, players: players.size });
+  }
+  for (const [name, list] of [...nodeResp.entries()].sort()) {
+    if (list.length) result.nodeRespawn.push({ name, secs: Math.round(median(list)), count: list.length, kept: list.length >= 3 });
+  }
   // confirmations: every database spot players saw the mob at, with how many players
   for (const [key, players] of [...confirm.entries()].sort()) {
     const [id, mapID, x, y] = key.split(':').map(Number);
@@ -206,6 +257,20 @@ function toLua(r) {
   }
   const loot = r.drops.filter(d => d.kept).map(d => `[${d.id}]={${[d.looted, ...d.items.flat()].join(',')}}`);
   const lvl = r.levels.filter(l => l.kept).map(l => `[${l.id}]={${l.min},${l.max}}`);
+  const nspots = new Map();
+  for (const s of r.nodeSpots) if (s.kept) {
+    const m = nspots.get(s.name) || new Map();
+    (m.get(s.mapID) || m.set(s.mapID, []).get(s.mapID)).push(`${r1(s.x)},${r1(s.y)}`);
+    nspots.set(s.name, m);
+  }
+  const nconf = new Map();
+  for (const c of r.nodeConfirmed) {
+    const m = nconf.get(c.name) || new Map();
+    (m.get(c.mapID) || m.set(c.mapID, []).get(c.mapID)).push(`${r1(c.x)},${r1(c.y)},${c.players}`);
+    nconf.set(c.name, m);
+  }
+  const byName = m => [...m.entries()].map(([name, maps]) => `[${JSON.stringify(name)}]={${[...maps.entries()].map(([k, p]) => `[${k}]={${p.join(',')}}`).join(',')}}`).join(',\n');
+  const nresp = r.nodeRespawn.filter(x => x.kept).map(x => `[${JSON.stringify(x.name)}]=${x.secs}`);
   return `-- Generated by tools/merge_contributions.js from players' "Contribute data" codes. Do not edit.
 -- Spawn spots, patrols and respawn times that players of WoW: Forever recorded, added to the bundled database.
 local ns = FantasyGlassSpotter
@@ -299,6 +364,28 @@ for id, l in pairs(levels) do
 \tlocal b = ns.bundled[id]
 \tif b then b[2], b[3] = l[1], l[2] end
 end
+-- herb and ore spots players gathered that the database lacks: [node] = { [uiMapID] = { x1,y1, ... } } (0-100)
+local nodeSpots = {
+${byName(nspots)}
+}
+for name, maps in pairs(nodeSpots) do
+\tlocal d = ns.nodes and ns.nodes[name]
+\tif d then
+\t\tfor mapID, pts in pairs(maps) do
+\t\t\tlocal list = d[4][mapID] or {}
+\t\t\tfor i = 1, #pts do list[#list + 1] = pts[i] end
+\t\t\td[4][mapID] = list
+\t\tend
+\tend
+end
+-- database herb and ore spots players gathered at on WoW: Forever: [node] = { [uiMapID] = { x, y, players, ... } }
+ns.communityNodeConfirmed = {
+${byName(nconf)}
+}
+-- how long node types take to come back, from players' picks (seconds)
+ns.communityNodeRespawn = {
+${nresp.join(',\n')}
+}
 `;
 }
 
@@ -315,6 +402,6 @@ if (require.main === module) {
   const r = analyze(readCodes(inDir), a);
   fs.writeFileSync(outFile, toLua(r));
   const k = list => list.filter(x => x.kept).length;
-  console.log(`${r.codes} codes, ${new Set(r.spots.filter(s => s.kept).map(s => s.id)).size} mobs, ${k(r.spots)} spots, ${k(r.respawn)} respawn times, ${k(r.patrols)} patrols, ${k(r.moved)} moved spots, ${r.confirmed.length} confirmed spots, drops for ${k(r.drops)} mobs, ${k(r.levels)} level fixes -> ${outFile}`);
+  console.log(`${r.codes} codes, ${new Set(r.spots.filter(s => s.kept).map(s => s.id)).size} mobs, ${k(r.spots)} spots, ${k(r.respawn)} respawn times, ${k(r.patrols)} patrols, ${k(r.moved)} moved spots, ${r.confirmed.length} confirmed spots, drops for ${k(r.drops)} mobs, ${k(r.levels)} level fixes, ${k(r.nodeSpots)} herb and ore spots, ${r.nodeConfirmed.length} confirmed, ${k(r.nodeRespawn)} node respawn times -> ${outFile}`);
 }
 module.exports = { readCodes, analyze, toLua, parseArgs, RANK };

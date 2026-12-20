@@ -844,3 +844,4 @@ L["Spawns, herbs, ore and rares are drawn on the real world map at spotter.fanta
 L["%d database spots confirmed, drops from %d mobs."] = "%d emplacements de la base confirmés, butin de %d monstres."
 L["Make a code, copy it, open the page and paste it there. The code holds only mob names, levels, drops and map positions: nothing about you or your character. Nothing is sent unless you paste it yourself."] = "Crée un code, copie-le, ouvre la page et colle-le. Le code ne contient que des noms de monstres, des niveaux, du butin et des positions sur la carte : rien sur toi ni ton personnage. Rien n'est envoyé si tu ne le colles pas toi-même."
 L["Page to send it to (open it in your web browser):"] = "Page où l'envoyer (à ouvrir dans ton navigateur) :"
+L["Herbs and ore: %d new spots, %d confirmed."] = "Herbes et minerai : %d nouveaux emplacements, %d confirmés."

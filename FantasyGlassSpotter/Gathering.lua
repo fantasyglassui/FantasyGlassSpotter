@@ -52,24 +52,113 @@ function ns:NodeSkillText(name)
 end
 
 local cache = {}
--- { {x=,y=}, ... } on one map (0..1)
+local grids = {}
+-- spots you (or other Spotter players) gathered where the database has none: [name][mapID] = { {x,y,n,t,mine,others} }
+local function recorded(name, mapID)
+	local s = ns.db and ns.db.nodeSpots and ns.db.nodeSpots[name]
+	return s and s[mapID]
+end
+-- { {x=,y=}, ... } on one map (0..1): the database's spots, then recorded ones (rec = true)
 function ns:NodePoints(name, mapID)
 	local d = self:NodeData(name)
-	if not d or not d[4][mapID] then return {} end
+	local rec = recorded(name, mapID)
+	if not d or (not d[4][mapID] and not rec) then return {} end
 	local key = name .. "@" .. mapID
 	local list = cache[key]
 	if not list then
 		list = {}
-		local flat = d[4][mapID]
+		local flat = d[4][mapID] or {}
 		for i = 1, #flat - 1, 2 do list[#list + 1] = { x = flat[i] / 100, y = flat[i + 1] / 100, node = name } end
+		for _, p in ipairs(rec or {}) do list[#list + 1] = { x = p.x, y = p.y, node = name, rec = p } end
 		cache[key] = list
 	end
 	return list
 end
 
+-- the database spot of a node type a point belongs to (within yards), or nil
+function ns:KnownNodeNear(name, mapID, x, y, yards)
+	local d = self:NodeData(name)
+	if not d or not d[4][mapID] then return nil end
+	local w, h = self.MapYards(mapID)
+	w, h = w or 1000, h or 667
+	local flat, best, bestD = d[4][mapID], nil, nil
+	for i = 1, #flat - 1, 2 do
+		local qx, qy = flat[i] / 100, flat[i + 1] / 100
+		local dx, dy = (qx - x) * w, (qy - y) * h
+		local dd = dx * dx + dy * dy
+		if dd <= yards * yards and (not bestD or dd < bestD) then best, bestD = { x = qx, y = qy }, dd end
+	end
+	return best
+end
+
+-- keep a node spot the database doesn't have (merged with one within 25 yards). opts: { others = true }
+-- returns the spot and whether it's new
+local NODE_MERGE = 25
+local MAX_NODE_SPOTS = 4000
+function ns:AddNodeSpot(name, mapID, x, y, opts)
+	opts = opts or {}
+	if not (self.nodes and self.nodes[name]) or not ns.IsSpotMap(mapID) then return nil end
+	if type(x) ~= "number" or type(y) ~= "number" or x <= 0 or y <= 0 or x >= 1 or y >= 1 then return nil end
+	if self:KnownNodeNear(name, mapID, x, y, NODE_MERGE) then return nil end
+	self.db.nodeSpots = self.db.nodeSpots or {}
+	local byMap = self.db.nodeSpots[name] or {}
+	self.db.nodeSpots[name] = byMap
+	local list = byMap[mapID] or {}
+	byMap[mapID] = list
+	local w, h = self.MapYards(mapID)
+	w, h = w or 1000, h or 667
+	for _, p in ipairs(list) do
+		local dx, dy = (p.x - x) * w, (p.y - y) * h
+		if dx * dx + dy * dy <= NODE_MERGE * NODE_MERGE then
+			if not opts.others then p.n = (p.n or 1) + 1; p.mine = true end
+			if opts.others then p.others = true end
+			p.t = time()
+			return p, false
+		end
+	end
+	self.db.nodeSpotCount = (self.db.nodeSpotCount or 0) + 1
+	if self.db.nodeSpotCount > MAX_NODE_SPOTS then return nil end
+	local p = { x = x, y = y, n = opts.others and 0 or 1, t = time(), mine = (not opts.others) or nil, others = opts.others or nil }
+	list[#list + 1] = p
+	cache[name .. "@" .. mapID] = nil
+	grids[mapID] = nil
+	if self.MarkMapDirty then self:MarkMapDirty() end
+	if self.MarkMinimapDirty then self:MarkMinimapDirty() end
+	return p, true
+end
+
+-- you gathered at a database spot: remember it (once a day), so the spot counts as confirmed on WoW: Forever
+-- returns the key the first time today (worth telling the network)
+function ns:ConfirmNodeSpot(name, mapID, q)
+	self.db.nodeConfirm = self.db.nodeConfirm or {}
+	local key = name .. "|" .. mapID .. "|" .. math.floor(q.x * 1000 + 0.5) .. "|" .. math.floor(q.y * 1000 + 0.5)
+	local e, now = self.db.nodeConfirm[key], time()
+	if e and now - (e.t or 0) < 86400 then return nil end
+	if e then e.n, e.t = (e.n or 1) + 1, now else self.db.nodeConfirm[key] = { t = now, n = 1 } end
+	return key
+end
+
+-- the node type a looted item comes from (Peacebloom from Peacebloom, Copper Ore from a Copper Vein)
+local byItem
+function ns.NodeForItem(itemID, kind)
+	if not ns.nodes then return nil end
+	if not byItem then
+		byItem = {}
+		for name, d in pairs(ns.nodes) do
+			if d[1] ~= "chest" and d[3] and d[3] > 0 then
+				-- several veins can give the same ore: the one needing the least skill wins (it's the common one)
+				local cur = byItem[d[3]]
+				if not cur or d[2] < ns.nodes[cur][2] then byItem[d[3]] = name end
+			end
+		end
+	end
+	local name = byItem[itemID]
+	if name and (not kind or ns.nodes[name][1] == kind) then return name end
+	return nil
+end
+
 -- every node spot on a map in 100-yard cells, so "what's near me" doesn't scan the whole zone
 local CELL = 100
-local grids = {}
 function ns:NodesNear(mapID, px, py, radius)
 	local w, h = self.MapYards(mapID)
 	if not w or not self.nodes then return {} end
@@ -77,7 +166,7 @@ function ns:NodesNear(mapID, px, py, radius)
 	if not g then
 		g = {}
 		for name, d in pairs(self.nodes) do
-			if d[4][mapID] then
+			if d[4][mapID] or recorded(name, mapID) then
 				for _, p in ipairs(self:NodePoints(name, mapID)) do
 					local key = math.floor(p.x * w / CELL) * 4096 + math.floor(p.y * h / CELL)
 					local cell = g[key]
@@ -161,7 +250,21 @@ local SAMPLES = 20
 -- same spot (yours and other Spotter players'), else 15 minutes
 function ns:NodeRespawn(name)
 	local list = self.db.nodeRespawn[name]
-	if not list or #list < 3 then return PICK_BACK, false end
+	if not list or #list < 3 then
+		-- what other Spotter players learned (the middle of their times), then the community data, then 15 minutes
+		local net = self.db.net and self.db.net.nodeRespawn and self.db.net.nodeRespawn[name]
+		if net then
+			local vals = {}
+			for _, v in pairs(net) do vals[#vals + 1] = v[1] end
+			if #vals > 0 then
+				table.sort(vals)
+				return math.max(LEARN_MIN, math.min(LEARN_MAX, vals[math.floor((#vals + 1) / 2)])), true
+			end
+		end
+		local c = self.communityNodeRespawn and self.communityNodeRespawn[name]
+		if c then return math.max(LEARN_MIN, math.min(LEARN_MAX, c)), true end
+		return PICK_BACK, false
+	end
 	local s = {}
 	for i, v in ipairs(list) do s[i] = v end
 	table.sort(s)
@@ -216,7 +319,7 @@ end
 -- mark one node spot picked (yours, or one another Spotter player gathered)
 function ns:PickSpot(name, mapID, p, fromOthers)
 	local key = pickKey(name, mapID, p.x, p.y)
-	if not fromOthers then learn(name, key) end
+	learn(name, key) -- anyone's pick shows the node was back: the gap between two picks of a spot is a respawn time
 	self.db.picked[key] = time()
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.MarkMinimapDirty then self:MarkMinimapDirty() end
@@ -273,10 +376,45 @@ function ns:MarkPicked(kind)
 			if d <= PICK_YARDS * PICK_YARDS and (not bestD or d < bestD) then best, bestD = p, d end
 		end
 	end
-	if not best then return nil end
+	if not best then
+		-- nothing known here: the loot will tell which node it was, and it becomes a new spot
+		self.pendingNode = { kind = kind, mapID = mapID, x = px, y = py, t = GetTime() }
+		return nil
+	end
+	self.pendingNode = nil
 	self:PickSpot(best.node, mapID, best)
 	if self.Network and self.Network.SharePick then self.Network.SharePick(best.node, mapID, best.x, best.y) end
+	if best.rec then
+		-- one of the recorded spots: another pick of it (five of yours keep it in the community data)
+		self:AddNodeSpot(best.node, mapID, best.x, best.y)
+	elseif kind ~= "chest" then
+		local key = self:ConfirmNodeSpot(best.node, mapID, best)
+		if key and self.Network and self.Network.ShareNodeConfirm then self.Network.ShareNodeConfirm(best.node, mapID, best.x, best.y) end
+	end
 	return best.node, best
+end
+
+-- the loot of a herb or vein nothing was known for: which node it was, kept as a new spot
+function ns:NewNodeFromLoot()
+	local pend = self.pendingNode
+	self.pendingNode = nil
+	if not pend or GetTime() - pend.t > 8 or not (GetNumLootItems and GetLootSlotLink) then return nil end
+	local guid = GetLootSourceInfo and GetLootSourceInfo(1)
+	if type(guid) == "string" and not guid:match("^GameObject") then return nil end
+	for slot = 1, GetNumLootItems() do
+		local link = GetLootSlotLink(slot)
+		local itemID = link and tonumber(link:match("item:(%d+)"))
+		local name = itemID and ns.NodeForItem(itemID, pend.kind)
+		if name then
+			local p, new = self:AddNodeSpot(name, pend.mapID, pend.x, pend.y)
+			if p then
+				self:PickSpot(name, pend.mapID, p)
+				if new and self.Network and self.Network.ShareNodeSpot then self.Network.ShareNodeSpot(name, pend.mapID, pend.x, pend.y) end
+			end
+			return name
+		end
+	end
+	return nil
 end
 
 -- forget picks once their nodes are back
@@ -345,6 +483,8 @@ pickEv:SetScript("OnEvent", function(_, event, unit, _, spellID)
 				lastGatherCast = GetTime()
 				ns:MarkPicked(kind)
 			end
+		elseif event == "LOOT_READY" and ns.pendingNode then
+			ns:NewNodeFromLoot()
 		elseif event == "LOOT_READY" and GetTime() - lastGatherCast > 5 then
 			-- opening a chest: loot from an object with no gathering cast before it
 			local guid = GetLootSourceInfo and GetNumLootItems and GetNumLootItems() > 0 and GetLootSourceInfo(1)

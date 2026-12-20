@@ -156,6 +156,43 @@ function Net.SharePick(name, mapID, x, y)
 	Net.Send(string.format("G|%s|%d|%d|%d", ns.Share.SafeName(name), mapID, coord(x), coord(y)))
 end
 
+-- a herb or ore spot you found that the database doesn't have (H|name|mapID|x|y): it goes on everyone's maps
+function Net.ShareNodeSpot(name, mapID, x, y)
+	if not Net.channelID then return end
+	Net.Send(string.format("H|%s|%d|%d|%d", ns.Share.SafeName(name), mapID, coord(x), coord(y)))
+end
+
+-- you gathered at a database spot (HC|name|mapID|x|y, the database spot's place): once a day, when it's quiet
+function Net.ShareNodeConfirm(name, mapID, x, y)
+	if not Net.channelID or #queue >= 5 then return end
+	Net.Send(string.format("HC|%s|%d|%d|%d", ns.Share.SafeName(name), mapID, coord(x), coord(y)))
+end
+
+local function receiveNodeConfirm(who, name, mapID, x, y)
+	local n = db()
+	n.nodeConfirm = n.nodeConfirm or {}
+	local key = name .. "|" .. mapID .. "|" .. x .. "|" .. y
+	local e, now = n.nodeConfirm[key], time()
+	if not e then
+		n.nodeConfirmCount = (n.nodeConfirmCount or 0) + 1
+		if n.nodeConfirmCount > 20000 then n.nodeConfirm, n.nodeConfirmCount = {}, 1 end
+		e = { t = now, n = 0, from = {} }
+		n.nodeConfirm[key] = e
+	end
+	if now - e.t > 86400 then e.from = {} end
+	if e.from and e.from[who] then return end
+	if e.from then e.from[who] = true; if e.n >= 5 then e.from = nil end end
+	e.n, e.t = e.n + 1, now
+end
+
+local function receiveNodeRespawn(who, name, secs, count)
+	if secs < 60 or secs > 3 * 3600 or count < 3 then return end
+	local n = db()
+	n.nodeRespawn = n.nodeRespawn or {}
+	n.nodeRespawn[name] = n.nodeRespawn[name] or {}
+	n.nodeRespawn[name][who] = { secs, math.min(count, 20), time() }
+end
+
 local function receivePick(enc, mapID, x, y)
 	local name = enc:gsub("_", " ")
 	if not ns.nodes or not ns.nodes[name] or ns.PlayerMapPos() ~= mapID then return end
@@ -285,7 +322,8 @@ end
 --   Q|spots|version         (channel) "I'm new here, I know this many spots"
 --   QA|name                 (channel) "I'm answering name" (others then stay quiet)
 --   S1|npc|map|x.y,...|min|max|class   S2|npc,secs,n;...   S3|npc,map,x,y;...   S4|npc|looted|item.n,...
---   S5|npc,min,max;...      SE  (whispers to the asker)
+--   S5|npc,min,max;...      S6|node|map|x.y,...   S7|node,secs,n;...   S8|node,map,x,y;...
+--   SE  (whispers to the asker)
 ---------------------------------------------------------------------------
 local SYNC_EVERY = 6 * 3600      -- ask at most this often
 local ANSWER_EVERY = 600         -- answer at most one player per 10 minutes
@@ -379,6 +417,33 @@ function Net.SyncMessages(limit)
 			if #parts > 0 then out[#out + 1] = string.format("S4|%d|%d|%s", id, e.k, table.concat(parts, ",")) end
 		end
 	end
+	-- herb and ore spots the database lacks (S6, one message per node type and map)
+	local SafeName = ns.Share.SafeName
+	for name, maps in pairs(ns.db.nodeSpots or {}) do
+		for mapID, list in pairs(maps) do
+			local pts = {}
+			for _, p in ipairs(list) do
+				if (p.mine or p.others) and #pts < 24 then pts[#pts + 1] = coord(p.x) .. "." .. coord(p.y) end
+			end
+			if #pts > 0 and #out < limit - 10 then out[#out + 1] = string.format("S6|%s|%d|%s", SafeName(name), mapID, table.concat(pts, ",")) end
+		end
+	end
+	-- how long node types take to come back, as you learned it (S7)
+	add = packer(out, "S7|", ";")
+	for name, list in pairs(ns.db.nodeRespawn or {}) do
+		if #list >= 3 then
+			local secs = ns:NodeRespawn(name)
+			add(string.format("%s,%d,%d", SafeName(name), math.floor(secs + 0.5), #list))
+		end
+	end
+	add(nil)
+	-- database herb and ore spots you gathered at, last 30 days (S8)
+	add = packer(out, "S8|", ";")
+	for key, e in pairs(ns.db.nodeConfirm or {}) do
+		local name, m, x, y = key:match("^(.+)|(%d+)|(%d+)|(%d+)$")
+		if name and now - (e.t or 0) < 30 * 86400 then add(SafeName(name) .. "," .. m .. "," .. x .. "," .. y) end
+	end
+	add(nil)
 	-- levels you saw for mobs whose database levels differ (S5)
 	add = packer(out, "S5|", ";")
 	for id, mob in pairs(ns.db.mobs) do
@@ -477,6 +542,28 @@ function Net.OnSync(text, sender)
 			id, lo, hi = tonumber(id), tonumber(lo), tonumber(hi)
 			if lo >= 1 and hi >= lo and hi <= 63 then n.levels[id] = { lo, hi, time() } end
 		end
+	elseif kind == "S6" then
+		local mapID = tonumber(b)
+		if type(a) ~= "string" or #a > 60 or not mapID or type(c) ~= "string" or not ns:EnsureData() then return end
+		local name = a:gsub("_", " ")
+		if not (ns.nodes and ns.nodes[name]) then return end
+		local count = 0
+		for px, py in c:gmatch("(%d+)%.(%d+)") do
+			count = count + 1
+			if count > 24 then break end
+			px, py = tonumber(px), tonumber(py)
+			if px < 1000 and py < 1000 then ns:AddNodeSpot(name, mapID, px / 1000, py / 1000, { others = true }) end
+		end
+	elseif kind == "S7" and type(a) == "string" then
+		for name, secs, cnt in a:gmatch("([^,;]+),(%d+),(%d+)") do
+			name = name:gsub("_", " ")
+			if #name <= 60 then receiveNodeRespawn(who, name, tonumber(secs), tonumber(cnt)) end
+		end
+	elseif kind == "S8" and type(a) == "string" then
+		for name, m, x, y in a:gmatch("([^,;]+),(%d+),(%d+),(%d+)") do
+			name = name:gsub("_", " ")
+			if #name <= 60 and tonumber(x) < 1000 and tonumber(y) < 1000 then receiveNodeConfirm(who, name, tonumber(m), tonumber(x), tonumber(y)) end
+		end
 	elseif kind == "SE" then
 		Net.syncFrom = nil
 		db().syncDone = time()
@@ -504,6 +591,17 @@ function Net.OnMessage(text, sender)
 		if type(a) == "string" and #a <= 60 and mapID and x and y and x >= 0 and x <= 1000 and y >= 0 and y <= 1000 then
 			if ns:EnsureData() then receivePick(a, mapID, x / 1000, y / 1000) end
 		end
+		return
+	end
+	if kind == "H" or kind == "HC" then
+		local mapID, x, y = tonumber(b), tonumber(c), tonumber(d)
+		if type(a) ~= "string" or #a > 60 or not (mapID and x and y) or x <= 0 or x >= 1000 or y <= 0 or y >= 1000 then return end
+		if not ns:EnsureData() then return end
+		local name = a:gsub("_", " ")
+		if not (ns.nodes and ns.nodes[name]) then return end
+		local who = Ambiguate and Ambiguate(sender, "short") or sender
+		if kind == "HC" then receiveNodeConfirm(who, name, mapID, x, y)
+		elseif ns.db.settings.acceptShared then ns:AddNodeSpot(name, mapID, x / 1000, y / 1000, { others = true }) end
 		return
 	end
 	local npcID = tonumber(a)
