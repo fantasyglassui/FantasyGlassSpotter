@@ -1,3 +1,9 @@
+## 2.3.1
+
+- **Catch-up is sturdier.** Spotter now checks the game's answer to each whisper. A player only claims a catch-up once a whisper actually got through, so if they can't reach you (another faction, or whispers not allowed), someone else can answer. If no whisper gets through, the answer goes on the Spotter channel instead, addressed to you and kept short.
+- Throttled whispers are sent again later instead of being lost.
+- If nobody answers your catch-up, Spotter asks again after 15 minutes (twice at most) instead of waiting 6 hours.
+
 ## 2.3.0
 
 - **Catch-up when you log in.** Spotter asks the Spotter network once (at most every 6 hours) and one player who is online sends you what they've learned: new spawn spots, respawn times, confirmed spots, drop counts and levels. New players no longer start with an empty network.
