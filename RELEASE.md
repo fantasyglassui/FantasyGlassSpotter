@@ -1,3 +1,21 @@
+## 3.0.0
+
+- **Farming window.** Open it with /fgs farmui. It has seven tabs:
+  - **Planner** finds where an item drops and plans a route there. You can search for up to five items at once and sort sources by yield, value, nearby, your own spots or sale value.
+  - **Gather** lists herb, ore, chest and fishing spots by zone.
+  - **Routes** saves up to 50 named routes. You can resume, rejoin, replan, or mark a stop empty.
+  - **Sessions** shows session history, live loot and bag gains.
+  - **Prices** lets you set your own prices and the auction fee.
+  - **Review** covers your own drop results, past runs, the best routes, price history, circuit estimates and item goals.
+  - **Field** holds favourites per character, rare farming sources, your own finds and a check of the installed community data.
+- **Routes keep going.** A route survives a reload, can be paused, and steers around slow stops if you turn adaptive routing on.
+- **Item goals.** Set how many of an item you want. The route bar shows your progress and the time left.
+- **Respawn countdowns use the spot's own timings** once you've timed it three times, and otherwise the mob's usual respawn time.
+- **Sturdier sharing.** Imports run in the background and can be cancelled. Bad or oversized codes and floods of messages are ignored. Messages still waiting to be sent are kept when your group changes.
+- **Saved data is checked at login** and trimmed to safe limits, so a damaged save can't break the add-on. /fgs selftest checks the farming parts.
+- More WoW Forever Community Data Pack v33 data: gathering, container and field records.
+- Everything new is in German and French.
+
 ## 2.3.2
 
 - **Newer community data: the WoW Forever Community Data Pack v33** (December 22, 2026), up from v29: 858 creatures the database lacked (was 746), 3,796 new spawn spots (was 3,334), 300 herb, ore and chest spots (was 231), and drop chances for 2,131 items (was 2,014).

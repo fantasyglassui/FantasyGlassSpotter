@@ -6,7 +6,7 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
 	{
-		version = "3.0",
+		version = "3.0.0",
 		{ L["Farming"], L["Open /fgs farmui to compare drops, plan a route and track loot."], "Interface\\Icons\\INV_Misc_Bag_10" },
 		{ L["Field favorites"], L["Save a source per character. Use Field to revisit it or check the installed observations."], "Interface\\Icons\\INV_Misc_Spyglass_03" },
 		{ L["Progress"], L["Set an item goal and resume a saved route after a reload."], "Interface\\Icons\\INV_Misc_Note_01" },

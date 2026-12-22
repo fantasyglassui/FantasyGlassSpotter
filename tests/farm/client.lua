@@ -155,7 +155,7 @@ local function version(name)
  error("Missing version in "..name)
 end
 assert(version("FantasyGlassSpotter")==version("FantasyGlassSpotter_Data"))
-if version("FantasyGlassSpotter")~="3.0" then FantasyGlassUI_API=nil end
+if version("FantasyGlassSpotter")~="3.0.0" then FantasyGlassUI_API=nil end
 C_AddOns={GetAddOnMetadata=version,LoadAddOn=function(name)
  if mode=="disabled" then return nil,"DISABLED" end
  loadTOC(root..name.."/",name,{})
@@ -222,7 +222,7 @@ local function inherited(ns)
  assert(ns.route.node=="Silverleaf" and #ns.route.stops==2)
 end
 n,cmd,emit,advance,click=boot(root)
-assert(n.version=="3.0" and n.CHANGES[1].version=="3.0")
+assert(n.version=="3.0.0" and n.CHANGES[1].version=="3.0.0")
 if previous=="2.3.2" then assert(FantasyGlassSpotterWhatsNew:IsShown());FantasyGlassSpotterWhatsNew:Hide() end
 inherited(n)
 local quote,source=n:FarmUnitPrice(2589)
