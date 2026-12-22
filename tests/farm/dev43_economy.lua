@@ -1,4 +1,4 @@
-local ns={L={}}
+local ns={L=setmetatable({},{__index=function(_,k)return k end})}
 local now=10
 time=function()return now end
 GetTime=time
@@ -40,7 +40,7 @@ for i=1,40 do now=now+1;ns:FarmCommand("price 1 "..i) end
 assert(#p.markets[1]==12 and p.markets[1][1].price==40)
 ns:FarmCommand("unprice 1")
 Auctionator={API={v1={GetAuctionPriceByItemID=function()return 200 end}}}
-assert(ns:FarmSale(1).freshness=="AH scan age unknown" and ns:FarmSale(1).best==180)
+assert(ns:FarmSale(1).freshness=="Auction scan age unknown" and ns:FarmSale(1).best==180)
 for i=2,200 do ns:FarmSale(i) end
 local n=0;for _ in pairs(p.markets) do n=n+1 end;assert(n==128)
 p.runs[5]={value=0/0};p.markets[301]=false;p.cost=math.huge

@@ -48,7 +48,7 @@ function ns:GuideFarmLeg()
  end
  p=r.terrainPath[r.terrainCursor]
  if p then
-  if r.terrainShown~=r.terrainCursor then r.terrainShown=r.terrainCursor; (self.FarmWaypoint or self.WaypointAt)(self,map,p.x,p.y,r.label..' (terrain reference)',true) end
+  if r.terrainShown~=r.terrainCursor then r.terrainShown=r.terrainCursor; (self.FarmWaypoint or self.WaypointAt)(self,map,p.x,p.y,r.label..ns.L[" (terrain reference)"],true) end
  elseif r.terrainShown then r.terrainShown=nil; self:RouteWaypoint(true) end
 end
 -- Replan on map re-entry or substantial deviation from the current segment.

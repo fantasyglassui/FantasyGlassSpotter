@@ -1,7 +1,10 @@
 -- Personal locations approximate the player's position. Never write them to the
 -- community layer, shared sightings or the combat respawn table.
 local _,ns=...
+local L=ns.L
 local fmt=string.format
+-- page and button names stay English in code; the window translates them where drawn
+local _={L["Favorites"],L["Rares"],L["My finds"],L["Data"],L["Watch"],L["Favorite"],L["Remove"],L["Tracker"],L["Start"],L["Details"]}
 local function text(s,limit)
  return type(s)=="string" and #s>0 and #s<=limit and not s:find("[|%c]")
 end
@@ -42,12 +45,12 @@ function ns:CleanFarmField(p,old)
  end
 end
 function ns:FieldRemember(name,auto)
- if not self.db.settings.record or self.db.settings.bundled==false then return "Enable recording and bundled data first." end
- if not (self.foreverNodes and self.foreverNodes[name]) then return "Select a supported resource first." end
+ if not self.db.settings.record or self.db.settings.bundled==false then return L["Enable recording and bundled data first."] end
+ if not (self.foreverNodes and self.foreverNodes[name]) then return L["Select a supported resource first."] end
  local map,x,y=self.PlayerMapPos()
- if not map or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return "Player position unavailable." end
+ if not map or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return L["Player position unavailable."] end
  local w,h=self.MapYards(map)
- if not w or not h then return "Map scale unavailable." end
+ if not w or not h then return L["Map scale unavailable."] end
  local now=time()
  local list=self:FarmProfile().finds
  local idx,best=nil,25^2
@@ -61,7 +64,7 @@ function ns:FieldRemember(name,auto)
  if idx then
   q=list[idx]
   local gap=now-q.at
-  if gap<60 then return "Already recorded here within one minute." end
+  if gap<60 then return L["Already recorded here within one minute."] end
   table.remove(list,idx)
   if gap<=7200 then table.insert(q.gaps,1,gap);q.gaps[9]=nil end
   local n=math.min(q.n,9)
@@ -70,7 +73,7 @@ function ns:FieldRemember(name,auto)
  else q={map=map,node=name,x=x,y=y,n=1,gaps={},auto=auto==true} end
  q.at=now; table.insert(list,1,q); list[513]=nil
  self.fieldRecorded=(self.fieldRecorded or 0)+1
- return fmt("Recorded %s at %.1f, %.1f. See Field > My finds.",name,x*100,y*100),true
+ return fmt(L["Recorded %s at %.1f, %.1f. See Field > My finds."],name,x*100,y*100),true
 end
 
 -- Older data folders can still provide basic sightings. Only enable the Field
@@ -83,7 +86,7 @@ function ns:FieldReady()
   and type(self.foreverSpawns)=="table" and type(self.foreverNodes)=="table"
   and type(self.foreverLoot)=="table" and type(self.foreverSkinning)=="table" and type(self.nodes)=="table"
 end
-local repair="Field data unavailable. Enable the matching Data addon and restart WoW."
+local repair=L["Field data unavailable. Enable the matching Data addon and restart WoW."]
 
 -- Require every nonempty slot to resolve to the exact same known GameObject.
 function ns:ObserveFieldWindow()
@@ -117,8 +120,8 @@ function ns:FieldNodeHint(node,map,x,y)
  for _,q in ipairs(self:FarmProfile().finds) do
   if q.node==node and q.map==map and ((x-q.x)*w)^2+((y-q.y)*h)^2<=35^2 then
    local med=self:FieldEstimate(q)
-   return med and ("Your median revisit   "..self.FormatDuration(med).."  (n="..#q.gaps..")") or
-    ("Personal visits   "..q.n.."  /  Need 3 intervals")
+   return med and fmt(L["Your median revisit   %s  (n=%d)"],self.FormatDuration(med),#q.gaps) or
+    fmt(L["Personal visits   %d  /  Need 3 intervals"],q.n)
   end
  end
 end
@@ -134,17 +137,17 @@ function ns:FieldRows(mode,query)
   if not hay:lower():find(q,1,true) then return end
   r.label=label;r.sub=zone;r.spots=r.mine and r.count or #self:FarmPlanPoints(r)
   if r.spots==0 then return end
-  r.metric=r.spots.." pins"
+  r.metric=fmt(L["%d pins"],r.spots)
   if r.rare then
-   r.sub=zone.." / "..r.npc..(self.db.watchlist[r.npc] and " / Watching" or "")
-  elseif r.mine then r.sub=zone.." / Personal observations"
-  elseif r.slot and r.items and #r.items>0 then r.sub=zone.." / Items "..table.concat(r.items,",") end
+   r.sub=zone.." / "..r.npc..(self.db.watchlist[r.npc] and L[" / Watching"] or "")
+  elseif r.mine then r.sub=zone..L[" / Personal observations"]
+  elseif r.slot and r.items and #r.items>0 then r.sub=zone..L[" / Items "]..table.concat(r.items,",") end
   rows[#rows+1]=r
  end
  if mode=="Rares" then
   for id in pairs(self.fieldIndex.rare) do
    for map in pairs(self.foreverSpawns[id] or {}) do
-    add({npc=id,npcs={id},map=map,rare=true},self:NpcName(id) or ("Mob "..id))
+    add({npc=id,npcs={id},map=map,rare=true},self:NpcName(id) or (L["NPC "]..id))
    end
   end
  elseif mode=="My finds" then
@@ -169,7 +172,7 @@ function ns:FieldRows(mode,query)
      local data=r.skin and self.foreverSkinning or self.foreverLoot
      for _,npc in ipairs(r.npcs) do if (data[id] or {})[npc] then r.coverage=r.coverage+1;break end end
     end
-    add(r,r.node or (r.npc and (self:NpcName(r.npc) or "Mob "..r.npc)) or ("Combined / "..#r.npcs.." mobs"))
+    add(r,r.node or (r.npc and (self:NpcName(r.npc) or L["NPC "]..r.npc)) or fmt(L["Combined / %d mobs"],#r.npcs))
    end
   end
  end
@@ -182,9 +185,9 @@ function ns:FieldRows(mode,query)
  return rows
 end
 function ns:SaveFarmFavorite(r)
- if not r then return "Select a source first." end
+ if not r then return L["Select a source first."] end
  local saved=cleanPreset(r)
- if not saved then return "Select a mapped source first." end
+ if not saved then return L["Select a mapped source first."] end
  if saved.items then for _,d in ipairs(r.details or {}) do saved.items[#saved.items+1]=d.item end end
  local function key(t)
   return table.concat({t.map,t.node or "",t.mine and "mine" or "",t.skin and "skin" or "",
@@ -194,9 +197,9 @@ function ns:SaveFarmFavorite(r)
  for i,t in ipairs(list) do
   if key(t)==key(saved) then table.remove(list,i);break end
  end
- if #list>=24 then return "Remove a favorite first. Each character has 24 slots." end
+ if #list>=24 then return L["Remove a favorite first. Each character has 24 slots."] end
  table.insert(list,1,saved)
- return "Saved to Field > Favorites."
+ return L["Saved to Field > Favorites."]
 end
 
 -- Only immutable community positions are counted for the pack review.
@@ -275,59 +278,59 @@ end
 
 function ns:MakeFieldView(ui)
  local field=ui:view("Field")
- local filter=field:box("Name, zone or ID",0,158,80)
+ local filter=field:box(L["Name, zone or ID"],0,158,80)
  local page,buttons="Favorites",{}
  local function describe(r)
   local info={}
   local pts=ns:FarmPlanPoints(r)
   if r.mine then
-   info[1]="Personal player positions"
-   info[2]="Median gaps are revisit hints."
+   info[1]=L["Personal player positions"]
+   info[2]=L["Median gaps are revisit hints."]
    table.sort(pts,function(a,b)return a.at>b.at end)
    for i=1,math.min(5,#pts) do
     local q=pts[i]
     local gap=ns:FieldEstimate(q)
-    info[i+2]=fmt("%.1f, %.1f   %s   %s",q.x*100,q.y*100,q.auto and "Loot" or "Mark",
-     gap and ("~"..ns.FormatDuration(gap)) or (q.n.." visits"))
+    info[i+2]=fmt("%.1f, %.1f   %s   %s",q.x*100,q.y*100,q.auto and L["Loot"] or L["Mark"],
+     gap and ("~"..ns.FormatDuration(gap)) or fmt(L["%d visits"],q.n))
    end
   elseif r.rare then
    local close=ns:FarmLocalComparison(r.npc,r.map)
-   info[1]=ns.db.watchlist[r.npc] and "On watchlist" or "Rare farming source"
-   info[2]=close and fmt("%d personal clusters nearby",close) or "Map scale unavailable"
+   info[1]=ns.db.watchlist[r.npc] and L["On watchlist"] or L["Rare farming source"]
+   info[2]=close and fmt(L["%d personal clusters nearby"],close) or L["Map scale unavailable"]
    local hit
    for _,v in ipairs(ns.db.rareLog) do
     if v.id==r.npc and v.m==r.map and (v.src=="marker" or v.src=="nameplate") then hit=v;break end
    end
-   info[3]=hit and ("Last local   "..ns.FormatDuration(ns.Now()-hit.t).." ago") or "No recent local sighting"
+   info[3]=hit and fmt(L["Last seen here %s ago"],ns.FormatDuration(ns.Now()-hit.t)) or L["No recent local sighting"]
    local est,n=ns:RespawnEstimate(r.npc)
-   info[4]=est and n>=3 and ("Respawn hint   ~"..ns.FormatDuration(est).." / n="..n) or "Sparse respawn evidence"
+   info[4]=est and n>=3 and fmt(L["Respawn hint   ~%s / n=%d"],ns.FormatDuration(est),n) or L["Sparse respawn evidence"]
    for _,point in ipairs(pts) do
     local k=ns.LastKillNear and ns:LastKillNear(r.npc,r.map,point.x,point.y)
     if k and k.verified then
      local seconds,count,spread=ns:LocalRespawnEstimate(r.npc,r.map,point.x,point.y)
      if seconds and count>=3 then
-      info[4]=spread>seconds*.35 and "Variable local timing" or ("Local median   "..ns.FormatDuration(seconds).." / n="..count)
+      info[4]=spread>seconds*.35 and L["Variable local timing"] or fmt(L["Local median   %s / n=%d"],ns.FormatDuration(seconds),count)
       break
      end
     end
    end
-   info[5]="Route follows community pins."
-   info[6]="Check availability in game."
+   info[5]=L["Route follows community pins."]
+   info[6]=L["Check availability in game."]
   else
-   info[1]=r.node and "Community resource" or (r.skin and "Skinning preset" or "Loot preset")
-   info[2]=r.metric.." on this map"
-   info[3]="Quick start begins a new run."
-   info[4]="Running sessions are preserved."
+   info[1]=r.node and L["Community resource"] or (r.skin and L["Skinning preset"] or L["Loot preset"])
+   info[2]=fmt(L["%s on this map"],r.metric)
+   info[3]=L["Quick start begins a new run."]
+   info[4]=L["Running sessions are preserved."]
   end
-  info[8]=ns:FarmProfile().heat and "Density   /   warmer = more pins" or "Pins show recorded locations."
+  info[8]=ns:FarmProfile().heat and L["Density   /   warmer = more pins"] or L["Pins show recorded locations."]
   ui:detail(r.label,r.sub,info,r.map,pts)
  end
  local function start(r)
-  if #ns:FarmPlanPoints(r)==0 then return ui:message("No current points. Choose another location.") end
+  if #ns:FarmPlanPoints(r)==0 then return ui:message(L["No current points. Choose another location."]) end
   ns:RouteForFarmPlan(r)
   if not ns.farmSession then ns:FarmCommand("start") end
   ui.updateHeader()
-  ui:message("Route and session active. See Review for results.")
+  ui:message(L["Route and session active. See Review for results."])
  end
  local ops={}
  local function op(label,x,w,fn)
@@ -359,28 +362,28 @@ function ns:MakeFieldView(ui)
   if page=="Data" then
    local a=ns:FieldCheck()
    if not a then return ui:empty(repair) end
-   local rows={{label="Community pack v"..ns.fieldIndex.version,sub=not a.complete and "Unexpected data counts or ID" or a.changed and "Changed since your last check" or "Installed database",
-    metric=a.mobs.." pins"},{label="Gathering and treasure",sub=a.chest.." chest locations / "..a.fish.." fishing pools",metric=a.nodes.." pins"},
-    {label="Position checks",sub=a.duplicates.." duplicates / "..a.flags.." data flags",metric=a.rare.." rares"}}
+   local rows={{label=L["Community pack v"]..ns.fieldIndex.version,sub=not a.complete and L["Unexpected data counts or ID"] or a.changed and L["Changed since your last check"] or L["Installed database"],
+    metric=fmt(L["%d pins"],a.mobs)},{label=L["Gathering and treasure"],sub=fmt(L["%d chest locations / %d fishing pools"],a.chest,a.fish),metric=fmt(L["%d pins"],a.nodes)},
+    {label=L["Position checks"],sub=fmt(L["%d duplicates / %d data flags"],a.duplicates,a.flags),metric=fmt(L["%d rares"],a.rare)}}
    local function detail(r)
-    ui:detail(r.label,r.sub,{"Database ID   "..a.digest:sub(1,12),a.mobs.." mob positions",a.nodes.." resource positions",
-     a.rare.." mapped rare mobs",a.flags.." data flags",a.duplicates.." duplicate positions",
-     a.fish==0 and "No verified fishing pools." or a.fish.." observed pool positions","Offline pack changes only."})
+    ui:detail(r.label,r.sub,{L["Database ID   "]..a.digest:sub(1,12),fmt(L["%d mob positions"],a.mobs),fmt(L["%d resource positions"],a.nodes),
+     fmt(L["%d mapped rare mobs"],a.rare),fmt(L["%d data flags"],a.flags),fmt(L["%d duplicate positions"],a.duplicates),
+     a.fish==0 and L["No verified fishing pools."] or fmt(L["%d observed pool positions"],a.fish),L["Offline pack changes only."]})
    end
-   return ui:list(rows,"Checks cover installed observations. Use /fgs diag for event counts.","Details",detail,detail)
+   return ui:list(rows,L["Checks cover installed observations. Use /fgs diag for event counts."],"Details",detail,detail)
   end
   local rows=ns:FieldRows(page,filter:GetText())
   if not ns:FieldReady() then return ui:empty(repair) end
-  local hint=page=="Favorites" and "Save sources from Planner, Gather or Rares." or page=="My finds" and
-   "Gather in a session or choose Mark here in Gather." or "Choose Watch to change rare alerts."
-  ui:list(rows,#rows==0 and hint or "Start opens a route and keeps any active session.","Start",start,describe)
+  local hint=page=="Favorites" and L["Save sources from Planner, Gather or Rares."] or page=="My finds" and
+   L["Gather in a session or choose Mark here in Gather."] or L["Choose Watch to change rare alerts."]
+  ui:list(rows,#rows==0 and hint or L["Start opens a route and keeps any active session."],"Start",start,describe)
  end
  for i,k in ipairs({"Favorites","Rares","My finds","Data"}) do
   local title=k
   buttons[k]=field:button(k,164+(i-1)*88,82,function() page=title; filter:SetText(""); field:refresh() end)
  end
  filter:HookScript("OnTextChanged",function()
-  field.pending=.16;ui:empty("Filtering locations...")
+  field.pending=.16;ui:empty(L["Filtering locations..."])
  end)
  function field:update(dt)
   if not self.pending then return end

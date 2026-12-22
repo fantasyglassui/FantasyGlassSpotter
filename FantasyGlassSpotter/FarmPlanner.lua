@@ -1,19 +1,21 @@
 local _, ns = ...
+local L = ns.L
+local fmt = string.format
 -- Single items retain separate mob rows. For a basket, choose one source per item
 -- on each map, then count each distinct selected mob once.
 local function targets(self,query,skin)
- if type(query)~="string" or #query>256 then return nil,"Enter up to five names or IDs." end
+ if type(query)~="string" or #query>256 then return nil,L["Enter up to five names or IDs."] end
  local source=skin and (self.foreverSkinning or {}) or (self.foreverLoot or {})
  local ids,seen={},{}
  for part,ending in (query..","):gmatch("([^,]*),()") do
   part=part:match("^%s*(.-)%s*$")
-  if #ids>=5 then return nil,"Choose at most five items." end
+  if #ids>=5 then return nil,L["Choose at most five items."] end
   local id=self:ResolveFarmItem(part,skin)
   if not id then
-   if ending<=#query+1 then return nil,"Check the names or IDs before the last comma." end
-   return nil,"Use exact names or IDs separated by commas.",true
+   if ending<=#query+1 then return nil,L["Check the names or IDs before the last comma."] end
+   return nil,L["Use exact names or IDs separated by commas."],true
   end
-  if not source[id] then return nil,"No native "..(skin and "skinning" or "loot").." records for item "..id.."." end
+  if not source[id] then return nil,fmt(skin and L["No skinning records for item %d."] or L["No loot records for item %d."],id) end
   if not seen[id] then ids[#ids+1]=id; seen[id]=true end
  end
  return ids
@@ -30,7 +32,7 @@ local function distance(self,flat,w,h,x,y)
 end
 
 function ns:BuildFarmPlan(query,skin,mode)
- if not self:EnsureData() then return {},"The farming database is unavailable." end
+ if not self:EnsureData() then return {},L["The farming database is unavailable."] end
  local ids,why,browse=targets(self,query,skin)
  if not ids then return {},why,nil,browse end
  local data=skin and self.foreverSkinning or self.foreverLoot
@@ -38,7 +40,7 @@ function ns:BuildFarmPlan(query,skin,mode)
  for _,id in ipairs(ids) do
   prices[id],origin[id]=self:FarmUnitPrice(id)
   if mode=="Value" and not prices[id] then
-   return {},"Price missing for item "..id..". Choose Set price or switch to Yield.",id
+   return {},fmt(L["Price missing for item %d. Choose Set price or switch to Yield."],id),id
   end
  end
  local current,x,y=self.PlayerMapPos()
@@ -137,8 +139,8 @@ function ns:BuildFarmPlan(query,skin,mode)
   if a.map~=b.map then return a.map<b.map end
   return a.npcs[1]<b.npcs[1]
  end)
- if #rows==0 and mode=="My spots" then return {},"No personal sighting clusters within 60 yd of these community points. Try Yield." end
- if #rows==0 then return {},"No mapped sources here. Try another sort or source type." end
+ if #rows==0 and mode=="My spots" then return {},L["No personal sighting clusters within 60 yd of these community points. Try Yield."] end
+ if #rows==0 then return {},L["No mapped sources here. Try another sort or source type."] end
  return rows
 end
 
@@ -177,7 +179,7 @@ function ns:RouteForFarmPlan(row)
  if row.node then
   return self:StartRoute({[row.map]=points},row.node,{mapID=row.map,node=row.node,kind="node",wholeZone=true})
  end
- local label=string.format("%s  %d/%d items",row.skin and "Skinning" or "Loot",row.coverage,row.targets)
+ local label=fmt(L["%s  %d/%d items"],row.skin and L["Skinning"] or L["Loot"],row.coverage,row.targets)
  self:StartRoute({[row.map]=points},label,{mapID=row.map,kind="item",wholeZone=true})
 end
 
@@ -187,36 +189,36 @@ function ns:FarmPlanTooltip(button,r)
  tip:SetText(self.GetMapName(r.map) or tostring(r.map))
  local close,far,scaled=0,0,true
  for _,npc in ipairs(r.npcs) do
-  tip:AddLine(self:NpcName(npc) or ("NPC "..npc),1,1,1)
+  tip:AddLine(self:NpcName(npc) or (L["NPC "]..npc),1,1,1)
   local a,b=self:FarmLocalComparison(npc,r.map)
   if a then close=close+a; far=far+b else scaled=false end
  end
- if r.range then tip:AddLine(string.format("Nearest mapped point  %.0f yd in a straight line",r.range)) end
- tip:AddLine(string.format("%d positions  /  %s sample strength  /  min n = %d",r.spots,self:FarmSampleStrength(r.samples),r.samples))
- if scaled then tip:AddLine(string.format("Your clusters within 60 yd  %d     Farther away  %d",close,far))
- else tip:AddLine("Map scale unavailable for comparison.") end
- tip:AddLine("Sightings use player positions. Samples span all maps.",.8,.8,.8)
- tip:AddLine(r.skin and "Estimated items per 100 skins" or "Estimated items per 100 loots",.45,.85,1)
+ if r.range then tip:AddLine(fmt(L["Nearest mapped point  %.0f yd in a straight line"],r.range)) end
+ tip:AddLine(fmt(L["%d positions  /  %s sample strength  /  min n = %d"],r.spots,self:FarmSampleStrength(r.samples),r.samples))
+ if scaled then tip:AddLine(fmt(L["Your clusters within 60 yd  %d     Farther away  %d"],close,far))
+ else tip:AddLine(L["Map scale unavailable for comparison."]) end
+ tip:AddLine(L["Sightings use player positions. Samples span all maps."],.8,.8,.8)
+ tip:AddLine(r.skin and L["Estimated items per 100 skins"] or L["Estimated items per 100 loots"],.45,.85,1)
  for _,d in ipairs(r.details) do
-  local item=self:ItemName(d.item) or ("Item "..d.item)
-  local qty=d.units>0 and string.format("%.2f",d.units) or "No observed source"
-  tip:AddLine(item.."   "..qty.."   ("..d.origin..")",1,1,1,true)
+  local item=self:ItemName(d.item) or (L["Item "]..d.item)
+  local qty=d.units>0 and fmt("%.2f",d.units) or L["No observed source"]
+  tip:AddLine(item.."   "..qty.."   ("..L[d.origin]..")",1,1,1,true)
  end
- if #r.npcs>1 then tip:AddLine("Assumes equal attempts per listed mob type.",.8,.8,.8) end
- tip:AddLine(r.net and string.format("Priced loot after %.1f%% fee  %.3fg per 100",r.fee,r.net/10000)
-   or "Missing prices. Value estimate unavailable.",.95,.8,.4)
- tip:AddLine("Ranking discounts small samples. Travel time is excluded.",.8,.8,.8)
+ if #r.npcs>1 then tip:AddLine(L["Assumes equal attempts per listed mob type."],.8,.8,.8) end
+ tip:AddLine(r.net and fmt(L["Priced loot after %.1f%% fee  %.3fg per 100"],r.fee,r.net/10000)
+   or L["Missing prices. Value estimate unavailable."],.95,.8,.4)
+ tip:AddLine(L["Ranking discounts small samples. Travel time is excluded."],.8,.8,.8)
  if self.FarmEvidenceTip then
   self:FarmEvidenceTip(tip,r)
   if r.proceeds then
-   tip:AddLine(string.format("Best sale mix %.3fg per 100  /  %s",r.proceeds/10000,r.profitGrade),.6,1,.7)
+   tip:AddLine(fmt(L["Best sale mix %.3fg per 100  /  %s"],r.proceeds/10000,L[r.profitGrade]),.6,1,.7)
    for _,d in ipairs(r.details) do
-    if d.sale then tip:AddLine(d.item.."   "..d.sale.choice.."   "..d.sale.freshness) end
+    if d.sale then tip:AddLine((self:ItemName(d.item) or (L["Item "]..d.item)).."   "..L[d.sale.choice].."   "..d.sale.freshness) end
    end
    if r.trip then
-    tip:AddLine(string.format("Direct approach ~%ds, %.3fg budget  /  %.3fg left",math.floor(r.travel+.5),r.trip/10000,r.afterTrip/10000))
-   else tip:AddLine("Travel unknown outside the current map.") end
-  else tip:AddLine("Incomplete sale prices.") end
+    tip:AddLine(fmt(L["Direct approach ~%ds, %.3fg budget  /  %.3fg left"],math.floor(r.travel+.5),r.trip/10000,r.afterTrip/10000))
+   else tip:AddLine(L["Travel unknown outside the current map."]) end
+  else tip:AddLine(L["Incomplete sale prices."]) end
  end
  tip:Show()
 end

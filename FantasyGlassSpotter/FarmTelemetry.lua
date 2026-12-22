@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = ns.L
 -- Only keep temporary deduplication keys in the active session.
 local function readable(value)
  if ns.clean then return ns.clean(value) end
@@ -207,13 +208,13 @@ function ns:FinishFarmSession(s,q,auto)
 end
 function ns:ShowFarmHistory()
  local rows=self.db.farmHistory or {}
- if #rows==0 then return self:Print("Stop a farming session to save its totals.") end
+ if #rows==0 then return self:Print(L["Stop a farming session to save its totals."]) end
  local seconds,loot,cash,unknown=0,0,0,0
  for i,s in ipairs(rows) do
   seconds=seconds+s.elapsed; loot=loot+s.estimate; cash=cash+s.cash; unknown=unknown+s.unknown
-  self:Print(string.format("#%d  %s  /  %.1f min  /  %d kills  /  %.2fg cash change  /  %.2fg priced loot  /  %d unpriced",
-    i,s.map and ("started in "..self.GetMapName(s.map)) or "start map unknown",s.elapsed/60,s.kills,s.cash/10000,s.estimate/10000,s.unknown))
+  self:Print(string.format(L["#%d  %s  /  %.1f min  /  %d kills  /  %.2fg cash change  /  %.2fg priced loot  /  %d unpriced"],
+    i,s.map and string.format(L["started in %s"],self.GetMapName(s.map)) or L["start map unknown"],s.elapsed/60,s.kills,s.cash/10000,s.estimate/10000,s.unknown))
  end
- self:Print(string.format("%d sessions  /  %.2fg cash change per hour  /  %.2fg estimated loot after fees per hour  /  %d unpriced",
+ self:Print(string.format(L["%d sessions  /  %.2fg cash change per hour  /  %.2fg estimated loot after fees per hour  /  %d unpriced"],
   #rows,cash*0.36/seconds,loot*0.36/seconds,unknown))
 end

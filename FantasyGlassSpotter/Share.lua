@@ -51,7 +51,7 @@ end
 
 -- returns mobs, newPoints or nil, error
 local function importWork(code, checkpoint)
-	if type(code) ~= "string" or #code > 1000000 then return nil, "Invalid or oversized import (1 MB limit)." end
+	if type(code) ~= "string" or #code > 1000000 then return nil, L["Invalid or oversized import (1 MB limit)."] end
 	code = code:gsub("%s+", "")
 	if code:sub(1, #OLD_PREFIX) == OLD_PREFIX then code = CODE_PREFIX .. code:sub(#OLD_PREFIX + 1) end
 	if code:sub(1, #CODE_PREFIX) ~= CODE_PREFIX then return nil, L["That isn't a Fantasy Glass Spotter code (it should start with FGS1;)."] end
@@ -123,7 +123,7 @@ end
 
 -- Batch each slice independently; never yield across the client's protected call.
 function Share.Import(code)
- if Share.job then return nil, "Import already running" end
+ if Share.job then return nil, L["An import is already running."] end
  local a,b,c,d,e
  ns:Batch(function() a,b,c,d,e=importWork(code) end)
  return a,b,c,d,e
@@ -134,7 +134,7 @@ function Share.CancelImport()
  return true
 end
 function Share.ImportAsync(code, done)
- if Share.job then return false, "Import already running" end
+ if Share.job then return false, L["An import is already running."] end
  if type(done)~="function" then return false, "Invalid completion callback" end
  if not C_Timer or not C_Timer.After then return false, "Timer API unavailable" end
  local job={}; Share.job=job
@@ -148,14 +148,14 @@ function Share.ImportAsync(code, done)
  end
  local function step()
   if Share.job~=job then return end
-  if job.cancelled then finish(nil,"Import cancelled; applied records retained."); return end
+  if job.cancelled then finish(nil,L["Import cancelled. What was already added is kept."]); return end
   local ok,a,b,c,d,e
   local safe,err=pcall(function() ns:Batch(function() ok,a,b,c,d,e=coroutine.resume(co) end) end)
-  if not safe or not ok then finish(nil,"Import failed; applied records retained."); return end
-  if coroutine.status(co)=="dead" then finish(a,b,c,d,e) else local scheduled=pcall(C_Timer.After,0.01,step); if not scheduled then finish(nil,"Import scheduling failed; applied records retained.") end end
+  if not safe or not ok then finish(nil,L["Import failed. What was already added is kept."]); return end
+  if coroutine.status(co)=="dead" then finish(a,b,c,d,e) else local scheduled=pcall(C_Timer.After,0.01,step); if not scheduled then finish(nil,L["Import failed. What was already added is kept."]) end end
  end
  local scheduled=pcall(C_Timer.After,0,step)
- if not scheduled then Share.job=nil; return false,"Import scheduling failed" end
+ if not scheduled then Share.job=nil; return false,L["Import failed. What was already added is kept."] end
  return true
 end
 
@@ -233,8 +233,8 @@ local function buildWindow()
 	b3:SetPoint("BOTTOMRIGHT", -14, 14)
 	b3:SetScript("OnClick", function()
 		if Share.job then Share.CancelImport(); return end
-        b3:SetText("Cancel")
-        status:SetText("Importing...")
+        b3:SetText(L["Cancel"])
+        status:SetText(L["Importing..."])
         local started,err=Share.ImportAsync(eb:GetText(),function(mobs,newPts,bad,respawnAdded,limited)
         b3:SetText(L["Import"])
 		if not mobs then
@@ -242,8 +242,8 @@ local function buildWindow()
 		else
 			status:SetText(string.format(L["Imported %d mob%s, %d new spawn point%s%s."], mobs, mobs == 1 and "" or "s",
 				newPts, newPts == 1 and "" or "s", (bad and bad > 0) and (" (" .. bad .. L[" unreadable parts skipped)"]) or ""))
-			if respawnAdded and respawnAdded>0 then status:SetText(status:GetText() .. " Respawn samples: " .. respawnAdded) end
-	  if limited then status:SetText("Import limit reached. Check the applied records and split large codes.") else eb:SetText("") end
+			if respawnAdded and respawnAdded>0 then status:SetText(status:GetText() .. string.format(L[" Respawn times: %d"], respawnAdded)) end
+	  if limited then status:SetText(L["Import limit reached. Split large codes into smaller ones."]) else eb:SetText("") end
 		end
         end)
         if not started then b3:SetText(L["Import"]); status:SetText(err) end

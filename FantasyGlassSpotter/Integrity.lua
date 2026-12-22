@@ -55,7 +55,7 @@ function ns:ValidateSavedData()
    end
   end
   if ok and count<50 then
-   r.label=plain(r.label) or "Farm route"
+   r.label=plain(r.label) or ns.L["Farm route"]
    r.saved=name
    if not finite(r.t) or r.t<0 then r.t=0 end
    if not finite(r.respawn) or r.respawn<1 then r.respawn=nil end

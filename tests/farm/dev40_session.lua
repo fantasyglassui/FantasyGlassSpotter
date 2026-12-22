@@ -1,4 +1,4 @@
-local ns={L={},db={farmPrices={},farmHistory={},savedRoutes={}},Print=function()end}
+local ns={L=setmetatable({},{__index=function(_,k)return k end}),db={farmPrices={},farmHistory={},savedRoutes={}},Print=function()end}
 local receiver,clock,cash,reads=nil,100,1000,0
 local player,pet="Player-1-1","Pet-0-1-2-3-4-0000"
 local a="Creature-0-1-2-3-410-00AC"

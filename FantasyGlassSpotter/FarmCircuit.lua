@@ -1,5 +1,6 @@
 -- Adaptive choices affect only this running copy and its resume checkpoint.
 local _,ns=...
+local L=ns.L
 local function speed(p) return p.mounted and 11.2 or 7 end
 local function edge(r,a,b,dist)
  local index=r.edgeIndex
@@ -89,35 +90,35 @@ function ns:RecoverFarmStop(r)
  if m==r.mapID and self.ValidCoordinate(x) and self.ValidCoordinate(y) then
   r.recoveryStart=self.RouteSolver.yardsFn(m)({x=x,y=y},r.stops[r.idx])
  end
- r.recoveryMessage="Slow progress. Guidance recalculated."
+ r.recoveryMessage=L["Slow progress. Guidance recalculated."]
  self:UpdateRouteBar()
 end
 function ns:CircuitAction(action)
  local p=self:FarmProfile()
  if action=="adaptive" then
   p.adaptive=not p.adaptive
-  return p.adaptive and "Adaptive routing on for this character." or "Adaptive routing off."
+  return p.adaptive and L["Adaptive routing on for this character."] or L["Adaptive routing off."]
  end
  local r=self.route
- if not r or r.paused or self.PlayerMapPos()~=r.mapID then return "Resume an active route in this zone first." end
+ if not r or r.paused or self.PlayerMapPos()~=r.mapID then return L["Resume an active route in this zone first."] end
  if action=="empty" then
   local q=r.stops[r.idx]
   q.avoidUntil=GetTime()+300
   if #r.stops>1 then self:RouteStep(1) end
-  return "Marked the stop empty for five minutes on this run."
+  return L["Marked the stop empty for five minutes on this run."]
  end
  local moved=self:AdaptFarmStop(r,"manual")
  self:RefreshFarmGuidance()
- return moved and "Changed the next stop. The remaining stops are kept." or "Kept the next stop and refreshed guidance."
+ return moved and L["Changed the next stop. The remaining stops are kept."] or L["Kept the next stop and refreshed guidance."]
 end
 
 -- Union the current circuit and one native gathering row on its own map.
 function ns:MixFarmRoute(row)
  local r=self.route
- if not r or not row or not row.node or row.map~=r.mapID then return "Choose a resource on the active route's map." end
+ if not r or not row or not row.node or row.map~=r.mapID then return L["Choose a resource on the active route's map."] end
  local points=self:FarmPlanPoints(row)
  local w,h=self.MapYards(r.mapID)
- if not w or not h then return "Map scale is unavailable." end
+ if not w or not h then return L["Map scale is unavailable."] end
  local all={}
  local dist=self.RouteSolver.yardsFn(r.mapID)
  for _,p in ipairs(r.stops) do all[#all+1]={x=p.x,y=p.y} end
@@ -125,9 +126,9 @@ function ns:MixFarmRoute(row)
   local include=true
   for _,q in ipairs(all) do if dist(p,q)<25 then include=false; break end end
   if include then all[#all+1]={x=p.x,y=p.y} end
-  if #all>400 then return "More than 400 stops. Choose a smaller route." end
+  if #all>400 then return L["More than 400 stops. Choose a smaller route."] end
  end
- if #all==#r.stops then return "These points already fall near existing stops." end
- self:StartRoute({[r.mapID]=all},"Mixed / "..row.node,{mapID=r.mapID,kind="item",wholeZone=true})
- return "Combined loop started. Save it under a new name in Routes."
+ if #all==#r.stops then return L["These points already fall near existing stops."] end
+ self:StartRoute({[r.mapID]=all},L["Mixed / "]..row.node,{mapID=r.mapID,kind="item",wholeZone=true})
+ return L["Combined loop started. Save it under a new name in Routes."]
 end

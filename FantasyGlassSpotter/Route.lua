@@ -563,7 +563,7 @@ local function buildBar()
 	more:SetScript("OnClick", function() ns:RouteMenu() end)
 	bar.stopText = T.Text(bar, 11, "num-money")
 	bar.stopText:SetPoint("BOTTOMLEFT", 14, 16)
-	bar.pause=T.Button(bar,"Pause",69,26)
+	bar.pause=T.Button(bar,L["Pause"],69,26)
  bar.pause:SetPoint("RIGHT",more,"LEFT",-6,0)
  bar.pause:SetScript("OnClick",function()
   if ns.route and ns.route.paused then ns:ResumeFarmRoute() else ns:PauseFarmRoute() end
@@ -596,12 +596,12 @@ function ns:RefreshFarmTracker()
  if enabled then
   local q=self:FarmSummary(s,true)
   local p=self:FarmProfile()
-  local stats=string.format("%.1f min   /   %d kills   /   %.2fg/h est.   /   %d unpriced",q.elapsed/60,q.kills,q.auctionNetHourly/10000,q.unknown)
+  local stats=string.format(L["%.1f min   /   %d kills   /   %.2fg/h est.   /   %d unpriced"],q.elapsed/60,q.kills,q.auctionNetHourly/10000,q.unknown)
   if standalone then bar.title:SetWidth(394);bar.title:SetText(stats) else bar.title:SetWidth(300) end
   if p.goal then
-   local progress=string.format("Item %d   %s",p.goal,self:FarmGoalStatus())
-   bar.run:SetText(standalone and progress or string.format("%d kills   %.2fg/h   /   %s",q.kills,q.auctionNetHourly/10000,progress))
-  else bar.run:SetText(standalone and "Farming session   /   Set an item target in Review > Goals" or stats) end
+   local progress=string.format("%s   %s",self:ItemName(p.goal) or (L["Item "]..p.goal),self:FarmGoalStatus())
+   bar.run:SetText(standalone and progress or string.format(L["%d kills   %.2fg/h   /   %s"],q.kills,q.auctionNetHourly/10000,progress))
+  else bar.run:SetText(standalone and L["Farming session   /   Set an item target in Review > Goals"] or stats) end
  end
  bar:Show()
 end
@@ -611,15 +611,15 @@ function ns:UpdateRouteBar()
 	if not bar or not R then return end
 	bar.title:SetText(L["Farming: "] .. R.label)
 	bar.info:SetText(string.format(L["%s  -  %d stops  -  %s"], self.GetMapName(R.mapID), #R.stops, self:RouteTimeText()))
-	bar.pause:SetText(R.paused and "Resume" or "Pause")
-	local hint=R.paused and "Paused. Resume at this stop or rejoin at the nearest one."
-		or R.offMap and "Guidance will resume when you return to this map."
-		or R.stalled and "No recent progress. Rejoin the nearest stop or use Next."
+	bar.pause:SetText(R.paused and L["Resume"] or L["Pause"])
+	local hint=R.paused and L["Paused. Resume at this stop or rejoin at the nearest one."]
+		or R.offMap and L["Guidance will resume when you return to this map."]
+		or R.stalled and L["No recent progress. Rejoin the nearest stop or use Next."]
 	if not hint then hint=R.recoveryMessage end
  if not hint and R.npc and self.PointStatus then
 		local p=R.stops[R.idx]
 		local text,down=self:PointStatus(R.npc,R.mapID,p.x,p.y)
-		if down then hint=text.."  /  Next to skip" end
+		if down then hint=text..L["  /  Next to skip"] end
 	end
 	bar.advice:SetText(self.routeEditing and L["Editing: drag stops on the world map, shift-click removes, alt-click adds."] or hint or (#R.stops==1 and "Single location. The waypoint stays here.") or self:RouteAdvice() or (self.db.settings.routeAutoAdvance and L["The waypoint moves on when you reach each stop."] or L["Use Next to move the waypoint."]))
 	bar.stopText:SetText(string.format(L["Stop %d / %d%s"], R.idx, #R.stops, R.laps and R.laps > 0 and (L["  (lap "] .. (R.laps + 1) .. ")") or ""))

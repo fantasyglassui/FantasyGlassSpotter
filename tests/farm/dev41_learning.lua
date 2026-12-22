@@ -1,4 +1,4 @@
-local ns={L={}}
+local ns={L=setmetatable({},{__index=function(_,k)return k end})}
 local handler,now,map=nil,5,10
 function CreateFrame()return {RegisterEvent=function()end,SetScript=function(_,_,f)handler=f end} end
 function UnitGUID(unit)if unit=="player" then return "me" end end

@@ -1,5 +1,8 @@
 -- All amounts are copper. A local read time is never an AH scan timestamp.
 local _,ns=...
+local L=ns.L
+-- grades and sale choices stay English in data; translated where shown
+local _={L["Vendor"],L["Auction"],L["Unpriced"],L["Low"],L["Limited"],L["Medium"],L["Strong inputs"],L["Longer sample"],L["Moderate"],L["Early estimate"],L["Spotter scan"],L["Auctionator cached"],L["manual"],L["unknown"]}
 local uint=ns.FarmUInt
 local function valid(x,max)
  return type(x)=="number" and x>=0 and x<=max
@@ -52,10 +55,10 @@ function ns:FarmSale(id,price,src)
  local better=sell and (not net or sell>net)
  local hist=self:FarmProfile().markets[id]
  local age=hist and hist[1] and time()-hist[1].at
- local freshness="No AH quote"
+ local freshness=L["No AH quote"]
  if src=="manual" then
-  freshness=age and age>=0 and ("Manual observed "..self.FormatDuration(age).." ago") or "Manual age unknown"
- elseif price then freshness="AH scan age unknown" end
+  freshness=age and age>=0 and string.format(L["Manual price set %s ago"],self.FormatDuration(age)) or L["Manual price age unknown"]
+ elseif price then freshness=L["Auction scan age unknown"] end
  return {price=price,source=src,vendor=sell,auction=net,best=better and sell or net,
    choice=better and "Vendor" or net and "Auction" or "Unpriced",freshness=freshness}
 end
@@ -77,18 +80,18 @@ function ns:ArchiveFarmRun(s,q,auto)
 end
 function ns:FarmGoalStatus()
  local p=self:FarmProfile()
- if not p.goal then return "No session goal set." end
+ if not p.goal then return L["No session goal set."] end
  local s=self.farmSession
  local n=s and s.loot[p.goal] or 0
  local progress=string.format("%d / %d",n,p.count)
- if n>=p.count then return progress.."   Goal reached" end
- if not s or n==0 then return progress.."   Waiting for loot" end
+ if n>=p.count then return progress..L["   Goal reached"] end
+ if not s or n==0 then return progress..L["   Waiting for loot"] end
  local elapsed=GetTime()-s.start
- if elapsed<60 then return progress.."   Timing first minute" end
- return progress.."   ~"..self.FormatDuration(elapsed*(p.count-n)/n).." left"
+ if elapsed<60 then return progress..L["   Timing the first minute"] end
+ return progress..string.format(L["   ~%s left"],self.FormatDuration(elapsed*(p.count-n)/n))
 end
 function ns:FarmSetGoal(id,count)
- if not self.ValidID(id) or not uint(count,1000000) or count<1 then return "Enter an item ID and 1 to 1,000,000 units." end
+ if not self.ValidID(id) or not uint(count,1000000) or count<1 then return L["Enter an item ID and 1 to 1,000,000 units."] end
  local p=self:FarmProfile()
  p.goal,p.count=id,count
  return self:FarmGoalStatus()

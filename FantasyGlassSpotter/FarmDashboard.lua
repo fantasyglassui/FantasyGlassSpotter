@@ -1,8 +1,12 @@
 local _, ns = ...
+local L = ns.L
+-- names kept in English in code and saved data, translated where they are drawn
+local _ = { L["Planner"], L["Gather"], L["Routes"], L["Sessions"], L["Prices"], L["Review"], L["Field"], L["Route"], L["Use"] }
+local function tr(s) if type(s) == "string" then return L[s] end return s end
 -- Sample strength is descriptive, not a statistical confidence interval.
 function ns:FarmSampleStrength(n)
- if type(n)~="number" or n~=n or n<1 then return "Unknown" end
- if n<20 then return "Low" elseif n<100 then return "Medium" else return "High" end
+ if type(n)~="number" or n~=n or n<1 then return L["Unknown"] end
+ if n<20 then return L["Low"] elseif n<100 then return L["Medium"] else return L["High"] end
 end
 -- Rank only native observed sources; sample-adjusted yield is not an hourly estimate.
 function ns:RankFarmSources(id, skin)
@@ -81,11 +85,11 @@ end
 local panel
 function ns:ToggleFarmDashboard()
  if not self.MakeFarmViews or not self.FarmPreview then
-  return self:Print("FarmViews.lua is missing. Check the addon TOC and restart the client.")
+  return self:Print(L["FarmViews.lua is missing. Check the addon TOC and restart the client."])
  end
  if panel then panel:SetShown(not panel:IsShown()); return end
  local T=self.Theme
- local f=T.Window("FantasyGlassSpotterFarmDashboard",840,562,"Farming")
+ local f=T.Window("FantasyGlassSpotterFarmDashboard",840,562,L["Farming"])
  local ui={views={},entries={},page=1,selected=1}
  local function text(parent,x,y,width,size,role,align)
   local t=T.Text(parent,size,role)
@@ -94,7 +98,7 @@ function ns:ToggleFarmDashboard()
   return t
  end
  local function button(parent,title,x,y,w,h,action,style)
-  local b=T.Button(parent,title,w,h,style)
+  local b=T.Button(parent,tr(title),w,h,style)
   b:SetPoint("TOPLEFT",x,-y); b:SetScript("OnClick",action)
   return b
  end
@@ -110,21 +114,21 @@ function ns:ToggleFarmDashboard()
   local s=self.farmSession
   if s then
    local q=self:FarmSummary(s,true)
-   top:SetText(string.format("%.1f min    /    %d kills    /    %.2fg cash    /    %.2fg/h priced loot",q.elapsed/60,q.kills,q.net/10000,q.auctionNetHourly/10000))
+   top:SetText(string.format(L["%.1f min    /    %d kills    /    %.2fg cash    /    %.2fg/h priced loot"],q.elapsed/60,q.kills,q.net/10000,q.auctionNetHourly/10000))
   else
    local last=(self.db.farmHistory or {})[1]
-   top:SetText(last and string.format("Last session    %.1f min    /    %d kills    /    %.2fg after fees",last.elapsed/60,last.kills,last.estimate/10000) or "No active session")
+   top:SetText(last and string.format(L["Last session    %.1f min    /    %d kills    /    %.2fg after fees"],last.elapsed/60,last.kills,last.estimate/10000) or L["No active session"])
   end
   local r=self.route or self.db.farmResume
   local routeLabel=r and string.format("%s   /   %s   /   %d of %d",
-   self.route and (r.paused and "Paused" or "Route") or "Resume",self.GetMapName(r.mapID),r.idx,#r.stops)
-  indicator:SetText(routeLabel or (self.farmPartyKillAvailable and "Kill events" or "No combat events")
-   .."   /   "..(self.farmLootEventAvailable and "Loot" or "No loot events").."   /   "..string.format("%.1f%% fee",self:FarmAuctionFee()))
-  local caption=s and "Stop session" or "Start session"
+   self.route and (r.paused and L["Paused"] or L["Route"]) or L["Resume"],self.GetMapName(r.mapID),r.idx,#r.stops)
+  indicator:SetText(routeLabel or (self.farmPartyKillAvailable and L["Kill events"] or L["No combat events"])
+   .."   /   "..(self.farmLootEventAvailable and L["Loot"] or L["No loot events"]).."   /   "..string.format(L["%.1f%% fee"],self:FarmAuctionFee()))
+  local caption=s and L["Stop session"] or L["Start session"]
   if session:GetText()~=caption then session:SetText(caption) end
  end
  ui.updateHeader=header
- session=button(f,"Start session",650,7,138,27,function()
+ session=button(f,L["Start session"],650,7,138,27,function()
   self:FarmCommand(self.farmSession and "stop" or "start")
   header()
   if ui.active.title=="Sessions" or ui.active.title=="Review" then ui.active:refresh() end
@@ -135,12 +139,12 @@ function ns:ToggleFarmDashboard()
  local info={}
  for i=1,8 do info[i]=text(f,548,342+(i-1)*20,258,12,i==1 and "accent" or "text") end
  function ui:detail(label,sub,details,map,points)
-  title:SetText(label); subtitle:SetText(sub)
+  title:SetText(tr(label)); subtitle:SetText(tr(sub))
   local art=preview(map,points)
-  if map and not art then subtitle:SetText(sub.."  /  Pins only") end
+  if map and not art then subtitle:SetText(sub..L["  /  Pins only"]) end
   for i,t in ipairs(info) do
    t:ClearAllPoints(); t:SetPoint("TOPLEFT",548,-(map and 342 or 177)-(i-1)*(map and 20 or 22))
-   t:SetText(details[i] or "")
+   t:SetText(tr(details[i]) or "")
   end
  end
  local note=text(f,16,136,510,11,"dim")
@@ -153,7 +157,7 @@ function ns:ToggleFarmDashboard()
    end
   end
  end
- function ui:message(msg) note:SetText(msg or "") end
+ function ui:message(msg) note:SetText(tr(msg) or "") end
  local function pick(index,clicked)
   local record=ui.rows[index]
   if not record then return end
@@ -174,13 +178,13 @@ function ns:ToggleFarmDashboard()
    row.hit:SetShown(record~=nil); row.go:SetShown(record~=nil)
    if record then
     row.label:SetText(record.label); row.sub:SetText(record.sub)
-    row.metric:SetText(record.metric); row.go:SetText(ui.action)
+    row.metric:SetText(record.metric); row.go:SetText(tr(ui.action))
    end
   end
   prev:SetEnabled(ui.page>1); nextPage:SetEnabled(ui.page<pages)
-  counter:SetText(ui.active.title=="Review" and (ui.page.." / "..pages) or string.format("%d results   /   %d of %d",count,ui.page,pages))
+  counter:SetText(ui.active.title=="Review" and (ui.page.." / "..pages) or string.format(L["%d results   /   %d of %d"],count,ui.page,pages))
   if count==0 then
-   ui:detail("No selection","",{"Choose a result to see details."})
+   ui:detail(L["No selection"],"",{L["Choose a result to see details."]})
   else
    if ui.selected<=offset or ui.selected>offset+9 or not ui.rows[ui.selected] then ui.selected=offset+1 end
    pick(ui.selected)
@@ -202,7 +206,7 @@ function ns:ToggleFarmDashboard()
   row.label=text(row.hit,9,3,301,13,"text")
   row.sub=text(row.hit,9,20,405,11,"dim")
   row.metric=text(row.hit,312,4,106,12,"accent","RIGHT")
-  row.go=button(f,"Route",449,y+4,77,28,function()
+  row.go=button(f,L["Route"],449,y+4,77,28,function()
    local r=ui.rows[row.index]
    if r then pick(row.index); ui.execute(r) end
   end)
@@ -226,8 +230,8 @@ function ns:ToggleFarmDashboard()
   end
  end
  local function turn(delta) ui.page=ui.page+delta; render() end
- prev=button(f,"Prev",380,518,70,26,function() turn(-1) end)
- nextPage=button(f,"Next",456,518,70,26,function() turn(1) end)
+ prev=button(f,L["Prev"],380,518,70,26,function() turn(-1) end)
+ nextPage=button(f,L["Next"],456,518,70,26,function() turn(1) end)
  f:EnableMouseWheel(true)
  f:SetScript("OnMouseWheel",function(_,d)
   if (d>0 and ui.page>1) or (d<0 and ui.page*9<#ui.rows) then turn(d>0 and -1 or 1) end
@@ -244,7 +248,7 @@ function ns:ToggleFarmDashboard()
    return button(page,label,left,bottom and 422 or 0,width,27,action)
   end
   function v:box(hint,left,width,max,bottom)
-   local field=T.SearchBox(page,width,27,hint)
+   local field=T.SearchBox(page,width,27,tr(hint))
    field:SetPoint("TOPLEFT",left,bottom and -422 or 0); field:SetMaxLetters(max)
    self.fields[#self.fields+1]=field
    return field
@@ -264,7 +268,7 @@ function ns:ToggleFarmDashboard()
   counter:SetWidth(compact and 75 or 134)
   if ns.ProfileCall then
    local ok,err=ns:ProfileCall("dashboard",self.active.refresh,self.active,arg)
-   if not ok then ns:LogError("farm view",err);self:empty("View unavailable. Check /fgs diag.") end
+   if not ok then ns:LogError("farm view",err);self:empty(L["View unavailable. Check /fgs diag."]) end
   else self.active:refresh(arg) end
   header()
  end
@@ -274,16 +278,16 @@ function ns:ToggleFarmDashboard()
  if self.MakeFieldView then
   self:MakeFieldView(ui)
   local function current()return ui.rows and ui.rows[ui.selected]end
-  local star=button(f,"Favorite",548,509,83,25,function()ui:message(self:SaveFarmFavorite(current()))end)
-  local heat=button(f,"Density",637,509,77,25,function(b)
+  local star=button(f,L["Favorite"],548,509,83,25,function()ui:message(self:SaveFarmFavorite(current()))end)
+  local heat=button(f,L["Density"],637,509,77,25,function(b)
    local p=self:FarmProfile()
    p.heat=not p.heat; b:SetSelected(p.heat)
    if current() then ui.describe(current()) end
-   ui:message(p.heat and "Warmer cells contain more recorded positions." or "Individual pin view.")
+   ui:message(p.heat and L["Warmer cells contain more recorded positions."] or L["Individual pin view."])
   end)
-  local mark=button(f,"Mark here",720,509,86,25,function()
+  local mark=button(f,L["Mark here"],720,509,86,25,function()
    local r=current()
-   if not r or r.map~=self.PlayerMapPos() then return ui:message("Choose a resource in your current zone.") end
+   if not r or r.map~=self.PlayerMapPos() then return ui:message(L["Choose a resource in your current zone."]) end
    ui:message(self:FieldRemember(r.node,false))
   end)
   local detail=ui.detail

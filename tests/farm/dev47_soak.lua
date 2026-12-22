@@ -1,5 +1,5 @@
 -- Simulated farming at five seconds per kill. No wall clock or game client required.
-local ns={L={}}
+local ns={L=setmetatable({},{__index=function(_,k)return k end})}
 local now,receiver,guid=0,nil,nil
 function CreateFrame()
  return {RegisterEvent=function()end,SetScript=function(_,key,fn)if key=="OnEvent" then receiver=fn end end}

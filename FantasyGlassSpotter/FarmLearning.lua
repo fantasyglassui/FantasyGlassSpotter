@@ -1,5 +1,6 @@
 -- Local, character-specific evidence. Never join chat lines to the most recent kill.
 local _,ns=...
+local L=ns.L
 local function uint(x,max)
  return type(x)=="number" and x>=0 and x<=max and x%1==0
 end
@@ -178,12 +179,12 @@ function ns:PersonalizeFarmPlan(row)
 end
 function ns:FarmEvidenceTip(tip,row)
  for _,e in ipairs(row.evidence or {}) do
-  local label=(#row.evidence>1 and (e.npc.." / "..e.item.."   ") or "")
-  tip:AddLine(label..string.format("Community drop interval %.1f–%.1f%%",100*e.low,100*e.high),.7,.9,1,true)
+  local label=(#row.evidence>1 and ((ns:NpcName(e.npc) or e.npc).." / "..(ns:ItemName(e.item) or e.item).."   ") or "")
+  tip:AddLine(label..string.format(L["Community drop interval %.1f–%.1f%%"],100*e.low,100*e.high),.7,.9,1,true)
   if e.n>0 then
-   tip:AddLine(string.format("Yours  %d/%d hits, %.1f vs %.1f units per 100",e.hits,e.n,100*e.units/e.n,100*e.expected),1,.9,.6,true)
-   if e.below then tip:AddLine("Lower observed drop rate here. Try another source.",1,.6,.4,true) end
+   tip:AddLine(string.format(L["Yours  %d/%d hits, %.1f vs %.1f units per 100"],e.hits,e.n,100*e.units/e.n,100*e.expected),1,.9,.6,true)
+   if e.below then tip:AddLine(L["Lower observed drop rate here. Try another source."],1,.6,.4,true) end
   end
  end
- tip:AddLine("95% Wilson intervals. Personal samples cover matched windows only.",.7,.8,.9,true)
+ tip:AddLine(L["95% Wilson intervals. Personal samples cover matched windows only."],.7,.8,.9,true)
 end

@@ -1,5 +1,6 @@
 -- Explicit resume keeps progress across reloads without installing a waypoint on login.
 local _, ns = ...
+local L = ns.L
 local function integer(n,low,high)
  return type(n)=="number" and n>=low and n<=high and n%1==0
 end
@@ -20,7 +21,7 @@ local function snapshot(r)
  if not stops or not integer(r.idx,1,#stops) or not integer(r.laps or 0,0,10000000) then return end
  local kind=({mob=true,item=true,node=true})[r.kind] and r.kind or "mob"
  local label=r.label
- if type(label)~="string" or #label==0 or #label>180 or label:find("[%c|]") then label="Farm route" end
+ if type(label)~="string" or #label==0 or #label>180 or label:find("[%c|]") then label=L["Farm route"] end
  local respawn=r.respawn
  if not (type(respawn)=="number" and respawn>=15 and respawn<=172800) then respawn=nil end
  local node
@@ -109,7 +110,7 @@ function ns:RefreshFarmGuidance()
 end
 function ns:PauseFarmRoute()
  local r=self.route
- if not r then return self:Print("No active farming route.") end
+ if not r then return self:Print(L["No active farming route."]) end
  if self.farmSession then self.farmSession.comparison=nil end
  r.paused=true
  self:RefreshFarmGuidance()
@@ -129,7 +130,7 @@ end
 function ns:ResumeFarmRoute()
  local r=self.route
  if not r then
-  if not self:RestoreFarmRoute(self.db.farmResume) then self:Print("No saved route progress.") end
+  if not self:RestoreFarmRoute(self.db.farmResume) then self:Print(L["No saved route progress."]) end
   return
  end
  r.paused=nil
@@ -137,10 +138,10 @@ function ns:ResumeFarmRoute()
 end
 function ns:RejoinFarmRoute()
  local r=self.route
- if not r then return self:Print("No active farming route.") end
+ if not r then return self:Print(L["No active farming route."]) end
  local map,x,y=self.PlayerMapPos()
  if map~=r.mapID or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then
-  return self:Print("Return to the route map to rejoin.")
+  return self:Print(L["Return to the route map to rejoin."])
  end
  local dist=self.RouteSolver.yardsFn(map)
  local pos={x=x,y=y}
