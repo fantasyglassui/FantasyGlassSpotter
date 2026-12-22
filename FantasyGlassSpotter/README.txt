@@ -1,3 +1,6 @@
+Fantasy Glass Spotter 3.0  |  Upgrade from 2.3.2
+Read MERGE-3.0.txt before installing. Open /fgs farmui for the farming dashboard.
+
 Fantasy Glass Spotter - mob spawns, rares and patrols for WoW: Forever
 ======================================================================
 
@@ -142,8 +145,9 @@ License
 -------
 The data is used under the GNU GPL v3, which QuestieDB's maintainers allow,
 so Fantasy Glass Spotter is distributed under the GNU GPL v3 (LICENSE.txt).
-The WoW Forever Community Data Pack's observations (FantasyGlassSpotter_Data/Forever.lua)
-are under CC BY 4.0, credited above.
-The Exo 2 font in Media/Fonts is under the SIL Open Font License (Exo2-OFL.txt).
+The WoW Forever Community Data Pack's observations (FantasyGlassSpotter_Data/Forever*.lua
+and FieldIndex.lua) are under CC BY 4.0, credited above and in ForeverCommunityNotice.txt.
+The Inter, Space Grotesk, JetBrains Mono and Cinzel fonts in Media/Fonts are under
+the SIL Open Font License (the matching *-OFL.txt files).
 OpenMap support uses OpenMap's public API (OpenMap is MIT licensed); none of
 its code is included.

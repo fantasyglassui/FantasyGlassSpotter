@@ -13,7 +13,7 @@ FantasyGlassUI_API = {
   Style = function(frame) FGUI_CALLS.style = (FGUI_CALLS.style or 0) + 1; return true end,
   StarcutSkinWindow = function(frame) FGUI_CALLS.starcut = (FGUI_CALLS.starcut or 0) + 1; return true end,
   OnThemeChanged = function(fn) FGUI_THEME_CB = fn end,
-  RegisterToolWindow = function(label, fn, meta) FGUI_CALLS.tool = meta and meta.id; FGUI_TOOL = fn; return "plugin1" end,
+  RegisterToolWindow = function(label, fn, meta) FGUI_CALLS.tools = FGUI_CALLS.tools or {}; FGUI_CALLS.tools[meta and meta.id or "?"] = fn; if meta and meta.id == "fgspotter:window" then FGUI_TOOL = fn end; return "plugin1" end,
   RegisterInfoPiece = function(key, label, fn) FGUI_INFO = fn; return key end,
   RegisterPanel = function(frame, key) FGUI_CALLS.panels = (FGUI_CALLS.panels or 0) + 1; return true end,
   RegisterGuideTopic = function(t) FGUI_CALLS.guide = t.title; return 1 end,
@@ -179,7 +179,7 @@ ns.db.settings.fguiTheme = true
 T.Refresh(); T.Repaint()
 check(math.abs(T.P.accent[1] - 0.80) < 1e-6 and math.abs(T.P.accent[3] - 1.0) < 1e-6, "accent taken from Fantasy Glass UI's theme")
 check(T.FONT:find("Tomorrow%-Medium") and T.FONT_TITLE:find("Tomorrow%-SemiBold"), "fonts taken from Fantasy Glass UI")
-check(FGUI_CALLS.tool == "fgspotter:window" and FGUI_CALLS.guide, "registered on the Tools tab and in the guide")
+check(FGUI_CALLS.tools and FGUI_CALLS.tools["fgspotter:window"] and FGUI_CALLS.tools["fgspotter:farming"] and FGUI_CALLS.guide, "spotter and farming on the Tools tab, and in the guide")
 SlashCmdList.FANTASYGLASSSPOTTER("")
 check(FGUI_CALLS.style and FGUI_CALLS.starcut, "window dressed by Fantasy Glass UI (Style and Starcut)")
 -- a theme change repaints what is already on screen

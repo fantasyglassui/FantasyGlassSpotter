@@ -6,9 +6,10 @@
 ## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
 ## X-Curse-Project-ID: 1882649
 ## Author: DustyMouse
-## Version: 2.3.2
-## OptionalDeps: OpenMap, TomTom, FantasyGlassUI, Questie, AetherGuide
+## Version: 3.0
+## OptionalDeps: OpenMap, TomTom, FantasyGlassUI, Questie, AetherGuide, Auctionator
 ## SavedVariables: FantasyGlassSpotterDB
+## SavedVariablesPerCharacter: FantasyGlassSpotterFarmDB
 ## IconTexture: Interface\AddOns\FantasyGlassSpotter\Media\icon
 ## AddonCompartmentFunc: FantasyGlassSpotter_OnAddonCompartmentClick
 
@@ -16,6 +17,9 @@ Locale.lua
 Locales\deDE.lua
 Locales\frFR.lua
 Core.lua
+Integrity.lua
+Performance.lua
+FarmSpatial.lua
 Gathering.lua
 Presets.lua
 Sources.lua
@@ -29,6 +33,8 @@ RouteDraw.lua
 MapPins.lua
 MinimapPins.lua
 Route.lua
+RouteControl.lua
+FarmNavigation.lua
 Timers.lua
 CopyBox.lua
 Alerts.lua
@@ -52,4 +58,14 @@ Prune.lua
 Contribute.lua
 Welcome.lua
 WhatsNew.lua
+FarmTelemetry.lua
+Farming.lua
+FarmLearning.lua
+FarmCircuit.lua
+FarmEconomy.lua
+FarmField.lua
+FarmReview.lua
+FarmPlanner.lua
+FarmViews.lua
+FarmDashboard.lua
 Slash.lua

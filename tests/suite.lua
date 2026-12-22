@@ -1369,11 +1369,14 @@ do
   ns:Untrack(448)
 
   -- the route's waypoint survives a kill, and its stop shows on the minimap
-  local HAS, SUPER, SETS = true, true, 0
+  local HAS, SUPER, SETS, PIN = true, true, 0, nil
   C_Map.HasUserWaypoint = function() return HAS end
-  C_Map.SetUserWaypoint = function() SETS = SETS + 1; HAS = true end
+  C_Map.SetUserWaypoint = function(p) SETS = SETS + 1; HAS = true; PIN = p end
+  C_Map.ClearUserWaypoint = function() HAS = false; PIN = nil end
+  C_Map.GetUserWaypoint = function() return HAS and PIN or nil end
   C_Map.CanSetUserWaypointOnMap = function() return true end
-  UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { m, x, y } end }
+  UiMapPoint = { CreateFromCoordinates = function(m, x, y)
+    return { uiMapID = m, position = { GetXY = function() return x, y end } } end }
   C_SuperTrack = { IsSuperTrackingUserWaypoint = function() return SUPER end, SetSuperTrackedUserWaypoint = function(v) SUPER = v end }
   ns:RouteForNode("Peacebloom", 1429)
   check(ns.route ~= nil, "a route is running")
@@ -1601,12 +1604,12 @@ do
   check(#ns.db.savedRoutes["Kobolds"].stops == 3, "the edited loop saves under its name")
   ns:StopRoute()
   check(not ns.routeEditing, "stopping the route ends editing")
-  for i = 1, 35 do ns.db.savedRoutes["r" .. i] = { mapID = 12, stops = { { x = 0.5, y = 0.5 } }, t = i } end
+  for i = 1, 55 do ns.db.savedRoutes["r" .. i] = { mapID = 12, stops = { { x = 0.5, y = 0.5 } }, t = i } end
   ns:LoadRoute({ mapID = 12, label = "x", stops = { { x = 0.1, y = 0.1 } } }, true)
   ns:SaveRoute("newest")
   local n = 0
   for _ in pairs(ns.db.savedRoutes) do n = n + 1 end
-  check(n == 30 and ns.db.savedRoutes.newest and not ns.db.savedRoutes.r1, "saved routes stay at 30, oldest dropped")
+  check(n == 50 and ns.db.savedRoutes.newest and not ns.db.savedRoutes.r1, "saved routes stay at 50, oldest dropped")
   ns:DeleteSavedRoute("newest")
   check(not ns.db.savedRoutes.newest, "saved routes can be deleted")
   ns:StopRoute()

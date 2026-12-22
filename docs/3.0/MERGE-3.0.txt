@@ -1,0 +1,57 @@
+Fantasy Glass Spotter 3.0  |  Merge from 2.3.2  |  WoW Forever 16001
+
+Apply this ZIP once to the original 2.3.2 installation. It contains the
+DEV40 through DEV47 farming changes adapted for the 2.3.2 addon.
+Skip the earlier development patches and the earlier 3.0 ZIP.
+
+1. Exit WoW. Back up both addon folders and your account and character saves.
+2. Extract this ZIP into the same Interface/AddOns directory that contains
+   FantasyGlassSpotter and FantasyGlassSpotter_Data. Merge both folders.
+   Overwrite matching files, including both TOCs. Keep all other files.
+   Do not nest one FantasyGlassSpotter folder inside another.
+3. Restart WoW, enable both addons and keep the bundled data enabled.
+   Run /fgs selftest. Expect 39/39. Run /fgs diag to check version 3.0
+   and the v33 field index. No SavedVariables reset is needed.
+4. If you already applied the other 3.0 ZIP, restore your original 2.3.2
+   folders before using this patch. For rollback, restore the two original
+   folders with WoW closed. Restore the save backup to revert progress.
+
+Using 3.0
+- Open /fgs farmui or choose Farm planner on /fgs welcome. The original
+  /fgs window, route editor, trading tools and /fgs gold are still available.
+- Planner compares up to five items. Try 2589. Gather covers resources and
+  chests. Field includes favorites, rares, personal finds and data checks.
+  Review contains goals, learning, market history and circuit statistics.
+- /fgs farm start, /fgs farm stats and /fgs farm stop control farming
+  sessions. /fgs route stop ends navigation. With no session running,
+  /fgs farm stop retains its original route behavior. Gold tracking has
+  separate settings and totals. Each farming run uses one final price per
+  item. Manual quotes take priority, followed by Spotter auction prices
+  and optional Auctionator quotes. Estimates cannot guarantee sales.
+- The Routes tab and original editor share savedRoutes. A paused loop can
+  be resumed after reload. The dashboard stores goals, learning and field
+  favorites in FantasyGlassSpotterFarmDB per character. Legacy account
+  settings, route codes and the original market database are retained.
+- The original sharing network remains available with its existing settings.
+  Group kill reports are temporary hints and cannot train local timers.
+  /fgs perf retains the original profiler. /fgs farmperf start and stop
+  measure the farming dashboard and map updates.
+
+Live checks
+Test a mob kill and stack loot, a gathering window, a real map transition
+and one route edit followed by reload. Check the tracker at your UI scale
+and waypoint ownership with your normal addons. Offline simulations cannot
+verify real event delivery, multiplayer behavior or visual alignment.
+
+Developer checks
+The tests and Python tools are optional and never loaded by the game.
+From the merged AddOns directory run
+  python3 FantasyGlassSpotter/tests/verify_3_0.py
+Add the original community v33 ZIP path as the last argument to rebuild
+the farming projection in temporary storage. Custom file edits will cause
+the byte comparison to report differences. Run Lua tests in separate
+processes from FantasyGlassSpotter. Set FGS_232 to a second, unmodified
+2.3.2 AddOns root with a trailing slash for the upgrade simulation.
+
+Source ZIP SHA-256
+7b89fb853d0e9c4a85fe4292659f3b305828e7883e9bba6258c21e25b75d8520

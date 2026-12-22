@@ -53,12 +53,31 @@ end
 ---------------------------------------------------------------------------
 -- Kills
 ---------------------------------------------------------------------------
-local killedGUID = {}
+-- Keep group reports out of the local samples and automatic route decisions.
+local reports,reportRing,cursor={},{},1
+local function groupReport(id)
+ local r=reports[id]
+ if r and now()>=r.t and now()-r.t<86400 then return r end
+end
+local killedGUID, killRing, killCursor = {}, {}, 1
 
 function ns:RecordKill(npcID, mapID, x, y, t, guid, shared)
-	if guid then
+	if not (self.ValidID(npcID) and self.ValidID(mapID) and self.ValidCoordinate(x) and self.ValidCoordinate(y)) then return end
+ if shared then
+  if type(t)~="number" or not (t>=now()-86400 and t<=now()+60 and t%1==0) then return end
+  if reports[npcID] and reports[npcID].t>=t then return end
+  if not reports[npcID] then
+   local old=reportRing[cursor]; if old then reports[old]=nil end
+   reportRing[cursor]=npcID;cursor=cursor%256+1
+  end
+  reports[npcID]={t=t,m=mapID,x=x,y=y}
+  return
+ end
+ if guid then
 		if killedGUID[guid] then return end
-		killedGUID[guid] = true
+		local old=killRing[killCursor]; if old then killedGUID[old]=nil end
+        killRing[killCursor]=guid; killCursor=killCursor%20000+1
+        killedGUID[guid] = true
 	end
 	t = t or now()
 	local list = self.db.kills[npcID] or {}
@@ -66,9 +85,10 @@ function ns:RecordKill(npcID, mapID, x, y, t, guid, shared)
 	for _, k in ipairs(list) do
 		if k.m == mapID and math.abs(k.t - t) < 20 and dist(mapID, k.x, k.y, x, y) < KILL_RADIUS then return end
 	end
-	list[#list + 1] = { t = t, m = mapID, x = x, y = y }
+	list[#list + 1] = { t = t, m = mapID, x = x, y = y, verified = true }
 	while #list > 12 do table.remove(list, 1) end
 	self.db.kills[npcID] = list
+	if not shared and self.farmSession then self.farmSession.kills = self.farmSession.kills + 1 end
 	if not shared and self.Share then self.Share.BroadcastKill(npcID, mapID, x, y, t) end
 	self:Notify()
 end
@@ -116,15 +136,40 @@ function ns:OwnRespawn(npcID)
 	return med, #s
 end
 
+-- Local estimates use only measurements associated with nearby kill positions.
+function ns:LocalRespawnEstimate(npcID,mapID,x,y)
+ local values={}
+ for _,s in ipairs((self.db.localRespawn or {})[npcID] or {}) do
+  if type(s)=='table' and s.m==mapID and self.ValidCoordinate(s.x) and self.ValidCoordinate(s.y) and type(s.v)=='number' and s.v>=15 and s.v<=172800 and dist(mapID,s.x,s.y,x,y)<=KILL_RADIUS then values[#values+1]=s.v end
+ end
+ table.sort(values); local n=#values; if n==0 then return nil,0 end
+ local function median()
+  return (values[math.floor((n+1)/2)]+values[math.ceil((n+1)/2)])/2
+ end
+ local estimate=median()
+ for i,v in ipairs(values) do values[i]=math.abs(v-estimate) end
+ table.sort(values)
+ return estimate,n,median()
+end
 -- For a spawn point: "killed 4m ago", and whether it's probably still down.
 -- returns text or nil, probablyDown(bool)
 function ns:PointStatus(npcID, mapID, x, y)
 	local k = self:LastKillNear(npcID, mapID, x, y)
-	if not k then return nil, false end
+	if not k then
+  local report=groupReport(npcID)
+  if report and report.m==mapID and dist(mapID,report.x,report.y,x,y)<=KILL_RADIUS then
+   return L["Group member killed it "] .. ns.FormatDuration(now()-report.t) .. L[" ago"], false
+  end
+  return nil,false
+ end
 	local since = now() - k.t
-	if since > 86400 then return nil, false end
-	local est = self:RespawnEstimate(npcID)
+	if since < 0 or since > 86400 then return nil, false end
+	local est, count, spread = self:LocalRespawnEstimate(npcID,mapID,x,y)
 	local text = L["Killed here "] .. ns.FormatDuration(since) .. L[" ago"]
+	if k.verified == false then return text, false end
+	-- this spot's own timings when there are enough, else the mob's usual respawn
+	if count >= 3 and spread and spread > est * .35 then return text .. L[", respawn varies here"], false end
+	if count < 3 then est = self:RespawnEstimate(npcID) end
 	if est then
 		local left = est - since
 		if left > 0 then
@@ -152,18 +197,22 @@ table.insert(ns.sightingHooks, function(npcID, guid, name, mapID, x, y)
 	if not spawnT then return end
 	local best
 	for _, k in ipairs(ns.db.kills[npcID] or {}) do
-		if k.m == mapID and k.t < spawnT and dist(mapID, k.x, k.y, x, y) <= KILL_RADIUS * 1.5
+		if k.verified ~= false and k.m == mapID and k.t < spawnT and dist(mapID, k.x, k.y, x, y) <= KILL_RADIUS * 1.5
 			and (not best or k.t > best.t) then best = k end
 	end
-	if not best then return end
+	if not best or best.used then return end
 	local sample = spawnT - best.t
 	if sample < 15 or sample > 2 * 86400 then return end
 	local samples = ns.db.respawn[npcID] or {}
 	samples[#samples + 1] = math.floor(sample)
 	while #samples > 20 do table.remove(samples, 1) end
 	ns.db.respawn[npcID] = samples
+ if type(ns.db.localRespawn)~='table' then ns.db.localRespawn={} end
+ local localSamples=ns.db.localRespawn[npcID] or {}; ns.db.localRespawn[npcID]=localSamples
+ localSamples[#localSamples+1]={m=best.m,x=best.x,y=best.y,v=math.floor(sample),verified=true}
+ while #localSamples>60 do table.remove(localSamples,1) end
 	best.used = true
-	if ns.Network then ns.Network.ShareRespawn(npcID) end
+ if ns.Network then ns.Network.ShareRespawn(npcID) end
 end)
 
 local function checkDead(unit)

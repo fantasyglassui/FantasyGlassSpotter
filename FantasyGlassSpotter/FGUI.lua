@@ -69,8 +69,16 @@ f:SetScript("OnEvent", function()
 		pcall(api.RegisterToolWindow, L["Fantasy Glass Spotter"], function() ns:ToggleWindow() end,
 			{ id = "fgspotter:window", category = "The world" })
 	end
-	if api.RegisterInfoPiece then
-		pcall(api.RegisterInfoPiece, "fgspotter:rares", L["Spotter: rares"], infoText)
+	if api.RegisterToolWindow then
+  pcall(api.RegisterToolWindow, L["Spotter farming"], function() ns:ToggleFarmDashboard() end,
+    {id="fgspotter:farming",category="The world"})
+ end
+ if api.RegisterInfoPiece then
+		pcall(api.RegisterInfoPiece,"fgspotter:run",L["Spotter: farming"],function()
+   local s=ns.farmSession
+   if s then return string.format(L["%d kills  /  %.1f min"],s.personalKills or 0,(GetTime()-s.start)/60) end
+  end)
+  pcall(api.RegisterInfoPiece, "fgspotter:rares", L["Spotter: rares"], infoText)
 	end
 	if api.RegisterGuideTopic then
 		pcall(api.RegisterGuideTopic, {

@@ -14,7 +14,10 @@ local HELP = {
 	L["/fgs share  - export / import sightings with friends"],
 	L["/fgs rares  - the rare log"],
 	L["/fgs timers  - show / hide the rare timer panel"],
-	L["/fgs gold [start | pause | reset | history | routes | export]  - gold per hour from what you gather and skin"],
+	"/fgs farmui  - farming planner, routes, sessions, prices, reviews and field observations",
+ "/fgs farm start | stats | loot | history | stop  - personal farming sessions",
+ "/fgs selftest  - check the farming modules and community data",
+ L["/fgs gold [start | pause | reset | history | routes | export]  - gold per hour from what you gather and skin"],
 	L["/fgs best [item]  - the best places to farm at your level, or for an item"],
 	L["/fgs scan  - scan the Auction House for market prices (with it open)"],
 	L["/fgs price <item>  - an item's market price"],
@@ -60,12 +63,19 @@ local function toggleSetting(key)
 	ns:Notify()
 end
 
+local farmCommands={}
+for word in ("start stop stats items history fee unprice price loot skin"):gmatch("%S+") do farmCommands[word]=true end
 local function handler(msg)
 	msg = strtrim(msg or "")
 	local cmd, rest = msg:match("^(%S*)%s*(.-)$")
 	cmd = (cmd or ""):lower()
 
-	if cmd == "" then
+	if cmd=="farmui" then return ns:ToggleFarmDashboard() end
+ if cmd=="selftest" then return ns:SelfTest() end
+ if cmd=="farmperf" or (cmd=="perf" and (rest=="start" or rest=="stop")) then return ns:PerformanceCommand(rest) end
+ if cmd=="farm" and (rest~="stop" or ns.farmSession) and farmCommands[rest:match("^%S+")] then return ns:FarmCommand(rest) end
+ if cmd=="farmroute" then return ns:FarmCommand(rest) end
+ if cmd == "" then
 		ns:ToggleWindow()
 	elseif cmd == "track" then
 		if rest == "" then return ns:TrackTarget() end

@@ -9,8 +9,8 @@ local function yes(v) return v and "yes" or "NO" end
 function ns:DiagnosticLines()
 	local lines = {}
 	local function add(label, value) lines[#lines + 1] = label .. ": " .. tostring(value) end
-	local version, build, _, iface
-	if GetBuildInfo then version, build, _, iface = GetBuildInfo() end
+	local ok,version,build,_,iface=pcall(GetBuildInfo)
+	if not ok then version,build,iface="?","?","?" end
 	add("Fantasy Glass Spotter", self.version)
 	add("Client", tostring(version) .. " (" .. tostring(build) .. "), interface " .. tostring(iface))
 	add("Spots from other add-ons", (function()
@@ -35,9 +35,39 @@ function ns:DiagnosticLines()
 	end)())
 	add("Saved data", ns.SavedSummary and ns:SavedSummary() or "?")
 	add("AetherGuide link", ns.aetherGuideLinked and "yes" or "no")
+	add("Farming modules", "3.0 (DEV40-47)")
+ local loaded=self:EnsureData()
+ local fieldOK=loaded and self.FieldReady and self:FieldReady()
+ add("Field index", fieldOK and ("v"..self.fieldIndex.version.." / "..self.fieldIndex.digest:sub(1,12)) or (loaded and "incomplete data folder" or "unavailable"))
+ add("Field locations recorded this login", self.fieldRecorded or 0)
+ add("Loot window event registered",yes(self.farmWindowAvailable))
+ add("Matched / skipped loot windows",(self.farmMatched or 0).." / "..(self.farmSkipped or 0))
+ add("Adaptive routes",yes(self.FarmProfile and self:FarmProfile().adaptive))
+	add("Direct kill event registered",yes(self.farmPartyKillAvailable))
+	add("Direct kill events received",self.farmPartyEventsSeen or 0)
+	add("Active farming session",yes(self.farmSession))
+	add("Session history",#(self.db.farmHistory or {}))
+	local route=self.route
+	add("Route state",route and (route.paused and "paused" or route.offMap and "off map" or route.stalled and "stalled" or "active") or (self.db.farmResume and "resume available" or "idle"))
+	if route then
+		add("Guidance",route.terrainStatus or "direct")
+		add("Loop",route.loopTerrainStatus or "geometric")
+	end
+	add("Farm loot event registered", yes(self.farmLootEventAvailable))
+ add("Farm loot events received", self.farmLootEventsSeen or 0)
+ if self.PerformanceLines then for _,line in ipairs(self:PerformanceLines()) do lines[#lines+1]=line end end
 	add("Locale", GetLocale and GetLocale() or "?")
-	add("Spawn database loaded", yes(self:EnsureData()))
+	add("Spawn database loaded", yes(loaded))
+ if not loaded and self.dataFailure then add("Data load status", self.dataFailure) end
 	if self.bundled then
+		local ok,a=pcall(self.FieldCheck,self,true)
+		if ok and a then
+			add("Forever mobs / positions / loot and skinning links / node positions",string.format("%d / %d / %d / %d",a.mapped,a.mobs,a.loot+a.skins,a.nodes))
+			add("Field record counts",a.complete and "OK" or "unexpected")
+			add("Field flags / duplicates",a.flags.." / "..a.duplicates)
+		else
+			add("Field scan","unavailable")
+		end
 		local n = 0
 		for _ in pairs(self.bundled) do n = n + 1 end
 		add("  mobs / routes / loot / nodes / translated names", n .. " / " .. yes(self.routes) .. " / "
@@ -46,14 +76,15 @@ function ns:DiagnosticLines()
 	local mapID, x, y = self.PlayerMapPos()
 	add("Your map position", mapID and string.format("%s (%d) %.1f, %.1f", self.GetMapName(mapID), mapID, x * 100, y * 100) or "NOT available")
 	add("Map size in yards", yes(mapID and self.MapYards(mapID)))
-	add("Zone map art (preview)", yes(mapID and pcall(C_Map.GetMapArtLayerTextures, mapID, 1)))
+	local artOK,art=pcall(C_Map and C_Map.GetMapArtLayerTextures,mapID,1)
+	add("Zone map art (preview)",yes(mapID and artOK and type(art)=="table" and #art>0))
 	add("Line drawing (routes)", yes(UIParent.CreateLine ~= nil))
 	add("Secret-value checks", yes(_G.issecretvalue ~= nil))
 	add("Rare markers (vignettes)", yes(C_VignetteInfo and C_VignetteInfo.GetVignettes))
 	add("Addon messages (sharing)", yes((C_ChatInfo and C_ChatInfo.SendAddonMessage) or _G.SendAddonMessage))
-	add("Waypoints", (TomTom and "TomTom") or ((C_Map.SetUserWaypoint and "built-in") or "NONE"))
+	add("Waypoints", (type(TomTom)=="table" and type(TomTom.AddWaypoint)=="function" and "TomTom") or ((C_Map and type(C_Map.SetUserWaypoint)=="function" and "built-in") or "NONE"))
 	local OM = _G.OpenMapAPI
-	add("OpenMap", OM and ("version " .. tostring(OM.version) .. ", stitched map " .. (self.OpenMap.Stitched() and "on" or "off")) or "not loaded")
+	add("OpenMap", type(OM)=="table" and ("version " .. tostring(OM.version) .. ", stitched map " .. (self.OpenMap.Stitched() and "on" or "off")) or "not loaded")
 	local guid = self.clean(UnitGUID("target"))
 	if self.NpcIDFromGUID(guid) then
 		local _, age = self.SpawnTimeFromGUID(guid)

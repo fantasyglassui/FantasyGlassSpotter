@@ -182,7 +182,9 @@ function ns:RefreshMinimap()
 	local anyInside = false
 
 	for npcID, icon in pairs(show) do
-		for _, p in ipairs(self:PointsFor(npcID, mapID)) do
+		local nearby,closest=self:NearbyFarmMobs(npcID,mapID,px,py,radiusYards/mw,radiusYards/mh,self.db.tracked[npcID],mw,mh)
+  if closest and (math.abs(closest.x-px)*mw>radiusYards or math.abs(closest.y-py)*mh>radiusYards) then nearby[#nearby+1]=closest end
+  for _, p in ipairs(nearby) do
 			local east = (p.x - px) * mw
 			local north = -(p.y - py) * mh
 			local dist = math.sqrt(east * east + north * north)
@@ -253,7 +255,7 @@ function ns:RefreshMinimap()
 
 	-- farming route: the edge arrow points at the current stop instead
 	local R = self.route
-	if R and R.mapID == mapID and R.stops[R.idx] then
+	if R and not R.paused and R.mapID == mapID and R.stops[R.idx] then
 		local stop = R.stops[R.idx]
 		local east = (stop.x - px) * mw
 		local north = -(stop.y - py) * mh
@@ -339,6 +341,6 @@ driver:SetScript("OnUpdate", function(_, elapsed)
 	if not (changed or moved or zoom ~= lastZoom or sinceFull >= 2 or (turned and GetCVar and GetCVar("rotateMinimap") == "1")) then return end
 	lastMap, lastX, lastY, lastFacing, lastZoom = mapID, x, y, facing, zoom
 	changed, sinceFull = false, 0
-	local ok, err = pcall(ns.RefreshMinimap, ns)
+	local ok, err = ns:ProfileCall("minimap",ns.RefreshMinimap,ns)
 	if not ok then ns:LogError("minimap", err) end
 end)

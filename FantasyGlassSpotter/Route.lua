@@ -69,9 +69,9 @@ end
 
 -- the closed loop through stops, as short as we can make it quickly:
 -- nearest-neighbour from the start, then 2-opt and or-opt moves between nearby stops until nothing helps
-local function solve(stops, dist, start)
+local function solve(stops, dist, start, costs)
 	local n = #stops
-	if n <= 3 then return stops end
+	if n <= 1 then return stops end
 	-- distances, once (the map's scale comes from dist itself: one yard step along each axis)
 	local sx = dist({ x = 0, y = 0 }, { x = 1, y = 0 })
 	local sy = dist({ x = 0, y = 0 }, { x = 0, y = 1 })
@@ -85,7 +85,7 @@ local function solve(stops, dist, start)
 		row[i] = 0
 		for j = i + 1, n do
 			local dx, dy = xi - X[j], yi - Y[j]
-			row[j] = sqrt(dx * dx + dy * dy)
+			row[j] = costs and costs[i][j] or sqrt(dx * dx + dy * dy)
 		end
 		D[i] = row
 	end
@@ -314,12 +314,17 @@ function ns:StartRoute(pointsByMap, label, opts)
 			length = loopLength(stops, dist)
 		end
 	end
-	self.routeEditing = nil
+ self.routeEditing=nil
+ self.farmLoop,self.farmLeg=nil,nil
 	self.route = {
 		mapID = mapID, stops = stops, idx = 1, label = label, length = length,
-		respawn = opts.respawn, kind = opts.kind, node = opts.node,
+		respawn = opts.respawn, kind = opts.kind, npc = opts.npc, node=opts.node,
 	}
+	if self.AdaptFarmStop then self:AdaptFarmStop(self.route,"auto") end
+	if self.CheckpointFarmRoute then self:CheckpointFarmRoute() end
 	self:RouteWaypoint(true)
+	if self.RequestFarmLoop then self:RequestFarmLoop() end
+	if self.RequestFarmLeg then self.route.terrainPath=nil; self.route.terrainShown=nil; self:RequestFarmLeg() end
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.ShowRouteBar then self:ShowRouteBar() end
 	self:Print(string.format(L["Farming route for %s in %s: %d stops, %s."], label, self.GetMapName(mapID), #stops, self:RouteTimeText()))
@@ -332,9 +337,12 @@ function ns:StartRoute(pointsByMap, label, opts)
 end
 
 function ns:StopRoute()
+	if self.db then self.db.farmResume=nil end
+	if self.ClearFarmWaypoint then self:ClearFarmWaypoint() end
 	if not self.route then return end
-	self.route = nil
-	self.routeEditing = nil
+	self.route = nil; self.routeEditing=nil
+	self.farmLeg = nil
+	self.farmLoop = nil
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.HideRouteBar then self:HideRouteBar() end
 	self:Notify()
@@ -345,7 +353,7 @@ function ns:RouteForMob(npcID, mapID, wholeZone)
 	for m in pairs(self:MapsFor(npcID)) do byMap[m] = self:PointsFor(npcID, m) end
 	local info = self:MobInfo(npcID)
 	local est = self.RespawnEstimate and self:RespawnEstimate(npcID)
-	self:StartRoute(byMap, info and info.name or (L["NPC "] .. npcID), { mapID = mapID, respawn = est, kind = "mob", wholeZone = wholeZone })
+	self:StartRoute(byMap, info and info.name or (L["NPC "] .. npcID), { mapID = mapID, respawn = est, kind = "mob", npc=npcID, wholeZone = wholeZone })
 end
 
 function ns:RouteForItem(itemID)
@@ -406,21 +414,32 @@ end
 function ns:RouteWaypoint(quiet)
 	local R = self.route
 	local stop = R and R.stops[R.idx]
-	if not stop then return end
-	self:WaypointAt(R.mapID, stop.x, stop.y, string.format("%s %d/%d", R.label, R.idx, #R.stops), quiet)
+	if not stop or R.paused then return end
+	if self.ClearFarmWaypoint then self:ClearFarmWaypoint() end
+	local map,x,y=self.PlayerMapPos()
+	R.offMap=map~=R.mapID or not self.ValidCoordinate(x) or not self.ValidCoordinate(y)
+	if R.offMap then return end
+	(self.FarmWaypoint or self.WaypointAt)(self,R.mapID, stop.x, stop.y, string.format("%s %d/%d", R.label, R.idx, #R.stops), quiet, not R.pinClaimed)
+	R.pinClaimed = true
 end
 
 function ns:RouteStep(delta)
 	local R = self.route
 	if not R then return end
-	local n = #R.stops
-	for _ = 1, n do
-		R.idx = ((R.idx - 1 + delta) % n) + 1
-		if R.idx == 1 and delta > 0 then R.laps = (R.laps or 0) + 1 end
-		-- a herb or vein route skips stops you've already picked clean
-		if not (R.node and ns.StopPicked and ns:StopPicked(R.node, R.mapID, R.stops[R.idx])) then break end
+	if self.farmLoop then self.farmLoop=nil; R.loopTerrainStatus="geometric (route advanced)" end
+	for i=1,#R.stops do
+ R.idx = ((R.idx - 1 + delta) % #R.stops) + 1
+	if #R.stops>1 then
+		if R.idx==1 and delta>0 then R.laps=(R.laps or 0)+1
+		elseif R.idx==#R.stops and delta<0 then R.laps=math.max(0,(R.laps or 0)-1) end
 	end
+ if not (R.node and self.StopPicked and self:StopPicked(R.node,R.mapID,R.stops[R.idx])) then break end
+ end
+ R.lastRecovery=nil
+ if delta==1 and self.AdaptFarmStop then self:AdaptFarmStop(R,"auto") end
+ if self.RefreshFarmGuidance then return self:RefreshFarmGuidance() end
 	self:RouteWaypoint(true)
+	if self.RequestFarmLeg then self.route.terrainPath=nil; self.route.terrainShown=nil; self:RequestFarmLeg() end
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.UpdateRouteBar then self:UpdateRouteBar() end
 end
@@ -430,12 +449,12 @@ end
 -- put the route's waypoint back
 local function waypointLost()
 	if TomTom and TomTom.AddWaypoint then return false end
-	if not (C_Map.HasUserWaypoint and C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint) then return false end
+	if not (C_Map and C_Map.HasUserWaypoint and C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint) then return false end
 	return not C_Map.HasUserWaypoint() or not C_SuperTrack.IsSuperTrackingUserWaypoint()
 end
 
 function ns:RestoreRouteWaypoint()
-	if not self.route or (InCombatLockdown and InCombatLockdown()) then return false end
+	if not self.route or self.route.paused or self.route.terrainShown or (InCombatLockdown and InCombatLockdown()) then return false end
 	if waypointLost() then
 		self:RouteWaypoint(true)
 		return true
@@ -457,22 +476,36 @@ end)
 
 -- move on when you reach the current stop
 local watcher = CreateFrame("Frame")
+if watcher.RegisterEvent then
+ watcher:RegisterEvent("PLAYER_LOGOUT")
+ watcher:SetScript("OnEvent",function()
+  if ns.ClearFarmWaypoint then ns:ClearFarmWaypoint() end
+ end)
+end
+ns.perfFrames=ns.perfFrames or {}
+ns.perfFrames["farming route"]=watcher
 local acc = 0
-ns.perfFrames = ns.perfFrames or {}
-ns.perfFrames["farming route"] = watcher
 watcher:SetScript("OnUpdate", function(_, elapsed)
 	acc = acc + elapsed
 	if acc < 0.5 then return end
 	acc = 0
 	local R = ns.route
-	if not R or not ns.db then return end
-	local mapID, px, py = ns.PlayerMapPos()
-	if mapID ~= R.mapID then return end
-	local stop = R.stops[R.idx]
-	if ns.db.settings.routeAutoAdvance and stop and yardsFn(mapID)(stop, { x = px, y = py }) <= REACHED_YARDS then
-		ns:RouteStep(1)
-	elseif C_Map.HasUserWaypoint and not C_Map.HasUserWaypoint() then
-		ns:RestoreRouteWaypoint()        -- the waypoint's gone (not just switched to a quest): back it comes
+ if ns.farmSession and ns.RefreshFarmTracker and ns.FarmProfile and ns:FarmProfile().compact then
+  if ns.ProfileCall then
+   local ok,err=ns:ProfileCall("farm tracker",ns.RefreshFarmTracker,ns)
+   if not ok then ns:LogError("farm tracker",err) end
+  else ns:RefreshFarmTracker() end
+ end
+ if ns.farmSession and ns.farmSession.comparison and ns.CheckFarmComparison then ns:CheckFarmComparison(ns.farmSession) end
+	if not R or R.paused or ns.routeEditing or not ns.db then return end
+ if not R.offMap and not R.terrainShown and C_Map and C_Map.HasUserWaypoint then
+  local ok,exists=pcall(C_Map.HasUserWaypoint)
+  if ok and not exists then pcall(ns.RestoreRouteWaypoint,ns) end
+ end
+	ns:CheckFarmArrival(ns.PlayerMapPos())
+	if R.npc and GetTime()>=(R.nextAdvice or 0) then
+		R.nextAdvice=GetTime()+5
+		ns:UpdateRouteBar()
 	end
 end)
 
@@ -530,8 +563,47 @@ local function buildBar()
 	more:SetScript("OnClick", function() ns:RouteMenu() end)
 	bar.stopText = T.Text(bar, 11, "num-money")
 	bar.stopText:SetPoint("BOTTOMLEFT", 14, 16)
-	if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(bar, "fgspotter:route", L["Spotter: farming route"]) end
+	bar.pause=T.Button(bar,"Pause",69,26)
+ bar.pause:SetPoint("RIGHT",more,"LEFT",-6,0)
+ bar.pause:SetScript("OnClick",function()
+  if ns.route and ns.route.paused then ns:ResumeFarmRoute() else ns:PauseFarmRoute() end
+ end)
+ bar.run=T.Text(bar,11,"dim")
+ bar.run:SetWidth(404);bar.run:SetJustifyH("LEFT");bar.run:SetWordWrap(false)
+ bar.routeControls={icon,stop,bar.info,bar.advice,nextB,prevB,more,bar.stopText,bar.pause}
+ if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(bar, "fgspotter:route", L["Spotter: farming route"]) end
 	bar:Hide()
+end
+
+function ns:RefreshFarmTracker()
+ if not self.FarmProfile or not self.Theme or not self.Theme.Glass then return end
+ local s=self.farmSession
+ local enabled=s and self:FarmProfile().compact
+ if not enabled and not self.route then if bar then bar:Hide() end;return end
+ if not bar then buildBar() end
+ if not bar.run then return end
+ local standalone=not self.route
+ if bar.standalone~=standalone or bar.active~=enabled then
+  bar.standalone=standalone;bar.active=enabled
+  for _,b in ipairs(bar.routeControls) do b:SetShown(not standalone) end
+  bar:SetSize(450,standalone and 52 or (enabled and 126 or 104))
+  bar.run:SetShown(not not enabled)
+  bar.run:ClearAllPoints();bar.run:SetPoint("TOPLEFT",10,standalone and -31 or -69)
+ end
+ if UIParent and UIParent.GetWidth and UIParent:GetWidth()>0 then
+  bar:SetScale(math.min(self.db.settings.windowScale or 1,UIParent:GetWidth()/466))
+ end
+ if enabled then
+  local q=self:FarmSummary(s,true)
+  local p=self:FarmProfile()
+  local stats=string.format("%.1f min   /   %d kills   /   %.2fg/h est.   /   %d unpriced",q.elapsed/60,q.kills,q.auctionNetHourly/10000,q.unknown)
+  if standalone then bar.title:SetWidth(394);bar.title:SetText(stats) else bar.title:SetWidth(300) end
+  if p.goal then
+   local progress=string.format("Item %d   %s",p.goal,self:FarmGoalStatus())
+   bar.run:SetText(standalone and progress or string.format("%d kills   %.2fg/h   /   %s",q.kills,q.auctionNetHourly/10000,progress))
+  else bar.run:SetText(standalone and "Farming session   /   Set an item target in Review > Goals" or stats) end
+ end
+ bar:Show()
 end
 
 function ns:UpdateRouteBar()
@@ -539,25 +611,36 @@ function ns:UpdateRouteBar()
 	if not bar or not R then return end
 	bar.title:SetText(L["Farming: "] .. R.label)
 	bar.info:SetText(string.format(L["%s  -  %d stops  -  %s"], self.GetMapName(R.mapID), #R.stops, self:RouteTimeText()))
-	bar.advice:SetText(self.routeEditing and (ns.Hex("accent") .. L["Editing: drag stops on the world map, shift-click removes, alt-click adds."] .. "|r") or self:RouteAdvice() or (self.db.settings.routeAutoAdvance and L["The waypoint moves on when you reach each stop."] or L["Use Next to move the waypoint."]))
+	bar.pause:SetText(R.paused and "Resume" or "Pause")
+	local hint=R.paused and "Paused. Resume at this stop or rejoin at the nearest one."
+		or R.offMap and "Guidance will resume when you return to this map."
+		or R.stalled and "No recent progress. Rejoin the nearest stop or use Next."
+	if not hint then hint=R.recoveryMessage end
+ if not hint and R.npc and self.PointStatus then
+		local p=R.stops[R.idx]
+		local text,down=self:PointStatus(R.npc,R.mapID,p.x,p.y)
+		if down then hint=text.."  /  Next to skip" end
+	end
+	bar.advice:SetText(self.routeEditing and L["Editing: drag stops on the world map, shift-click removes, alt-click adds."] or hint or (#R.stops==1 and "Single location. The waypoint stays here.") or self:RouteAdvice() or (self.db.settings.routeAutoAdvance and L["The waypoint moves on when you reach each stop."] or L["Use Next to move the waypoint."]))
 	bar.stopText:SetText(string.format(L["Stop %d / %d%s"], R.idx, #R.stops, R.laps and R.laps > 0 and (L["  (lap "] .. (R.laps + 1) .. ")") or ""))
 end
 
 function ns:ShowRouteBar()
 	if not bar then buildBar() end
 	self:UpdateRouteBar()
+ if self.FarmProfile then self:RefreshFarmTracker() end
 	bar:Show()
 end
 
 function ns:HideRouteBar()
-	if bar then bar:Hide() end
+ if self.farmSession and self.FarmProfile then return self:RefreshFarmTracker() end
+ if bar then bar:Hide() end
 end
 
----------------------------------------------------------------------------
 -- Saved loops, route codes and the route editor
 ---------------------------------------------------------------------------
-local SAVED_MAX = 30       -- saved loops kept (the oldest goes)
-local MAX_SAVED_STOPS = 200 -- saved, shared and edited loops
+local SAVED_MAX = 50       -- saved loops kept (the oldest goes)
+local MAX_SAVED_STOPS = 400 -- saved, shared and edited loops
 
 -- run a loop exactly as given (a saved or shared one, or one you edited): no clustering or reordering
 function ns:LoadRoute(def, quiet)
@@ -570,13 +653,13 @@ function ns:LoadRoute(def, quiet)
 	local node = def.node
 	if type(node) == "table" and #node == 1 then node = node[1] end
 	self.route = {
-		mapID = def.mapID, stops = stops, idx = 1, label = def.label or L["Your route"], kind = def.kind,
+		mapID = def.mapID, npc=def.npc, stops = stops, idx = 1, label = def.label or L["Your route"], kind = def.kind,
 		node = node, respawn = def.respawn, length = loopLength(stops, yardsFn(def.mapID)), saved = def.saved,
 	}
-	self:RouteWaypoint(true)
-	if self.MarkMapDirty then self:MarkMapDirty() end
-	if self.ShowRouteBar then self:ShowRouteBar() end
-	if not quiet then
+ self.routeEditing=nil
+ self:RefreshFarmGuidance()
+ if self.ShowRouteBar then self:ShowRouteBar() end
+ if not quiet then
 		self:Print(string.format(L["Farming route for %s in %s: %d stops, %s."], self.route.label, self.GetMapName(def.mapID), #stops, self:RouteTimeText()))
 	end
 	self:Notify()
@@ -587,15 +670,16 @@ end
 local function routeChanged(R)
 	R.length = loopLength(R.stops, yardsFn(R.mapID))
 	if R.idx > #R.stops then R.idx = math.max(1, #R.stops) end
-	ns:RouteWaypoint(true)
-	if ns.MarkMapDirty then ns:MarkMapDirty() end
+	R.savedOrder=nil; R.edges=nil; R.edgeIndex=nil; R.loopTerrainStatus="edited"
+ ns:RefreshFarmGuidance()
+ if ns.MarkMapDirty then ns:MarkMapDirty() end
 	if ns.UpdateRouteBar then ns:UpdateRouteBar() end
 end
 
 local function asDef(R, name)
 	local stops = {}
 	for _, s in ipairs(R.stops) do stops[#stops + 1] = { x = s.x, y = s.y, n = s.n } end
-	return { mapID = R.mapID, label = R.label, kind = R.kind, node = R.node, respawn = R.respawn, stops = stops, saved = name }
+	return { mapID = R.mapID, npc=R.npc, label = R.label, kind = R.kind, node = R.node, respawn = R.respawn, stops = stops, saved = name }
 end
 
 function ns:SaveRoute(name)
@@ -743,6 +827,7 @@ function ns:EditRoute(on)
 	if on == nil then on = not self.routeEditing end
 	if on and not R then self:Print(L["No farming route is running."]); return end
 	self.routeEditing = on and true or nil
+ if on then self.farmLoop=nil end
 	if on then
 		self:Print(L["Editing the route on the world map: drag a stop to move it, shift-click to remove it, alt-click the map to add one after the current stop."])
 		if WorldMapFrame and not WorldMapFrame:IsShown() and OpenWorldMap then OpenWorldMap(R.mapID)

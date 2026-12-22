@@ -50,39 +50,60 @@ function Share.Export(which)
 end
 
 -- returns mobs, newPoints or nil, error
-function Share.Import(code)
-	code = (code or ""):gsub("%s+", "")
+local function importWork(code, checkpoint)
+	if type(code) ~= "string" or #code > 1000000 then return nil, "Invalid or oversized import (1 MB limit)." end
+	code = code:gsub("%s+", "")
 	if code:sub(1, #OLD_PREFIX) == OLD_PREFIX then code = CODE_PREFIX .. code:sub(#OLD_PREFIX + 1) end
 	if code:sub(1, #CODE_PREFIX) ~= CODE_PREFIX then return nil, L["That isn't a Fantasy Glass Spotter code (it should start with FGS1;)."] end
-	local mobs, newPts, bad = 0, 0, 0
-	ns:Batch(function()
-		for block in code:sub(#CODE_PREFIX + 1):gmatch("[^;]+") do
+	local mobs, newPts, bad, respawnAdded = 0, 0, 0, 0
+ local seen = {}
+ local budget=2000
+ ns.db.sharedRespawn=ns.db.sharedRespawn or {}
+			for block in code:sub(#CODE_PREFIX + 1):gmatch("[^;]+") do
+            if budget<=0 then break end
+            budget=budget-1; if checkpoint then checkpoint() end
 			if block:sub(1, 1) == "R" then
 				local id, list = block:match("^R(%d+)=([%d,]+)$")
 				id = tonumber(id)
-				if id then
-					local samples = ns.db.respawn[id] or {}
+				if ns.ValidID(id) and budget>0 and (ns.db.sharedRespawn[id] or (function() local n=0; for _ in pairs(ns.db.sharedRespawn) do n=n+1 end; return n<500 end)()) then
+                    budget=budget-1; if checkpoint then checkpoint() end
+					local samples = ns.db.sharedRespawn[id] or {}
 					for v in list:gmatch("%d+") do
+                        if budget<=0 or #samples>=20 then break end
+                        budget=budget-1; if checkpoint then checkpoint() end
 						v = tonumber(v)
-						if v and v > 0 and v < 172800 and #samples < 20 then samples[#samples + 1] = v end
+						if v and v >= 15 and v <= 172800 and #samples < 20 then
+ local exists=false; for _,old in ipairs(samples) do if old==v then exists=true; break end end
+ if not exists then samples[#samples+1]=v; respawnAdded=respawnAdded+1 end
+ end
 					end
-					ns.db.respawn[id] = samples
+					ns.db.sharedRespawn[id] = samples
 				end
 			else
 				local id, name, rest = block:match("^(%d+)=([^~]*)~(.+)$")
 				id = tonumber(id)
-				if id then
+				if ns.ValidID(id) then
 					mobs = mobs + 1
-					name = name:gsub("_", " ")
+					name = name:gsub("_", " "):gsub("[%c|]", ""):sub(1,120)
 					if name == "" then name = nil end
 					for mapPart in rest:gmatch("[^~]+") do
+                        if budget<=0 then break end
+                        budget=budget-1; if checkpoint then checkpoint() end
 						local mapID, pts = mapPart:match("^(%d+):(.+)$")
 						mapID = tonumber(mapID)
-						if mapID and pts then
-							for px, py, n in pts:gmatch("(%d+)%.(%d+)%.(%d+)") do
+						if ns.ValidID(mapID) and pts then
+							for token in pts:gmatch("[^,]+") do
+                                if budget<=0 then break end
+                                budget=budget-1; if checkpoint then checkpoint() end
+                                local px, py, n = token:match("^(%d+)%.(%d+)%.(%d+)$")
 								px, py, n = tonumber(px), tonumber(py), tonumber(n)
-								if px and px <= 1000 and py <= 1000 and n and n > 0 then
-									if ns:AddSighting(id, mapID, px / 1000, py / 1000, { name = name, weight = math.min(n, 50), fromOthers = true }) then
+								if px and py and px <= 1000 and py <= 1000 and n and n > 0 and n < math.huge then
+									local key=id..":"..mapID..":"..px..":"..py
+ local mob=ns.db.mobs[id]; local existing=mob and mob.maps[mapID] or {}
+ local duplicate=seen[key]
+ for _,p in ipairs(existing) do if math.abs(p.x-px/1000)<=0.00051 and math.abs(p.y-py/1000)<=0.00051 then duplicate=true; break end end
+ seen[key]=true
+ if not duplicate and ns:AddSighting(id, mapID, px / 1000, py / 1000, { name = name, weight = 1, fromOthers = true }) then
 										newPts = newPts + 1
 									end
 								else
@@ -96,9 +117,46 @@ function Share.Import(code)
 				end
 			end
 		end
-	end)
-	if mobs == 0 then return nil, L["The code didn't contain any sightings."] end
-	return mobs, newPts, bad
+	if mobs == 0 and respawnAdded == 0 then return nil, L["The code didn't contain any sightings."] end
+	return mobs, newPts, bad, respawnAdded, budget<=0
+end
+
+-- Batch each slice independently; never yield across the client's protected call.
+function Share.Import(code)
+ if Share.job then return nil, "Import already running" end
+ local a,b,c,d,e
+ ns:Batch(function() a,b,c,d,e=importWork(code) end)
+ return a,b,c,d,e
+end
+function Share.CancelImport()
+ if not Share.job then return false end
+ Share.job.cancelled=true
+ return true
+end
+function Share.ImportAsync(code, done)
+ if Share.job then return false, "Import already running" end
+ if type(done)~="function" then return false, "Invalid completion callback" end
+ if not C_Timer or not C_Timer.After then return false, "Timer API unavailable" end
+ local job={}; Share.job=job
+ local count=0
+ local co=coroutine.create(function()
+  return importWork(code,function() count=count+1; if count>=40 then count=0; coroutine.yield() end end)
+ end)
+ local function finish(...)
+  if Share.job~=job then return end
+  Share.job=nil; done(...)
+ end
+ local function step()
+  if Share.job~=job then return end
+  if job.cancelled then finish(nil,"Import cancelled; applied records retained."); return end
+  local ok,a,b,c,d,e
+  local safe,err=pcall(function() ns:Batch(function() ok,a,b,c,d,e=coroutine.resume(co) end) end)
+  if not safe or not ok then finish(nil,"Import failed; applied records retained."); return end
+  if coroutine.status(co)=="dead" then finish(a,b,c,d,e) else local scheduled=pcall(C_Timer.After,0.01,step); if not scheduled then finish(nil,"Import scheduling failed; applied records retained.") end end
+ end
+ local scheduled=pcall(C_Timer.After,0,step)
+ if not scheduled then Share.job=nil; return false,"Import scheduling failed" end
+ return true
 end
 
 ---------------------------------------------------------------------------
@@ -174,14 +232,21 @@ local function buildWindow()
 	local b3 = T.Button(win, L["Import"], 110, 26, "primary")
 	b3:SetPoint("BOTTOMRIGHT", -14, 14)
 	b3:SetScript("OnClick", function()
-		local mobs, newPts, bad = Share.Import(eb:GetText())
+		if Share.job then Share.CancelImport(); return end
+        b3:SetText("Cancel")
+        status:SetText("Importing...")
+        local started,err=Share.ImportAsync(eb:GetText(),function(mobs,newPts,bad,respawnAdded,limited)
+        b3:SetText(L["Import"])
 		if not mobs then
 			status:SetText(ns.Hex("bad") .. newPts .. "|r")
 		else
 			status:SetText(string.format(L["Imported %d mob%s, %d new spawn point%s%s."], mobs, mobs == 1 and "" or "s",
 				newPts, newPts == 1 and "" or "s", (bad and bad > 0) and (" (" .. bad .. L[" unreadable parts skipped)"]) or ""))
-			eb:SetText("")
+			if respawnAdded and respawnAdded>0 then status:SetText(status:GetText() .. " Respawn samples: " .. respawnAdded) end
+	  if limited then status:SetText("Import limit reached. Check the applied records and split large codes.") else eb:SetText("") end
 		end
+        end)
+        if not started then b3:SetText(L["Import"]); status:SetText(err) end
 	end)
 	local b4 = T.Button(win, L["Clear"], 70, 26, "ghost")
 	b4:SetPoint("RIGHT", b3, "LEFT", -8, 0)
@@ -199,6 +264,25 @@ end
 -- Live sharing over addon messages
 ---------------------------------------------------------------------------
 local queue = {}
+local received, receivedCount = {}, 0
+local ring, cursor = {}, 1
+local function allowIncoming(sender, text, now)
+ local key=sender.."\031"..text
+ if received[key] and now-received[key]<120 then return false end
+ if not received[key] then
+  local old=ring[cursor]; if old then received[old]=nil else receivedCount=receivedCount+1 end
+  ring[cursor]=key; cursor=cursor%2048+1
+ end
+ received[key]=now; return true
+end
+Share.AllowIncoming=allowIncoming
+local rateWindow, total, perSender = -1, 0, {}
+function Share.AllowRate(sender, now)
+ local window=math.floor(now/10)
+ if window~=rateWindow then rateWindow,total,perSender=window,0,{} end
+ if total>=120 or (perSender[sender] or 0)>=12 then return false end
+ total=total+1; perSender[sender]=(perSender[sender] or 0)+1; return true
+end
 local registered = false
 
 local function channels()
@@ -213,10 +297,10 @@ local function channels()
 end
 
 function Share.Broadcast(msg)
-	if not registered then return end
+	if not registered or type(msg)~="string" or #msg>255 then return end
 	for _, ch in ipairs(channels()) do
 		if #queue >= 40 then table.remove(queue, 1) end
-		queue[#queue + 1] = { ch, msg }
+		queue[#queue + 1] = { ch, msg, GetTime() }
 	end
 end
 
@@ -226,7 +310,7 @@ function Share.SendGroup(msg)
 	local ch = (IsInRaid and IsInRaid() and "RAID") or (IsInGroup and IsInGroup() and "PARTY")
 	if not ch then return end
 	if #queue >= 40 then table.remove(queue, 1) end
-	queue[#queue + 1] = { ch, msg }
+	queue[#queue + 1] = { ch, msg, GetTime() }
 end
 
 -- send at most ~2 messages a second
@@ -237,10 +321,23 @@ sender:SetScript("OnUpdate", function(_, elapsed)
 	if acc < 0.5 or #queue == 0 then return end
 	acc = 0
 	local item = table.remove(queue, 1)
-	local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or _G.SendAddonMessage
+ if GetTime()-item[3]>15 then return end
+	local allowed=false; for _,ch in ipairs(channels()) do if ch==item[1] then allowed=true end end
+ if not allowed then return end
+ local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or _G.SendAddonMessage
 	if send then pcall(send, PREFIX, item[2], item[1]) end
 end)
 
+if sender.RegisterEvent then
+ pcall(sender.RegisterEvent,sender,"GROUP_ROSTER_UPDATE")
+ pcall(sender.RegisterEvent,sender,"PLAYER_GUILD_UPDATE")
+ -- drop only messages for a group or guild you are no longer in
+ sender:SetScript("OnEvent",function(_,event)
+  if event~="GROUP_ROSTER_UPDATE" and event~="PLAYER_GUILD_UPDATE" then return end
+  local open={}; for _,ch in ipairs(channels()) do open[ch]=true end
+  for i=#queue,1,-1 do if not open[queue[i][1]] then table.remove(queue,i) end end
+ end)
+end
 local function coord(v) return math.floor(v * 1000 + 0.5) end
 
 -- worth telling others about: mobs you track, and rares
@@ -280,7 +377,8 @@ Share.PREFIX = PREFIX
 Share.SafeName = safeName
 
 local function onMessage(text, channel, sender)
-	if isMe(sender) then return end
+	if ns.clean then text,sender,channel=ns.clean(text),ns.clean(sender),ns.clean(channel) end
+ if type(text)~="string" or type(sender)~="string" or sender=="" or sender:find("[|%c]") or text:find("%c") or #sender>256 or #text>255 or not ns.db or isMe(sender) then return end
 	-- the Spotter network (Network.lua) has its own rules
 	if channel == "CHANNEL" then
 		if ns.Network then ns.Network.OnMessage(text, sender) end
@@ -291,9 +389,24 @@ local function onMessage(text, channel, sender)
 		if ns.Network and (text:match("^S%d|") or text == "SE") then ns.Network.OnSync(text, sender) end
 		return
 	end
-	local kind, a, b, c, d, e, f = strsplit("|", text)
+ local settings = ns.db.settings
+ if not ((channel == "PARTY" or channel == "RAID") and settings.shareParty or channel == "GUILD" and settings.shareGuild) then return end
+ if not settings.acceptShared then return end
+ if not Share.AllowRate(sender,GetTime()) or not allowIncoming(sender,text,GetTime()) then return end
+	local kind, a, b, c, d, e, f, extra = strsplit("|", text)
+ if extra or not (a and a:match("^%d+$") and b and b:match("^%d+$") and c and c:match("^%d+$") and d and d:match("^%d+$")) then return end
+ if kind=="A" then
+  if not f or #f>120 or not e or #e>24 then return end
+ elseif kind=="C" then
+  if b~="0" or c~="0" or d~="0" or not ns.ValidID(tonumber(a)) then return end
+  if f or (e~="0" and e~="1") then return end
+  if channel~="GUILD" and ns.CampMessage then ns:CampMessage(Ambiguate and Ambiguate(sender,"short") or sender,tonumber(a),e=="1") end
+  return
+ elseif kind=="K" then
+  if f or not e or not e:match("^%d+$") then return end
+ else return end
 	local npcID, mapID, x, y = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
-	if not (npcID and mapID and x and y) or x < 0 or x > 1000 or y < 0 or y > 1000 then return end
+	if not (ns.ValidID(npcID) and ns.ValidID(mapID) and x and y) or not (x>=0 and x<=1000 and y>=0 and y<=1000 and x%1==0 and y%1==0) then return end
 	x, y = x / 1000, y / 1000
 	local s = ns.db.settings
 	-- you keep what your group (or guild) sends when you share with them
@@ -316,12 +429,9 @@ local function onMessage(text, channel, sender)
 		if rare and s.groupRareAlerts then
 			ns:RareSeen(npcID, mobName, mapID, x, y, nil, "party:" .. who)
 		end
-	elseif kind == "C" then
-		if channel ~= "GUILD" and ns.CampMessage then ns:CampMessage(who, npcID, e == "1") end
-	elseif kind == "K" then
-		local t = tonumber(e)
-		if t and ns.RecordKill then ns:RecordKill(npcID, mapID, x, y, t, nil, true) end
-	end
+ elseif kind=="K" and ns.RecordKill then
+  ns:RecordKill(npcID,mapID,x,y,tonumber(e),nil,true)
+ end
 end
 
 local f = CreateFrame("Frame")
@@ -330,7 +440,7 @@ f:RegisterEvent("CHAT_MSG_ADDON")
 f:SetScript("OnEvent", function(_, event, prefix, text, channel, sender)
 	if event == "PLAYER_LOGIN" then
 		local reg = C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or _G.RegisterAddonMessagePrefix
-		if reg then registered = pcall(reg, PREFIX) end
+		if reg then local ok,result=pcall(reg,PREFIX); registered=ok and result~=false end
 	elseif prefix == PREFIX and type(text) == "string" and type(sender) == "string" then
 		local ok, err = pcall(onMessage, text, channel, sender)
 		if not ok then ns:LogError("sharing", err) end

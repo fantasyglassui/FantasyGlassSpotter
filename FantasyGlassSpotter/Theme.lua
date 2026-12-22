@@ -54,7 +54,7 @@ end
 
 local function FG()
 	local api = _G.FantasyGlassUI_API
-	if api and (api.version or 0) >= 1 then return api end
+	if type(api)=="table" and (tonumber(api.version) or 0) >= 1 then return api end
 end
 T.FGUI = FG
 -- does Spotter take its colours and fonts from Fantasy Glass UI's theme? (off: Frosted HUD)
@@ -70,7 +70,7 @@ function T.Refresh()
 	if api and api.GetColor then
 		for _, role in ipairs({ "accent", "border", "bg", "text", "dim", "faint" }) do
 			local ok, r, g, b = pcall(api.GetColor, role)
-			if ok and type(r) == "number" then src[role] = { r, g, b } end
+			if ok and type(r)=="number" and type(g)=="number" and type(b)=="number" and r>=0 and r<=1 and g>=0 and g<=1 and b>=0 and b<=1 then src[role] = { r, g, b } end
 		end
 		src.btn = src.accent
 		src.ink = T.Pale(src.accent) and scaled(src.bg, 0.6) or { 1, 1, 1 }
@@ -89,7 +89,8 @@ function T.Refresh()
 	T.FONTS = defaultFonts()
 	if api and api.GetFonts then
 		local ok, body, head = pcall(api.GetFonts)
-		if ok and type(body) == "string" then
+		if ok and type(body) == "string" and body~="" then
+   if head=="" then head=nil end
 			T.FONTS.body, T.FONTS.medium, T.FONTS.bold = body, body, (type(head) == "string" and head) or body
 			T.FONTS.title = (type(head) == "string" and head) or body
 			T.FONTS.section = T.FONTS.bold

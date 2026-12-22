@@ -31,6 +31,8 @@ local function clean(v)
 	return v
 end
 ns.clean = clean
+function ns.ValidID(v) return type(v)=="number" and v>=1 and v<=2147483647 and v%1==0 end
+function ns.ValidCoordinate(v) return type(v)=="number" and v>=0 and v<=1 end
 
 local defaults = {
 	mobs = {},     -- [npcID] = { name, minLevel, maxLevel, class, maps = { [mapID] = { {x,y,n,t}, ... } } }
@@ -121,6 +123,7 @@ end
 ns.listeners = {}
 function ns:OnChange(fn) table.insert(self.listeners, fn) end
 function ns:Notify()
+ if self.InvalidateFarmMobSpatial then self:InvalidateFarmMobSpatial() end
 	if self.suspendNotify then self.pendingNotify = true; return end
 	for _, fn in ipairs(self.listeners) do
 		local ok, err = pcall(fn)
@@ -131,7 +134,7 @@ end
 -- Errors the add-on caught and survived: kept for Report a problem (last 25, repeats counted)
 ns.errorLog = {}
 function ns:LogError(where, err)
-	local msg = where .. ": " .. tostring(err)
+	local msg = (where .. ": " .. tostring(err)):sub(1,2048)
 	local log = self.errorLog
 	for _, e in ipairs(log) do
 		if e.msg == msg then
@@ -147,10 +150,12 @@ end
 
 -- run fn without a refresh per change, then refresh once
 function ns:Batch(fn)
+	local previous = self.suspendNotify
 	self.suspendNotify = true
 	local ok, err = pcall(fn)
-	self.suspendNotify = false
-	if self.pendingNotify then self.pendingNotify = false; self:Notify() end
+	self.suspendNotify = previous
+ self.importCounts=nil
+	if not previous and self.pendingNotify then self.pendingNotify = false; self:Notify() end
 	if not ok then error(err, 0) end
 end
 
@@ -174,25 +179,32 @@ function ns.NpcIDFromGUID(guid)
 end
 
 function ns.GetMapName(mapID)
-	local info = C_Map.GetMapInfo(mapID)
-	return info and info.name or (L["Map "] .. tostring(mapID))
+	local ok,info = pcall(C_Map and C_Map.GetMapInfo,mapID)
+	if ok and type(info)=="table" and type(clean(info.name))=="string" and info.name~="" then return info.name end
+	return L["Map "] .. tostring(mapID)
 end
 
-function ns.PlayerMapPos()
-	local mapID = C_Map.GetBestMapForUnit("player")
-	if not mapID then return nil end
-	local pos = C_Map.GetPlayerMapPosition(mapID, "player")
+local function position()
+	local mapID = clean(C_Map.GetBestMapForUnit("player"))
+	if not ns.ValidID(mapID) then return nil end
+	local pos = clean(C_Map.GetPlayerMapPosition(mapID, "player"))
 	if not pos then return nil end
 	local x, y = pos:GetXY()
 	x, y = clean(x), clean(y)
-	if not x or not y or (x == 0 and y == 0) then return nil end
+	if not ns.ValidCoordinate(x) or not ns.ValidCoordinate(y) or (x == 0 and y == 0) then return nil end
 	return mapID, x, y
 end
 
+function ns.PlayerMapPos()
+	local ok,map,x,y=pcall(position)
+	if ok then return map,x,y end
+	return nil
+end
+
 local function mapYards(mapID)
-	if C_Map.GetMapWorldSize then
+	if C_Map and C_Map.GetMapWorldSize then
 		local ok, w, h = pcall(C_Map.GetMapWorldSize, mapID)
-		if ok and w and h and w > 0 and h > 0 then return w, h end
+		if ok and type(clean(w))=="number" and type(clean(h))=="number" and w>0 and h>0 and w<math.huge and h<math.huge then return w,h end
 	end
 	return nil
 end
@@ -224,7 +236,12 @@ local function addPoint(mob, mapID, x, y, o)
 	end
 	local now = time()
 	if best then
-		-- the centre is weighted by precision: close and exact sightings pull hardest
+  if fromOthers and best.mine then return false end
+  if not fromOthers and best.others then
+   best.x,best.y,best.n,best.q,best.mine,best.others,best.t=x,y,1,q,true,nil,now
+   return false
+  end
+  -- the centre is weighted by precision: close and exact sightings pull hardest
 		local Q = best.q or (best.n * 0.3)
 		best.x = (best.x * Q + x * q) / (Q + q)
 		best.y = (best.y * Q + y * q) / (Q + q)
@@ -252,7 +269,13 @@ end
 ---------------------------------------------------------------------------
 -- Recording
 ---------------------------------------------------------------------------
-local seenGUID = {}    -- one sighting per spawned mob instance per session
+local seenGUID,seenRing,seenCursor={},{},1
+local function remember(guid,q,map)
+ if type(guid)~="string" or seenGUID[guid] then return end
+ local old=seenRing[seenCursor];if old then seenGUID[old]=nil end
+ seenRing[seenCursor]=guid; seenCursor=seenCursor%20000+1
+ seenGUID[guid]={q=q,m=map}
+end
 -- how precisely your position stands for a unit's: within 10 yards, within 28, or further (nameplate range)
 function ns.UnitPrecision(unit)
 	if CheckInteractDistance then
@@ -288,19 +311,39 @@ end
 -- a zone, city or dungeon map; never the world or a continent (where a "spot" covers half a continent)
 function ns.IsSpotMap(mapID)
 	if type(mapID) ~= "number" then return false end
-	local info = C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+	local ok,info=pcall(C_Map and C_Map.GetMapInfo,mapID)
+ if not ok then info=nil end
 	return not (info and type(info.mapType) == "number" and info.mapType < 3)
 end
 
 function ns:AddSighting(npcID, mapID, x, y, opts)
 	opts = opts or {}
-	if not ns.IsSpotMap(mapID) then return false end
+	if not (self.ValidID(npcID) and self.ValidID(mapID) and self.ValidCoordinate(x) and self.ValidCoordinate(y) and ns.IsSpotMap(mapID)) then return false end
 	local mob = self.db.mobs[npcID]
+ if opts.fromOthers then
+  local count=self.suspendNotify and self.importCounts
+  if not count then
+   count={points=0,mobs=0}
+   for _,record in pairs(self.db.mobs) do
+    count.mobs=count.mobs+1
+    for _,points in pairs(record.maps) do count.points=count.points+#points end
+   end
+   if self.suspendNotify then self.importCounts=count end
+  end
+  if count.points>=50000 or (not mob and count.mobs>=5000) then return false end
+  if mob then
+   local m=0; for _ in pairs(mob.maps) do m=m+1 end
+   if not mob.maps[mapID] and m>=16 then return false end
+   local pts=mob.maps[mapID]; if pts and #pts>=150 then return false end
+  end
+  opts={fromOthers=true,weight=1,name=opts.name,q=opts.q,net=opts.net,level=opts.level,class=opts.class}
+ end
 	if not mob then
+  if self.importCounts then self.importCounts.mobs=self.importCounts.mobs+1 end
 		mob = { maps = {} }
 		self.db.mobs[npcID] = mob
 	end
-	if opts.name and opts.name ~= "" then mob.name = opts.name end
+	if type(opts.name)=="string" and opts.name ~= "" and (not opts.fromOthers or not mob.name) then mob.name = opts.name:sub(1, 120) end
 	local level = opts.level
 	if type(level) == "number" and level > 0 then
 		mob.minLevel = math.min(mob.minLevel or level, level)
@@ -309,14 +352,15 @@ function ns:AddSighting(npcID, mapID, x, y, opts)
 	if opts.class then mob.class = opts.class end
 	local isNew = addPoint(mob, mapID, x, y, { weight = opts.weight, q = opts.q or (opts.fromOthers and 0.3 or 0.5),
 		fromOthers = opts.fromOthers, net = opts.net })
-	if self.FireAPI then self:FireAPI("SIGHTING", npcID, mapID, x, y, opts.fromOthers and "shared" or "mine") end
+	if self.importCounts and isNew then self.importCounts.points=self.importCounts.points+1 end
+ if self.FireAPI then self:FireAPI("SIGHTING", npcID, mapID, x, y, opts.fromOthers and "shared" or "mine") end
 	self:Notify()
 	return isNew
 end
 
 -- a unit counts as "seen" once per spawned instance (GUID)
 function ns:SeenGUID(guid) return seenGUID[guid] end
-function ns:MarkSeen(guid) seenGUID[guid] = seenGUID[guid] or { q = 2, m = 0 } end -- (an exact marker sighting)
+function ns:MarkSeen(guid) remember(guid,2,0) end -- (an exact marker sighting)
 
 local function recordUnit(unit)
 	if ns.ScanPaused and ns:ScanPaused() then return end
@@ -349,7 +393,7 @@ local function recordUnit(unit)
 	local mapID, x, y = ns.PlayerMapPos()
 	if not mapID then return end -- e.g. inside instances with no map position
 	local q = ns.UnitPrecision(unit)
-	seenGUID[guid] = { q = q, m = mapID }
+	remember(guid,q,mapID)
 
 	local level = clean(UnitLevel(unit))
 	local class = clean(UnitClassification(unit))
@@ -379,13 +423,15 @@ local RANKS = { [0] = "normal", "elite", "rareelite", "worldboss", "rare" }
 ns.RANKS = RANKS
 
 function ns:EnsureData()
-	if self.bundled then return true end
+	if type(self.bundled)=="table" then return true end
 	if self.dataTried then return false end
 	self.dataTried = true
 	local load = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
-	local reason
-	if load then local _, _, why = pcall(load, "FantasyGlassSpotter_Data"); reason = why end
-	if not self.bundled then
+	local ok, loaded, reason
+	if load then ok, loaded, reason = pcall(load, "FantasyGlassSpotter_Data") end
+	if type(self.bundled)~="table" then
+		self.bundled=nil
+		self.dataFailure=reason or (ok and "incomplete" or "load failed")
 		self:Print(L["The spawn database (FantasyGlassSpotter_Data) isn't installed or is disabled"]
 			.. (reason and (" (" .. tostring(reason) .. ")") or "") .. L[". Only your own sightings are available."])
 		return false
@@ -712,14 +758,16 @@ function ns:WaypointNearestTracked()
 end
 
 function ns:WaypointAt(mapID, x, y, title, quiet)
-	if TomTom and TomTom.AddWaypoint then
-		TomTom:AddWaypoint(mapID, x, y, { title = title })
-	elseif C_Map.SetUserWaypoint and UiMapPoint and C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(mapID) then
-		C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))
+	if type(TomTom)=="table" and type(TomTom.AddWaypoint)=="function" then
+  local ok,handle=pcall(TomTom.AddWaypoint,TomTom,mapID,x,y,{title=title})
+  if not ok then self:LogError("TomTom",handle);return false end
+		if quiet then return handle end
+	elseif C_Map and C_Map.SetUserWaypoint and UiMapPoint and C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(mapID) then
+		if C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y)) == false then return false end
 		if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
 			C_SuperTrack.SetSuperTrackedUserWaypoint(true)
 		end
-	end
+	elseif quiet then return false end
 	if not quiet then self:Print(string.format("%s: %s %.1f, %.1f", title or "?", self.GetMapName(mapID), x * 100, y * 100)) end
 end
 
@@ -732,6 +780,7 @@ function ns:ItemName(itemID)
 	local it = self.items and self.items[itemID]
 	local name = (self.itemNames and self.itemNames[itemID]) or (it and it[1]) or nil
 	if name then return name end
+ if self.foreverItemNames and self.foreverItemNames[itemID] then return self.foreverItemNames[itemID] end
 	if C_Item and C_Item.GetItemNameByID then
 		local ok, n = pcall(C_Item.GetItemNameByID, itemID)
 		if ok and type(n) == "string" and n ~= "" then return n end
@@ -897,9 +946,10 @@ f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= ADDON then return end
-		FantasyGlassSpotterDB = FantasyGlassSpotterDB or {}
+		if type(FantasyGlassSpotterDB)~="table" then FantasyGlassSpotterDB={} end
 		applyDefaults(FantasyGlassSpotterDB, defaults)
 		ns.db = FantasyGlassSpotterDB
+  ns:ValidateSavedData()
 		f:UnregisterEvent("ADDON_LOADED")
 		f:RegisterEvent("PLAYER_TARGET_CHANGED")
 		f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
@@ -907,6 +957,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
 		if ns.OnReady then ns:OnReady() end
 	elseif event == "PLAYER_LOGIN" then
 		migrateFromSpawnScout()
+  applyDefaults(ns.db,defaults)
+  ns:ValidateSavedData()
 		-- 2.0.0's presets switched every herb and ore on, which slows the game: start from none
 		if ns.db and not ns.db.nodesCleared201 then
 			wipe(ns.db.settings.nodes)

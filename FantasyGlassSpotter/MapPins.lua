@@ -269,11 +269,12 @@ local function projector(srcMap, dstMap)
 end
 
 local function isDescendant(srcMap, dstMap)
-	local info = C_Map.GetMapInfo(srcMap)
+	if not C_Map or type(C_Map.GetMapInfo)~="function" then return false end
+ local ok,info=pcall(C_Map.GetMapInfo,srcMap)
 	local guard = 0
-	while info and info.parentMapID and info.parentMapID > 0 and guard < 10 do
+	while ok and type(info)=="table" and ns.ValidID(ns.clean(info.parentMapID)) and guard<10 do
 		if info.parentMapID == dstMap then return true end
-		info = C_Map.GetMapInfo(info.parentMapID)
+		ok,info=pcall(C_Map.GetMapInfo,info.parentMapID)
 		guard = guard + 1
 	end
 	return false
@@ -357,7 +358,7 @@ function ns:RefreshWorldMap()
 			end
 			if proj then
 				local pinSize = (stitched or srcMap == mapID) and size or size * 0.7
-				for _, p in ipairs(self:PointsFor(npcID, srcMap)) do
+				for _, p in ipairs(self:FarmMobPoints(npcID, srcMap)) do
 					local x, y = proj(p.x, p.y)
 					if x and x >= lo and x <= hi and y >= lo and y <= hi then
 						used = used + 1
@@ -550,8 +551,9 @@ driver:SetScript("OnUpdate", function(_, elapsed)
 	local cw = canvas:GetWidth()
 	if dirty or mapID ~= lastMap or scale ~= lastScale or cw ~= lastW then
 		lastMap, lastScale, lastW = mapID, scale, cw
-		ns:RefreshWorldMap()
-	end
+		local ok,err=ns:ProfileCall("world map",ns.RefreshWorldMap,ns)
+  if not ok then ns:LogError("world map",err) end
+ end
 end)
 
 -- Show one mob on the world map without tracking it, and open the map on

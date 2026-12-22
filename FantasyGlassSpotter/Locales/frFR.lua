@@ -851,3 +851,17 @@ L["Herbs and ore you find are kept"] = "Les herbes et minerais trouvés sont gar
 L["Gather where the database has nothing and the spot goes on your maps, and other players' too."] = "Récolte là où la base n'a rien et l'emplacement apparaît sur tes cartes, et sur celles des autres joueurs."
 L["Send your data on the website"] = "Envoie tes données sur le site"
 L["Contribute data now opens spotter.fantasyglassui.com/#send: paste your code, no GitHub account needed."] = "Contribuer ouvre maintenant spotter.fantasyglassui.com/#send : colle ton code, aucun compte GitHub requis."
+
+L["Farming"] = "Farm"
+L["Open /fgs farmui to compare drops, plan a route and track loot."] = "Ouvrez /fgs farmui pour comparer les butins, planifier un trajet et suivre les objets reçus."
+L["Field favorites"] = "Favoris"
+L["Save a source per character. Use Field to revisit it or check the installed observations."] = "Enregistrez vos sources par personnage. Retrouvez-les dans Field et consultez les observations."
+L["Progress"] = "Progression"
+L["Set an item goal and resume a saved route after a reload."] = "Fixez un objectif et reprenez un trajet enregistré après le rechargement."
+
+L["Farm planner"] = "Planifier"
+L["Group member killed it "] = "Tué par le groupe il y a "
+L[", respawn varies here"] = ", réapparition variable ici"
+L["Spotter farming"] = "Spotter : farm"
+L["Spotter: farming"] = "Spotter : farm"
+L["%d kills  /  %.1f min"] = "%d victimes  /  %.1f min"

@@ -1,0 +1,14 @@
+Source and redistribution notes   |   22 December 2026
+WoW Forever Community Data Pack v33. Observations © 2026 Solar Beam Studio
+(WowAddons) and Petit Oeil contributors under CC BY 4.0.
+https://wowaddons.gg/data
+https://creativecommons.org/licenses/by/4.0/
+Keep ForeverPackLicense.txt and ForeverCommunityNotice.txt. FieldIndex.lua
+is a filtered transformation of community object IDs, labels, rare ranks and
+coordinates from the v33 database identified in the existing notice. The
+English label Battered Chest groups three objects named Coffre endommagé
+(2849, 106318, 106319) with observed non-quest loot. Positions are converted
+to map percentages and rounded. The extra 26 locations supplement 36 Solid
+Chest locations. Total native gathering and chest positions are 1,038.
+Fishing remains at zero verified pools. Future native pool data uses Pools.
+
