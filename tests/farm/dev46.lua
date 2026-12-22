@@ -62,7 +62,7 @@ for _,t in ipairs({30,100,240}) do table.insert(ns.db.localRespawn[3],{m=4,x=.1,
 local med,n,mad=ns:LocalRespawnEstimate(3,4,.1,.1)
 assert(med==100 and mad==70 and n==3)
 local text,down=ns:PointStatus(3,4,.1,.1)
-assert(text:find("Variable") and not down)
+assert(text:find("varies") and not down)
 ns.db.localRespawn[3][1].v=99
 assert(select(2,ns:PointStatus(3,4,.1,.1)))
 print("DEV46 persisted sample reuse protection and variable respawn guard passed")
