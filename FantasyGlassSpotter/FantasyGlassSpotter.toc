@@ -6,7 +6,7 @@
 ## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
 ## X-Curse-Project-ID: 1882649
 ## Author: DustyMouse
-## Version: 2.3.1
+## Version: 2.3.2
 ## OptionalDeps: OpenMap, TomTom, FantasyGlassUI, Questie, AetherGuide
 ## SavedVariables: FantasyGlassSpotterDB
 ## IconTexture: Interface\AddOns\FantasyGlassSpotter\Media\icon

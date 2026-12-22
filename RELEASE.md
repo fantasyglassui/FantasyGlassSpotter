@@ -1,3 +1,7 @@
+## 2.3.2
+
+- **Newer community data: the WoW Forever Community Data Pack v33** (December 22, 2026), up from v29: 858 creatures the database lacked (was 746), 3,796 new spawn spots (was 3,334), 300 herb, ore and chest spots (was 231), and drop chances for 2,131 items (was 2,014).
+
 ## 2.3.1
 
 - **Catch-up is sturdier.** Spotter now checks the game's answer to each whisper. A player only claims a catch-up once a whisper actually got through, so if they can't reach you (another faction, or whispers not allowed), someone else can answer. If no whisper gets through, the answer goes on the Spotter channel instead, addressed to you and kept short.
