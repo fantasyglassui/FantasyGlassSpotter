@@ -5,12 +5,10 @@ local function integer(n,low,high)
  return type(n)=="number" and n>=low and n<=high and n%1==0
 end
 local function copyStops(stops)
- if type(stops)~="table" or #stops<1 or #stops>400 then return end
+ if not ns.ValidRouteStops(stops) then return end
  local points={}
- for i in pairs(stops) do if not integer(i,1,#stops) then return end end
  for i=1,#stops do
   local p=stops[i]
-  if type(p)~="table" or not ns.ValidCoordinate(p.x) or not ns.ValidCoordinate(p.y) then return end
   points[i]={x=p.x,y=p.y,n=integer(p.n,1,1000000) and p.n or 1}
  end
  return points
@@ -32,9 +30,12 @@ local function snapshot(r)
    if type(name)=="string" and #node<256 then node[#node+1]=name end
   end
  end
- return {node=node,saved=type(r.saved)=="string" and r.saved or nil,mapID=r.mapID,stops=stops,idx=r.idx,laps=r.laps or 0,kind=kind,label=label,
+ local copy={node=node,saved=type(r.saved)=="string" and r.saved or nil,mapID=r.mapID,stops=stops,idx=r.idx,laps=r.laps or 0,kind=kind,label=label,
          respawn=respawn,npc=ns.ValidID(r.npc) and r.npc or nil}
+ if ns.CopyCoachTags then ns.CopyCoachTags(r,copy) end
+ return copy
 end
+ns.CoachSnapshot=snapshot
 function ns:ValidateFarmResume()
  self.db.farmResume=snapshot(self.db.farmResume)
 end

@@ -34,6 +34,29 @@ ns.clean = clean
 function ns.ValidID(v) return type(v)=="number" and v>=1 and v<=2147483647 and v%1==0 end
 function ns.ValidCoordinate(v) return type(v)=="number" and v>=0 and v<=1 end
 
+-- shared limits and checks for the saved route library
+ns.RouteLimits={routes=50,stops=400,name=80}
+-- a usable route name: trimmed, 1 to 80 bytes, no pipes or control characters
+function ns.RouteName(value)
+ if type(value)~='string' then return end
+ local name=value:match('^%s*(.-)%s*$')
+ if name=='' or #name>ns.RouteLimits.name or name:find('[|%c]') then return end
+ return name
+end
+-- names match without regard to case
+function ns.RouteNameKey(name) return type(name)=='string' and name:lower() or nil end
+-- 1 to 400 stops, each with valid map coordinates
+function ns.ValidRouteStops(stops)
+ if type(stops)~='table' then return false end
+ local n=#stops
+ if n<1 or n>ns.RouteLimits.stops then return false end
+ for i=1,n do
+  local p=stops[i]
+  if type(p)~='table' or not ns.ValidCoordinate(p.x) or not ns.ValidCoordinate(p.y) then return false end
+ end
+ return true
+end
+
 local defaults = {
 	mobs = {},     -- [npcID] = { name, minLevel, maxLevel, class, maps = { [mapID] = { {x,y,n,t}, ... } } }
 	tracked = {},  -- [npcID] = iconIndex (1-8)

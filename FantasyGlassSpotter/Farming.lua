@@ -1,23 +1,12 @@
 local _, ns = ...
 local L = ns.L
-local function valid(p) return type(p)=='table' and ns.ValidCoordinate(p.x) and ns.ValidCoordinate(p.y) end
-local function store(self)
- if type(self.db.savedRoutes)~='table' then self.db.savedRoutes={} end
- return self.db.savedRoutes
-end
-function ns:SaveFarmRoute(name)
- local r=self.route; if not r or #name==0 or #name>80 or #r.stops>400 or not self.ValidID(r.mapID) then return false end
- local s=store(self); local n=0; for _ in pairs(s) do n=n+1 end
- if n>=50 and not s[name] then return false end
- local points={}; for _,p in ipairs(r.stops) do if not valid(p) then return false end; points[#points+1]={x=p.x,y=p.y} end
- if #points==0 then return false end
- s[name]={saved=name,t=time(),node=r.node,respawn=r.respawn,mapID=r.mapID,stops=points,kind=r.kind,label=r.label,npc=r.npc}; return true
-end
 function ns:LoadFarmRoute(name)
- local r=store(self)[name]; if type(r)~='table' or not self.ValidID(r.mapID) or type(r.stops)~='table' or #r.stops==0 or #r.stops>400 then return false end
- local points={}; for _,p in ipairs(r.stops) do if not valid(p) then return false end; points[#points+1]={x=p.x,y=p.y} end
- if self.RestoreFarmRoute then r.t=time(); return self:RestoreFarmRoute({node=r.node,saved=name,respawn=r.respawn,mapID=r.mapID,stops=points,idx=1,kind=r.kind,label=name,npc=r.npc}) end
- self:StartRoute({[r.mapID]=points},name,{mapID=r.mapID,kind=r.kind,wholeZone=true}); return true
+ local key,r=self:FindSavedRoute(name)
+ if not r then return false end
+ if not self:RestoreFarmRoute({coachSource=r.coachSource,coachPlan=r.coachPlan,node=r.node,saved=key,respawn=r.respawn,mapID=r.mapID,
+  stops=r.stops,idx=1,kind=r.kind,label=key,npc=r.npc}) then return false end
+ r.t=time()
+ return true
 end
 local function readBags()
  local counts={}
@@ -63,7 +52,7 @@ local function stats(self,f,detail)
  if detail then for i=1,math.min(20,#gains) do local g=gains[i]; self:Print(string.format(L["Item %d: +%d"],g.id,g.n)) end end
 end
 function ns:FarmCommand(rest)
- local cmd,name=rest:match('^(%S*)%s*(.-)$'); local s=store(self)
+ local cmd,name=rest:match('^(%S*)%s*(.-)$')
  if cmd=='history' then return self:ShowFarmHistory()
  elseif cmd=='fee' then
   local v=tonumber(name); if not v or v~=v or v<0 or v>100 then self:Print(L["Usage: /fgs farm fee PERCENT (0-100)"]); return end
@@ -85,14 +74,19 @@ function ns:FarmCommand(rest)
   table.sort(rows,function(a,b) if a.rate==b.rate then return a.n>b.n end return a.rate>b.rate end)
   self:Print(string.format(L["Forever skinning: %s — %d sources"],self:ItemName(id) or tostring(id),#rows))
   for i=1,math.min(20,#rows) do local r=rows[i]; self:Print(string.format(L["%s (%d): %.1f%%, %d samples"],self:NpcName(r.npc) or tostring(r.npc),r.npc,r.rate*100,r.n)) end
- elseif cmd=='save' then self:Print(self:SaveFarmRoute(name) and L["Route saved."] or L["Cannot save route."])
+ elseif cmd=='save' then local ok,msg=self:SaveFarmRoute(name); self:Print(ok and L["Route saved."] or msg)
  elseif cmd=='load' then self:Print(self:LoadFarmRoute(name) and L["Route loaded."] or L["Invalid or missing route."])
- elseif cmd=='delete' then s[name]=nil; self:Print(L["Route removed."])
- elseif cmd=='list' then for k in pairs(s) do self:Print(tostring(k)) end
+ elseif cmd=='delete' then self:DeleteSavedRoute(name)
+ elseif cmd=='list' then for k in pairs(self.db.savedRoutes or {}) do self:Print(tostring(k)) end
  elseif cmd=='start' then
   if self.farmSession then self:Print(L["Session already active."]); return end
   if self.RememberFarmKill and self.db.settings and self.db.settings.bundled then self:EnsureData() end
   self.farmSession={start=GetTime(),startMap=self.PlayerMapPos(),money=GetMoney(),kills=0,personalKills=0,loot={},bags=bags()}
+  if self.CoachTick then
+   self:FarmProfile().coach.checkpoint=nil
+   self:BeginCoachTrip(self.farmSession)
+   self:CoachTick(self.farmSession,true)
+  end
   if self.BeginFarmComparison then self:BeginFarmComparison(self.farmSession) end
   if self.RefreshFarmTracker then self:RefreshFarmTracker() end
   self:Print(L["Farming session started."])

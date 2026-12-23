@@ -67,7 +67,12 @@ function ns:RecordFarmLoot(message,line)
     line=readable(line)
     if type(line)=="number" and line>0 and line<math.huge and repeated(s,"seenLootLines",line) then return end
     s.lootRevision=(s.lootRevision or 0)+1
-    s.loot=s.loot or {}; s.loot[id]=(s.loot[id] or 0)+n; return true
+    s.loot=s.loot or {}; s.loot[id]=(s.loot[id] or 0)+n
+    if self.CoachLoot then
+     local ok,err=pcall(self.CoachLoot,self,s,id,n)
+     if not ok then self:LogError("Coach loot",err) end
+    end
+    return true
    end
    if id then return end -- Never reinterpret a malformed stack as a single drop.
   end
@@ -144,6 +149,10 @@ ns.farmWindowAvailable=register("LOOT_OPENED")
 local function closeSession()
  local s=ns.farmSession
  if not s or not ns.db then return end
+ if ns.CoachCheckpoint then
+  local ok,err=pcall(ns.CoachCheckpoint,ns,s)
+  if not ok then ns:LogError("Coach checkpoint",err) end
+ end
  -- A clean reload/logout is a session boundary. Save totals, never raw GUIDs or bag data.
  local summary=ns:FarmSummary(s)
  if summary.elapsed>=60 or summary.kills>0 or next(s.loot or {}) or summary.net~=0 then
@@ -195,6 +204,7 @@ function ns:ValidateFarmHistory()
 end
 function ns:FinishFarmSession(s,q,auto)
  if s.closed then return end
+ if self.CoachTick then pcall(self.CoachTick,self,s,true) end
  self:ValidateFarmHistory()
  local list=self.db.farmHistory
  table.insert(list,1,{elapsed=q.elapsed,kills=q.kills,unknown=q.unknown,estimate=q.auctionNetEstimate,

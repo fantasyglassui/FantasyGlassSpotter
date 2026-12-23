@@ -1572,9 +1572,9 @@ do
   -- codes
   ns.route.node = nil
   local code = ns:RouteCode()
-  check(code and code:find("^FGSR1;12;mob;Kobolds;"), "a route turns into a code: " .. tostring(code))
+  check(code and code:find("^FGSR1;12;mob;Kobold loop;"), "a route turns into a code, named as saved: " .. tostring(code))
   local def = ns:ParseRouteCode(code)
-  check(def and def.mapID == 12 and #def.stops == 3 and math.abs(def.stops[2].x - 0.45) < 0.001 and def.label == "Kobolds", "and back, coordinates intact")
+  check(def and def.mapID == 12 and #def.stops == 3 and math.abs(def.stops[2].x - 0.45) < 0.001 and def.label == "Kobold loop", "and back, coordinates intact")
   local bad, why = ns:ParseRouteCode(code:sub(1, -6) .. "zz;" .. code:sub(-2))
   check(not bad and why, "a changed or cut code is refused: " .. tostring(why))
   check(not ns:ParseRouteCode("hello"), "random text isn't a route")
@@ -1583,9 +1583,16 @@ do
   for i = 1, #evil do s2 = (s2 * 31 + evil:byte(i)) % 1296 end
   local B = "0123456789abcdefghijklmnopqrstuvwxyz"
   evil = evil .. ";" .. B:sub(math.floor(s2 / 36) + 1, math.floor(s2 / 36) + 1) .. B:sub(s2 % 36 + 1, s2 % 36 + 1)
-  local d2 = ns:ParseRouteCode(evil)
-  check(d2 and not d2.label:find("|", 1, true), "codes from others can't carry colour or escape codes: " .. tostring(d2 and d2.label))
-  check(d2 and d2.node and #d2.node == 1 and d2.node[1] == "Peacebloom", "and only name herbs and ore Spotter knows")
+  local function signed(body)
+    local sum = 0
+    for i = 1, #body do sum = (sum * 31 + body:byte(i)) % 1296 end
+    return body .. ";" .. B:sub(math.floor(sum / 36) + 1, math.floor(sum / 36) + 1) .. B:sub(sum % 36 + 1, sum % 36 + 1)
+  end
+  check(not ns:ParseRouteCode(evil), "codes from others with colour or escape codes are refused")
+  local unknown, whyUnknown = ns:ParseRouteCode(signed("FGSR1;12;node;Herbs;Peacebloom~Not a node;" .. string.rep("0a0a", 2)))
+  check(not unknown and whyUnknown, "a code naming herbs or ore Spotter doesn't know is refused: " .. tostring(whyUnknown))
+  local herbs = ns:ParseRouteCode(signed("FGSR1;12;node;Herbs;Peacebloom;" .. string.rep("0a0a", 2)))
+  check(herbs and herbs.node and #herbs.node == 1 and herbs.node[1] == "Peacebloom", "and one naming known herbs is accepted")
   ns:ShareRoute()
   check(FantasyGlassSpotterCopyFrame:IsShown(), "sharing shows the code to copy")
   ns:StopRoute()
@@ -1601,17 +1608,19 @@ do
   ns:RouteRemoveStop(1)
   check(#ns.route.stops == 3 and ns.route.idx == 2, "and are removed, the current stop kept")
   ns:SaveRoute()
-  check(#ns.db.savedRoutes["Kobolds"].stops == 3, "the edited loop saves under its name")
+  check(#ns.db.savedRoutes["Kobold loop"].stops == 3, "the edited loop saves under its name")
   ns:StopRoute()
   check(not ns.routeEditing, "stopping the route ends editing")
-  for i = 1, 55 do ns.db.savedRoutes["r" .. i] = { mapID = 12, stops = { { x = 0.5, y = 0.5 } }, t = i } end
+  ns.db.savedRoutes = {}
+  for i = 1, 50 do ns.db.savedRoutes["r" .. i] = { mapID = 12, stops = { { x = 0.5, y = 0.5 } }, t = i } end
   ns:LoadRoute({ mapID = 12, label = "x", stops = { { x = 0.1, y = 0.1 } } }, true)
-  ns:SaveRoute("newest")
+  local okFull = ns:SaveFarmRoute("newest")
   local n = 0
   for _ in pairs(ns.db.savedRoutes) do n = n + 1 end
-  check(n == 50 and ns.db.savedRoutes.newest and not ns.db.savedRoutes.r1, "saved routes stay at 50, oldest dropped")
-  ns:DeleteSavedRoute("newest")
-  check(not ns.db.savedRoutes.newest, "saved routes can be deleted")
+  check(not okFull and n == 50 and ns.db.savedRoutes.r1, "a full library keeps every route and refuses a new one")
+  check(ns:SaveFarmRoute("R1") and #ns.db.savedRoutes.r1.stops == 1 and ns.db.savedRoutes.r1.stops[1].x == 0.1, "an existing name (any case) is updated")
+  ns:DeleteSavedRoute("r2")
+  check(not ns.db.savedRoutes.r2, "saved routes can be deleted")
   ns:StopRoute()
   ns.db.savedRoutes = {}
   -- waypoint from a map marker: a left click

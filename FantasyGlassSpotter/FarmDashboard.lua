@@ -82,15 +82,23 @@ function ns:RouteForFarmSource(npc,map)
 end
 
 -- Shared list and details pane. Build once, then update only the active view.
-local panel
-function ns:ToggleFarmDashboard()
+local panel,dashboard
+function ns:ToggleFarmDashboard(target)
  if not self.MakeFarmViews or not self.FarmPreview then
   return self:Print(L["FarmViews.lua is missing. Check the addon TOC and restart the client."])
  end
- if panel then panel:SetShown(not panel:IsShown()); return end
+ if panel then
+  if target=="Coach" and self.SyncCoach then
+   self:SyncCoach()
+   if panel:IsShown() then dashboard:open(target)
+   else dashboard.active=dashboard.coach;panel:Show() end
+  else panel:SetShown(not panel:IsShown()) end
+  return
+ end
  local T=self.Theme
  local f=T.Window("FantasyGlassSpotterFarmDashboard",840,562,L["Farming"])
  local ui={views={},entries={},page=1,selected=1}
+ dashboard=ui
  local function text(parent,x,y,width,size,role,align)
   local t=T.Text(parent,size,role)
   t:SetPoint("TOPLEFT",x,-y); t:SetWidth(width)
@@ -109,7 +117,7 @@ function ns:ToggleFarmDashboard()
  plate(534,94,290,450,.55)
  local top=text(f,180,13,458,12,"dim","RIGHT")
  local session
- local indicator=text(f,535,59,285,11,"dim","RIGHT")
+ local indicator=text(f,self.MakeCoachView and 604 or 535,59,self.MakeCoachView and 216 or 285,11,"dim","RIGHT")
  local function header()
   local s=self.farmSession
   if s then
@@ -131,7 +139,7 @@ function ns:ToggleFarmDashboard()
  session=button(f,L["Start session"],650,7,138,27,function()
   self:FarmCommand(self.farmSession and "stop" or "start")
   header()
-  if ui.active.title=="Sessions" or ui.active.title=="Review" then ui.active:refresh() end
+  if ui.active.title=="Sessions" or ui.active.title=="Review" or ui.active.title=="Coach" then ui.active:refresh() end
  end,"primary")
  local title=text(f,548,106,258,15,"title")
  local subtitle=text(f,548,130,258,12,"accent")
@@ -182,7 +190,7 @@ function ns:ToggleFarmDashboard()
    end
   end
   prev:SetEnabled(ui.page>1); nextPage:SetEnabled(ui.page<pages)
-  counter:SetText(ui.active.title=="Review" and (ui.page.." / "..pages) or string.format(L["%d results   /   %d of %d"],count,ui.page,pages))
+  counter:SetText((ui.active.title=="Review" or ui.active.title=="Coach") and (ui.page.." / "..pages) or string.format(L["%d results   /   %d of %d"],count,ui.page,pages))
   if count==0 then
    ui:detail(L["No selection"],"",{L["Choose a result to see details."]})
   else
@@ -240,7 +248,7 @@ function ns:ToggleFarmDashboard()
   local page=CreateFrame("Frame",nil,f)
   page:SetPoint("TOPLEFT",16,-96); page:SetSize(510,28); page:Hide()
   local v={title=name,fields={},frame=page}
-  local width=self.maxTabs==7 and 73 or self.maxTabs==6 and 86 or 103
+  local width=self.maxTabs==8 and 73 or self.maxTabs==7 and 73 or self.maxTabs==6 and 86 or 103
   local x=16+#self.views*width
   v.tab=button(f,name,x,51,width-6,29,function() self:open(name) end)
   self.views[#self.views+1]=v
@@ -262,7 +270,7 @@ function ns:ToggleFarmDashboard()
    for _,field in ipairs(v.fields) do field:ClearFocus() end
    v.tab:SetSelected(on); v.frame:SetShown(on)
   end
-  local compact=name=="Review"
+  local compact=name=="Review" or name=="Coach"
   counter:ClearAllPoints()
   counter:SetPoint("TOPLEFT",compact and 293 or 234,-526)
   counter:SetWidth(compact and 75 or 134)
@@ -272,7 +280,7 @@ function ns:ToggleFarmDashboard()
   else self.active:refresh(arg) end
   header()
  end
- ui.maxTabs=self.MakeFieldView and 7 or self.MakeFarmReview and 6 or 5
+ ui.maxTabs=self.MakeCoachView and 8 or self.MakeFieldView and 7 or self.MakeFarmReview and 6 or 5
  self:MakeFarmViews(ui)
  if self.MakeFarmReview then self:MakeFarmReview(ui) end
  if self.MakeFieldView then
@@ -296,10 +304,15 @@ function ns:ToggleFarmDashboard()
    local r=current()
    local tab=ui.active.title
    star:SetShown(map~=nil and (tab=="Planner" or tab=="Gather"))
-   heat:SetShown(map~=nil)
+   heat:SetShown(map~=nil and tab~="Coach")
    heat:SetSelected(ns:FarmProfile().heat)
    mark:SetShown(map~=nil and tab=="Gather" and r and r.node~=nil or false)
   end
+ end
+ if self.MakeCoachView then
+  self:MakeCoachView(ui)
+  ui.coach=ui.views[#ui.views]
+  if target=="Coach" then ui.active=ui.coach end
  end
  local function fit()
   local target=(self.db.settings and self.db.settings.windowScale) or 1

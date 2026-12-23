@@ -9,7 +9,7 @@ local L = ns.L
 local RUN_SPEED = 7        -- yards per second on foot
 local MOUNT_SPEED = 11.2   -- 60% mount
 local CLUSTER_YARDS = 25   -- points closer than this become one stop
-local MAX_STOPS = 400      -- a whole zone's veins or herbs fit; more is thinned evenly
+local MAX_STOPS = ns.RouteLimits.stops      -- a whole zone's veins or herbs fit; more is thinned evenly
 local REACHED_YARDS = 35
 local AREA_LOOP_YARDS = 2500 -- a mob or item loop longer than this is cut down to the best area
 local AREA_YARDS = 300       -- the radius of that area
@@ -490,6 +490,10 @@ watcher:SetScript("OnUpdate", function(_, elapsed)
 	if acc < 0.5 then return end
 	acc = 0
 	local R = ns.route
+ if ns.farmSession and ns.CoachTick and GetTime()>=(ns.farmSession.nextCoach or 0) then
+  local ok,err=ns:ProfileCall("coach",ns.CoachTick,ns,ns.farmSession)
+  if not ok then ns:LogError("Coach",err) end
+ end
  if ns.farmSession and ns.RefreshFarmTracker and ns.FarmProfile and ns:FarmProfile().compact then
   if ns.ProfileCall then
    local ok,err=ns:ProfileCall("farm tracker",ns.RefreshFarmTracker,ns)
@@ -598,7 +602,14 @@ function ns:RefreshFarmTracker()
   local p=self:FarmProfile()
   local stats=string.format(L["%.1f min   /   %d kills   /   %.2fg/h est.   /   %d unpriced"],q.elapsed/60,q.kills,q.auctionNetHourly/10000,q.unknown)
   if standalone then bar.title:SetWidth(394);bar.title:SetText(stats) else bar.title:SetWidth(300) end
-  if p.goal then
+  if p.coach and p.coach.key then
+   local done=0
+   for _,target in ipairs(p.coach.items) do if self.CoachHave(s,target.id)>=target.qty then done=done+1 end end
+   local left=math.max(0,p.coach.minutes*60-self.CoachElapsed(s))
+   local a=s.coach
+   local rate=a and a.rate and string.format(L["%.1f/h"],a.rate) or L["Learning"]
+   bar.run:SetText(string.format(L["Coach   %d/%d targets    %s left    %s    %.2fg/h"],done,#p.coach.items,ns.FormatDuration(left),rate,q.auctionNetHourly/10000))
+  elseif p.goal then
    local progress=string.format("%s   %s",self:ItemName(p.goal) or (L["Item "]..p.goal),self:FarmGoalStatus())
    bar.run:SetText(standalone and progress or string.format(L["%d kills   %.2fg/h   /   %s"],q.kills,q.auctionNetHourly/10000,progress))
   else bar.run:SetText(standalone and L["Farming session   /   Set an item target in Review > Goals"] or stats) end
@@ -639,23 +650,27 @@ end
 
 -- Saved loops, route codes and the route editor
 ---------------------------------------------------------------------------
-local SAVED_MAX = 50       -- saved loops kept (the oldest goes)
-local MAX_SAVED_STOPS = 400 -- saved, shared and edited loops
+local function copyNodes(nodes)
+ if type(nodes)~="table" then return nodes end
+ local out={}
+ for i,n in ipairs(nodes) do out[i]=n end
+ return out
+end
 
 -- run a loop exactly as given (a saved or shared one, or one you edited): no clustering or reordering
 function ns:LoadRoute(def, quiet)
-	if not (def and def.mapID and def.stops and #def.stops > 0) then return false end
+	if type(def)~="table" or not self.ValidID(def.mapID) or not self.ValidRouteStops(def.stops) then return false end
 	local stops = {}
-	for i, s in ipairs(def.stops) do
-		if i > MAX_SAVED_STOPS then break end
+	for _, s in ipairs(def.stops) do
 		stops[#stops + 1] = { x = s.x, y = s.y, n = s.n or 1 }
 	end
-	local node = def.node
+	local node = copyNodes(def.node)
 	if type(node) == "table" and #node == 1 then node = node[1] end
 	self.route = {
 		mapID = def.mapID, npc=def.npc, stops = stops, idx = 1, label = def.label or L["Your route"], kind = def.kind,
 		node = node, respawn = def.respawn, length = loopLength(stops, yardsFn(def.mapID)), saved = def.saved,
 	}
+ if self.CopyCoachTags then self.CopyCoachTags(def,self.route) end
  self.routeEditing=nil
  self:RefreshFarmGuidance()
  if self.ShowRouteBar then self:ShowRouteBar() end
@@ -676,32 +691,55 @@ local function routeChanged(R)
 	if ns.UpdateRouteBar then ns:UpdateRouteBar() end
 end
 
-local function asDef(R, name)
-	local stops = {}
-	for _, s in ipairs(R.stops) do stops[#stops + 1] = { x = s.x, y = s.y, n = s.n } end
-	return { mapID = R.mapID, npc=R.npc, label = R.label, kind = R.kind, node = R.node, respawn = R.respawn, stops = stops, saved = name }
+-- Return the stored spelling for updates and confirmations.
+function ns:FindSavedRoute(value)
+ local name=self.RouteName(value)
+ if not name then return end
+ local routes=self.db.savedRoutes
+ if routes[name] then return name,routes[name] end
+ local key=self.RouteNameKey(name)
+ for n,d in pairs(routes) do if self.RouteNameKey(n)==key then return n,d end end
+end
+
+local function markSaved(self,name)
+ self.route.saved=name
+ if self.db.farmResume then self.db.farmResume.saved=name end
+end
+
+function ns:SaveFarmRoute(value)
+ local r=self.route
+ if not r then return false,L["No farming route is running."] end
+ local name=self.RouteName(value)
+ if not name then return false,L["Choose a plain route name up to 80 bytes long."] end
+ if not self.ValidID(r.mapID) or not self.ValidRouteStops(r.stops) then
+  return false,L["A route needs 1 to 400 valid stops."]
+ end
+ local existing=self:FindSavedRoute(name)
+ if existing then name=existing
+ else
+  local count=0
+  for _ in pairs(self.db.savedRoutes) do count=count+1 end
+  if count>=self.RouteLimits.routes then
+   return false,L["The library holds 50 routes. Update an existing route or delete one first."]
+  end
+ end
+ local stops={}
+ for i,s in ipairs(r.stops) do stops[i]={x=s.x,y=s.y,n=s.n} end
+ self.db.savedRoutes[name]={mapID=r.mapID,npc=r.npc,label=r.label,kind=r.kind,node=copyNodes(r.node),
+  respawn=r.respawn,stops=stops,saved=name,t=time()}
+ if self.CopyCoachTags then self.CopyCoachTags(r,self.db.savedRoutes[name]) end
+ markSaved(self,name)
+ if self.UpdateRouteBar then self:UpdateRouteBar() end
+ return true,name
 end
 
 function ns:SaveRoute(name)
-	local R = self.route
-	if not R then self:Print(L["No farming route is running."]); return false end
-	name = strtrim(name or "")
-	if name == "" then name = R.saved or R.label end
-	name = name:gsub("|", ""):sub(1, 40)
-	local def = asDef(R, name)
-	def.t = time()
-	self.db.savedRoutes[name] = def
-	R.saved = name
-	-- keep the newest ones
-	local list = {}
-	for n, d in pairs(self.db.savedRoutes) do list[#list + 1] = { n, d.t or 0 } end
-	if #list > SAVED_MAX then
-		table.sort(list, function(a, b) return a[2] > b[2] end)
-		for i = SAVED_MAX + 1, #list do self.db.savedRoutes[list[i][1]] = nil end
-	end
-	self:Print(string.format(L["Route saved as '%s'. Run it again with /fgs route load %s"], name, name))
-	if self.UpdateRouteBar then self:UpdateRouteBar() end
-	return true
+ local r=self.route
+ if r and (name==nil or (type(name)=="string" and name:match("^%s*$"))) then name=r.saved or r.label end
+ local ok,result=self:SaveFarmRoute(name)
+ if not ok then self:Print(result); return false end
+ self:Print(string.format(L["Route saved as '%s'. Run it again with /fgs route load %s"],result,result))
+ return true
 end
 
 function ns:SavedRouteNames()
@@ -711,25 +749,25 @@ function ns:SavedRouteNames()
 	return list
 end
 
-local function findSaved(name)
-	name = (name or ""):lower()
-	for n, d in pairs(ns.db.savedRoutes) do if n:lower() == name then return n, d end end
-end
-
 function ns:LoadSavedRoute(name)
-	local _, d = findSaved(name)
-	if not d then self:Print(string.format(L["No saved route called '%s'."], name or "")); return false end
-	d.t = time()
-	return self:LoadRoute(d)
+ local _,d=self:FindSavedRoute(name)
+ if not d then self:Print(string.format(L["No saved route called '%s'."],name or "")); return false end
+ if not self:LoadRoute(d) then return false end
+ d.t=time()
+ return true
 end
 
-function ns:DeleteSavedRoute(name)
-	local n = findSaved(name)
-	if not n then self:Print(string.format(L["No saved route called '%s'."], name or "")); return false end
-	self.db.savedRoutes[n] = nil
-	if self.route and self.route.saved == n then self.route.saved = nil end
-	self:Print(string.format(L["Saved route '%s' deleted."], n))
-	return true
+function ns:DeleteSavedRoute(name,quiet)
+ local n=self:FindSavedRoute(name)
+ if not n then
+  if not quiet then self:Print(string.format(L["No saved route called '%s'."],name or "")) end
+  return false
+ end
+ self.db.savedRoutes[n]=nil
+ if self.route and self.route.saved==n then markSaved(self,nil) end
+ if self.db.farmResume and self.db.farmResume.saved==n then self.db.farmResume.saved=nil end
+ if not quiet then self:Print(string.format(L["Saved route '%s' deleted."],n)) end
+ return true
 end
 
 function ns:SavedRoutesMenu()
@@ -762,52 +800,69 @@ local function checksum(s)
 	local hi, lo = math.floor(sum / 36), sum % 36
 	return B36:sub(hi + 1, hi + 1) .. B36:sub(lo + 1, lo + 1)
 end
-local function clean(s) return (tostring(s or ""):gsub("[|;~]", ""):sub(1, 40)) end
-
-function ns:RouteCode(R)
-	R = R or self.route
-	if not R then return nil end
-	local nodes = R.node
-	if type(nodes) == "string" then nodes = { nodes } end
-	local nodeParts = {}
-	for _, n in ipairs(nodes or {}) do nodeParts[#nodeParts + 1] = clean(n) end
-	local st = {}
-	for _, s in ipairs(R.stops) do st[#st + 1] = enc(s.x) .. enc(s.y) end
-	local body = table.concat({ "FGSR1", R.mapID, clean(R.kind), clean(R.label), table.concat(nodeParts, "~"), table.concat(st) }, ";")
-	return body .. ";" .. checksum(body)
+-- FGSR1 retains its original delimiters and checksum. Bound both sides
+-- before splitting user input or loading the optional gathering database.
+local MAX_CODE_BYTES = 44000 -- 256 node names, label, header and 400 points
+local function validNode(n)
+ return type(n)=="string" and #n>0 and #n<=160 and not n:find("[|;~%c]")
 end
 
--- reads a route code; returns a route definition, or nil and why
+function ns:RouteCode(R)
+ R=R or self.route
+ if not R then return nil,L["No farming route is running."] end
+ if type(R)~="table" or not self.ValidID(R.mapID) or not self.ValidRouteStops(R.stops) then
+  return nil,L["A route needs 1 to 400 valid stops."]
+ end
+ local nodes=R.node or {}
+ if type(nodes)=="string" then nodes={nodes} end
+ if type(nodes)~="table" or #nodes>256 then return nil,L["Invalid gathering list."] end
+ for i=1,#nodes do if not validNode(nodes[i]) then return nil,L["Invalid gathering name."] end end
+ local st={}
+ for i,s in ipairs(R.stops) do st[i]=enc(s.x)..enc(s.y) end
+ local kind=({mob=true,item=true,node=true})[R.kind] and R.kind or ""
+ local label=tostring(R.saved or R.label or ""):gsub("[|;%c]","")
+ if #label>180 then return nil,L["Use a shorter route label before sharing."] end
+ local body=table.concat({"FGSR1",string.format("%.0f",R.mapID),kind,label,table.concat(nodes,"~"),table.concat(st)},";")
+ return body..";"..checksum(body)
+end
+
+-- Reads a route code without replacing the current route on failure.
 function ns:ParseRouteCode(code)
-	code = strtrim((tostring(code or ""):gsub("[\r\n]", "")))   -- herb and ore names have spaces, so only line breaks go
-	local parts = { strsplit(";", code) }
-	if parts[1] ~= "FGSR1" or #parts ~= 7 then return nil, L["That isn't a Spotter route code."] end
-	local body = table.concat(parts, ";", 1, 6)
-	if checksum(body) ~= parts[7] then return nil, L["The route code is incomplete or changed. Copy all of it."] end
-	local mapID = tonumber(parts[2])
-	if not mapID or mapID < 1 or mapID ~= math.floor(mapID) then return nil, L["That isn't a Spotter route code."] end
-	local st = parts[6]
-	if #st == 0 or #st % 4 ~= 0 or #st / 4 > MAX_SAVED_STOPS then return nil, L["That isn't a Spotter route code."] end
+ local invalid=L["That isn't a Spotter route code."]
+ if type(code)~="string" or #code>MAX_CODE_BYTES then return nil,invalid end
+ code=strtrim((code:gsub("[\r\n]","")))
+ local body,check=code:match("^(FGSR1;.*);([0-9a-z][0-9a-z])$")
+ if not body or checksum(body)~=check then return nil,L["The route code is incomplete or changed. Copy all of it."] end
+ local map,kind,label,names,st=body:match("^FGSR1;([^;]+);([^;]*);([^;]*);([^;]*);([^;]+)$")
+ local mapID=tonumber(map)
+ if not self.ValidID(mapID) or #label>180 or label:find("[|%c]") then return nil,invalid end
+ if kind~="mob" and kind~="node" and kind~="item" then kind=nil end
+ if #st%4~=0 or #st/4>MAX_STOPS then return nil,invalid end
 	local stops = {}
 	for i = 1, #st, 4 do
 		local x, y = dec(st:sub(i, i + 1)), dec(st:sub(i + 2, i + 3))
 		if not x or not y then return nil, L["That isn't a Spotter route code."] end
 		stops[#stops + 1] = { x = x, y = y, n = 1 }
 	end
-	-- only herb and ore types this add-on knows
-	local nodes = {}
-	for n in (parts[5] or ""):gmatch("[^~]+") do
-		if self.nodes and self.nodes[n] then nodes[#nodes + 1] = n end
-	end
-	local kind = parts[3]
-	if kind ~= "mob" and kind ~= "node" and kind ~= "item" then kind = nil end
-	local label = clean(parts[4])
+ local nodes={}
+ if names~="" then
+  for n in (names.."~"):gmatch("([^~]*)~") do
+   if #nodes>=256 or not validNode(n) then return nil,invalid end
+   nodes[#nodes+1]=n
+  end
+  if not self.nodes and not self:EnsureData() then
+   return nil,L["Enable FantasyGlassSpotter_Data and reload before importing this gathering route."]
+  end
+  for _,n in ipairs(nodes) do
+   if not (self.nodes and self.nodes[n]) then return nil,L["Unknown gathering resource: "]..n end
+  end
+ end
 	return { mapID = mapID, kind = kind, label = label ~= "" and label or L["Shared route"], node = #nodes > 0 and nodes or nil, stops = stops }
 end
 
 function ns:ShareRoute()
-	local code = self:RouteCode()
-	if not code then self:Print(L["No farming route is running."]); return end
+	local code, why = self:RouteCode()
+	if not code then self:Print(why); return end
 	self:ShowCopyText(L["Share this route"], code, L["Press Ctrl+C (Cmd+C on a Mac) to copy. Friends import it with /fgs route import."])
 end
 
@@ -818,7 +873,7 @@ function ns:ImportRoute(code)
 end
 
 function ns:ImportRoutePrompt()
-	self:AskPaste(L["Import a route"], L["Paste a route code (Ctrl+V), then click Import."], function(text) ns:ImportRoute(text) end)
+	self:AskPaste(L["Import a route"], L["Paste a route code (Ctrl+V), then click Import."], function(text) return ns:ImportRoute(text) end)
 end
 
 -- the editor: on the world map, drag stops to move them, shift-click to remove, alt-click the map to add one
@@ -862,7 +917,8 @@ function ns:RouteAddStop(x, y)
 		if m ~= R.mapID then self:Print(L["You're not in the route's zone."]); return end
 		x, y = px, py
 	end
-	if #R.stops >= MAX_SAVED_STOPS then return end
+	if #R.stops >= MAX_STOPS then self:Print(L["This route already has 400 stops."]); return false end
+ if not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return false end
 	table.insert(R.stops, R.idx + 1, { x = x, y = y, n = 1 })
 	R.idx = R.idx + 1
 	routeChanged(R)

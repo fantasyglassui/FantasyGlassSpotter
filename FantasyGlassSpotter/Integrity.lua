@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+
 local function finite(v) return type(v)=="number" and v==v and math.abs(v)<math.huge end
 function ns:ValidateSavedData()
  local db=self.db

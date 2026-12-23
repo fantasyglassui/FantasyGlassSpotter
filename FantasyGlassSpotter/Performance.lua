@@ -21,7 +21,7 @@ function ns:ProfileCall(label,fn,...)
 end
 function ns:PerformanceLines()
  local out={'Performance capture: '..(active and 'running' or 'stopped')}
- for _,label in ipairs({'world map','minimap','farm tracker','loot window','dashboard'}) do local s=stats[label]; if s then out[#out+1]=string.format('%s: %d calls, mean %.3f ms, peak %.3f ms, %d errors',label,s.n,s.total/s.n,s.max,s.errors) end end
+ for _,label in ipairs({'world map','minimap','farm tracker','loot window','dashboard','coach'}) do local s=stats[label]; if s then out[#out+1]=string.format('%s: %d calls, mean %.3f ms, peak %.3f ms, %d errors',label,s.n,s.total/s.n,s.max,s.errors) end end
  if first then
   out[#out+1]=string.format("Core + Data at start %.1f KiB",first)
   if last then out[#out+1]=string.format("At stop %.1f KiB (%+.1f KiB)",last,last-first) end

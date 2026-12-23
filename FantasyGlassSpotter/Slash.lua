@@ -14,6 +14,7 @@ local HELP = {
 	L["/fgs share  - export / import sightings with friends"],
 	L["/fgs rares  - the rare log"],
 	L["/fgs timers  - show / hide the rare timer panel"],
+	L["/fgs coach [minutes IDxqty,IDxqty]  - compare routes and track materials"],
 	L["/fgs farmui  - farming planner, routes, sessions, prices, reviews and field observations"],
 	L["/fgs farm start | stats | loot | history | stop  - personal farming sessions"],
 	L["/fgs selftest  - check the farming modules and community data"],
@@ -70,7 +71,42 @@ local function handler(msg)
 	local cmd, rest = msg:match("^(%S*)%s*(.-)$")
 	cmd = (cmd or ""):lower()
 
-	if cmd=="farmui" then return ns:ToggleFarmDashboard() end
+	if cmd=="coach" then
+  local p=ns:FarmProfile()
+  if rest=="resume" then
+   local ok,msg=ns:CoachResume()
+   ns:Print(msg)
+   if ok and ns.RefreshCoachView then ns:RefreshCoachView() end
+   return
+  end
+  if rest:match("^trip%s") then
+   local map,m,cost=rest:match("^trip%s+(%d+)%s+([%d%.]+)%s*(%d*)$")
+   if not map then return ns:Print(L["Use /fgs coach trip MAP_ID MINUTES [COPPER]"]) end
+   local ok,msg=ns:SetCoachTrip(map,m,cost~="" and cost or 0)
+   ns:Print(msg)
+   if ok and ns.RefreshCoachView then ns:RefreshCoachView() end
+   return
+  end
+  if rest=="stay" then return ns:Print(ns:CoachStay()) end
+  if rest=="empty" then return ns:Print(ns:CoachEmpty()) end
+  if rest=="off" then
+   p.coach.items={};p.coach.key=nil;p.coach.checkpoint=nil
+   if ns.farmSession then ns.farmSession.coach=nil;ns.farmSession.coachTrip=nil end
+   if ns.SyncCoach then ns:SyncCoach() end
+   if ns.RefreshCoachView then ns:RefreshCoachView() end
+   return ns:Print(L["Coach plan cleared. Personal records retained."])
+  end
+  if rest~="" then
+   local m,spec=rest:match("^(%d+)%s+(.+)$")
+   if not m then return ns:Print(L["Try /fgs coach 30 2589x40 or /fgs coach 30 gather 765x10"]) end
+   local mode,items=spec:match("^(%a+)%s+(.+)$")
+   if mode then mode=mode:sub(1,1):upper()..mode:sub(2):lower() end
+   local ok,msg=ns:CoachPlan(items or spec,m,mode or "Loot")
+   if not ok then return ns:Print(msg) end
+  end
+  return ns:ToggleFarmDashboard("Coach")
+ end
+ if cmd=="farmui" then return ns:ToggleFarmDashboard() end
  if cmd=="selftest" then return ns:SelfTest() end
  if cmd=="farmperf" or (cmd=="perf" and (rest=="start" or rest=="stop")) then return ns:PerformanceCommand(rest) end
  if cmd=="farm" and (rest~="stop" or ns.farmSession) and farmCommands[rest:match("^%S+")] then return ns:FarmCommand(rest) end
@@ -182,7 +218,8 @@ local function handler(msg)
 	elseif cmd == "route" or cmd == "farm" then
 		-- "... all": the whole zone, not just the area with the most spawns
 		local whole = false
-		if rest:lower():match("%s+all$") then whole = true; rest = rest:gsub("%s+[aA][lL][lL]$", "") end
+		local verb = rest:lower():match("^%S+")
+  if verb ~= "save" and verb ~= "load" and verb ~= "delete" and rest:lower():match("%s+all$") then whole = true; rest = rest:gsub("%s+[aA][lL][lL]$", "") end
 		local r = rest:lower()
 		if r == "stop" or r == "off" or r == "clear" then ns:StopRoute()
 		elseif r == "next" then ns:RouteStep(1)

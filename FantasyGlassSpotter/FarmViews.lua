@@ -100,7 +100,18 @@ function ns:FarmPreview(parent)
     t:SetPoint("TOPLEFT",canvas,"TOPLEFT",(i-1)%cols*tw,-math.floor((i-1)/cols)*th)
    end
   end
-  if ns.MakeFieldView and ns:FarmProfile().heat then
+  if points.coachHeat then
+  for _,p in ipairs(points) do
+   local t=texture(heat,p.bin+1,"OVERLAY")
+   t:SetSize(16.2,16.2);t:SetPoint("TOPLEFT",canvas,"TOPLEFT",p.bin%15*17.2,-math.floor(p.bin/15)*17.2)
+   if p.weight then
+    local a=p.weight/math.max(.001,points.peak)
+    t:SetColorTexture(.12+.88*a,.7-.32*a,1-.9*a,.8)
+   else t:SetColorTexture(.5,.52,.53,.62) end
+  end
+  return ok and l~=nil
+ end
+ if ns.MakeFieldView and ns:FarmProfile().heat then
    local buckets,peak={},0
    for _,p in ipairs(points) do
     local key=math.min(14,math.floor(p.x*15))+15*math.min(9,math.floor(p.y*10))
@@ -291,7 +302,7 @@ function ns:MakeFarmViews(ui)
   end,true)
  end
  local routes=ui:view("Routes")
- local name=routes:box(L["Saved route name"],0,199,80)
+ local name=routes:box(L["Saved route name"],0,199,ns.RouteLimits.name+1)
  local pending
  local function confirm(action,key,record)
   if pending and pending.action==action and pending.key==key and pending.record==record and GetTime()<pending.expires then
@@ -324,23 +335,23 @@ function ns:MakeFarmViews(ui)
   end
  end
  local function save()
-  local key=trim(name:GetText())
-  if key=="" or key:find("[|%c]") or #key>80 then return ui:message(L["Choose a plain route name up to 80 bytes long."]) end
+  local key=ns.RouteName(name:GetText())
+  if not key then return ui:message(L["Choose a plain route name up to 80 bytes long."]) end
   if not ns.route then return ui:message(L["Start or resume a route before saving."]) end
-  local old=(ns.db.savedRoutes or {})[key]
-  if old and not confirm("Save",key,old) then return end
-  if ns:SaveFarmRoute(key) then name:ClearFocus(); routes:refresh(fmt(L["Saved %s."],key))
-  else ui:message(L["Cannot save this route. The library holds 50 routes of up to 400 stops."]) end
+  local canonical,old=ns:FindSavedRoute(key)
+  if old and not confirm("Save",canonical,old) then return end
+  local ok,msg=ns:SaveFarmRoute(key)
+  if ok then name:SetText(msg); name:ClearFocus(); routes:refresh(fmt(L["Saved %s."],msg))
+  else ui:message(msg) end
  end
  name:HookScript("OnTextChanged",function() pending=nil end)
  name:SetScript("OnEnterPressed",save)
  routes:button(L["Save"],205,65,save)
  routes:button(L["Delete"],276,66,function()
-  local key=trim(name:GetText())
-  local old=(ns.db.savedRoutes or {})[key]
+  local key,old=ns:FindSavedRoute(name:GetText())
   if not old then return ui:message(L["Select a saved route name first."]) end
   if not confirm("Delete",key,old) then return end
-  ns.db.savedRoutes[key]=nil; name:SetText(""); routes:refresh(L["Saved route removed."])
+  ns:DeleteSavedRoute(key,true); name:SetText(""); routes:refresh(L["Saved route removed."])
  end)
  routes:button(L["Resume"],348,80,function() ns:ResumeFarmRoute(); routes:refresh() end)
  routes:button(L["Rejoin"],434,76,function() ns:RejoinFarmRoute(); routes:refresh() end)

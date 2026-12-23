@@ -155,7 +155,7 @@ local function version(name)
  error("Missing version in "..name)
 end
 assert(version("FantasyGlassSpotter")==version("FantasyGlassSpotter_Data"))
-if version("FantasyGlassSpotter")~="3.0.0" then FantasyGlassUI_API=nil end
+if version("FantasyGlassSpotter")=="2.3.2" then FantasyGlassUI_API=nil end
 C_AddOns={GetAddOnMetadata=version,LoadAddOn=function(name)
  if mode=="disabled" then return nil,"DISABLED" end
  loadTOC(root..name.."/",name,{})
@@ -167,7 +167,7 @@ emit("ADDON_LOADED","FantasyGlassSpotter")
 emit("PLAYER_LOGIN")
 advance(5);advance(20)
 assert(ns.db and ns.db.settings and FantasyGlassSpotterMinimapButton)
-return ns,assert(SlashCmdList.FANTASYGLASSSPOTTER),emit,advance,click
+return ns,assert(SlashCmdList.FANTASYGLASSSPOTTER),emit,advance,click,frames
 end
 
 local function clean(ns)
@@ -190,13 +190,14 @@ local function logout(ns,emit)
  FantasyGlassSpotterDB=copy(FantasyGlassSpotterDB,{})
  if FantasyGlassSpotterFarmDB then FantasyGlassSpotterFarmDB=copy(FantasyGlassSpotterFarmDB,{}) end
 end
+if ...=="harness" then return boot,logout,clean end
 local root=DEV47_PATH or "../"
-local base=os.getenv("FGS_232") or root
+local base=os.getenv("FGS_31_DEV01") or os.getenv("FGS_30") or os.getenv("FGS_232") or root
 FantasyGlassSpotterDB=nil
 FantasyGlassSpotterFarmDB=nil
 local n,cmd,emit,advance,click=boot(base)
 local previous=n.version
-if os.getenv("FGS_232") then assert(previous=="2.3.2") end
+if os.getenv("FGS_31_DEV01") then assert(previous=="3.1" and not n.CoachBasket) elseif os.getenv("FGS_30") then assert(previous=="3.0") elseif os.getenv("FGS_232") then assert(previous=="2.3.2") end
 assert(n:EnsureData() and n.foreverPack.version==33)
 -- Seed the original 2.3.2 library, market, pin settings and personal data.
 n.db.welcomed=true;n.db.seenVersion=previous
@@ -222,7 +223,7 @@ local function inherited(ns)
  assert(ns.route.node=="Silverleaf" and #ns.route.stops==2)
 end
 n,cmd,emit,advance,click=boot(root)
-assert(n.version=="3.0.0" and n.CHANGES[1].version=="3.0.0")
+assert(n.version=="3.1.0" and n.CHANGES[1].version=="3.1.0")
 if previous=="2.3.2" then assert(FantasyGlassSpotterWhatsNew:IsShown());FantasyGlassSpotterWhatsNew:Hide() end
 inherited(n)
 local quote,source=n:FarmUnitPrice(2589)
@@ -300,7 +301,7 @@ logout(n,emit)
 n,cmd,emit=boot(base)
 inherited(n)
 clean(n)
-print(previous.." to 3.0 and back, route editor, shared library, profile, history and market passed")
+print(previous.." to 3.1 and back, route editor, shared library, profile, history and market passed")
 
 -- A cold diagnostics request must report the data it just loaded.
 FantasyGlassSpotterDB=nil;FantasyGlassSpotterFarmDB=nil

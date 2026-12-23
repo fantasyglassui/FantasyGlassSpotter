@@ -48,6 +48,7 @@ function ns:FarmProfile()
  end
  if self.CleanFarmEconomy then self:CleanFarmEconomy(p,old) end
  if self.CleanFarmField then self:CleanFarmField(p,old) end
+ if self.CleanCoach then self:CleanCoach(p,old) end
  profile=p; FantasyGlassSpotterFarmDB=p
  return p
 end

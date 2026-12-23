@@ -1,0 +1,124 @@
+Fantasy Glass Spotter 3.1 DEV02  |  Adaptive Farming Intelligence
+
+Installation
+This cumulative merge requires a complete 3.1 DEV01 or 3.0 DEV49 installation
+built from 2.3.2. Do not apply directly to 2.3.2 or delete existing folders.
+
+1. Close WoW. Back up both addon folders and account and character saves.
+2. Extract into Interface/AddOns. Merge FantasyGlassSpotter and
+   FantasyGlassSpotter_Data. Overwrite matching files, including both TOCs.
+3. Enable both addons. Run /fgs diag and look for 3.1 (DEV02) and v33.
+   /fgs selftest covers the original 39 database and integration checks.
+4. Open /fgs coach. To roll back, close WoW and restore your backup.
+   Older versions do not retain the new per-character coaching data.
+
+Plan a run
+- /fgs coach 30 2589x40 sets a 30-minute plan for 40 Linen Cloth.
+- /fgs coach 45 2589x40,2592x10 requests two materials.
+- /fgs coach 30 skin 2318x20 uses skinning observations.
+- /fgs coach 30 gather 765x10,2447x10 uses resource locations.
+- In Coach, the first box holds up to five distinct item IDs and quantities.
+  The second holds 5 to 180 minutes. Cycle Loot, Skin or Gather and click
+  Plan. A bare ID means one unit. Use one source type per plan.
+- Check the coverage fraction before choosing a route. A zone may contain
+  only part of your list. Reopen Compare after completing a target to
+  focus on the remaining materials. Only mapped v33 sources are offered.
+- Switch needs two clicks within eight seconds. This replaces the active
+  route and its resume checkpoint. Save a loop in Routes first if needed.
+  Start session begins timing. A switch never restarts an active session.
+- List counts personal loot since session start, including loot before a
+  plan edit. The budget runs from session start. Reaching the goal or
+  time limit ends suggestions. Stop session separately to end recording.
+- /fgs coach stay silences suggestions for ten minutes. /fgs coach off
+  clears the plan and stops new Coach sampling. Existing records remain.
+  The earlier Review goal is separate. A Coach plan takes priority in
+  the compact tracker. Restore the compact goal by clearing that plan.
+
+What the coach measures
+- Enable recording and bundled data. Start a matching route in its zone.
+  The source is the active route during your personal loot events. Loot
+  collected elsewhere on that route can affect rates. These observations
+  are separate from verified mob drop statistics. No GUIDs are saved.
+- Compare uses up to five complete one-minute windows. Pausing, editing,
+  changing routes, leaving the zone or a gap over 15 seconds breaks the
+  window. Historical averages combine matching targets, source and zone.
+  Combined routes need to be started from Coach to identify the basket.
+- Single-item advice uses a personal baseline of at least 10 minutes and
+  a fresh five-minute pace more than 25% below normal. The alternative
+  also needs 10 minutes of history. It must improve projected output by
+  at least 15% plus one unit, leaving two minutes or more after travel.
+- For multiple items, select a farm in Compare and click Items. Each row
+  shows projected units within your budget and how many you still need.
+  The percentage averages the fraction covered for each unfinished item.
+  Each fraction stops at 100%. Extra cloth cannot make up for missing ore.
+  The ETA is for the last item to finish, including travel. It can exceed
+  the budget. A zero rate for any needed item leaves the ETA unknown.
+- Compare also shows individual mobs that can supply every remaining
+  item on a Loot or Skin plan. The list uses the current plan, map and
+  source to find personal evidence. DEV01 aggregate records are retained.
+  Mixed plans learn separate item rates from new DEV02 observations.
+- List advice needs 10 minutes of item history per farm, then a fresh
+  five minutes on the active route showing over 25% less progress than
+  usual. A candidate must leave at least two minutes after travel, cover
+  at least 1.15 times the projected stay percentage plus 5 percentage
+  points, and have a positive rate for every item currently producing.
+  A paid trip must also beat the value of staying after costs. Missing
+  prices can prevent a recommendation. Prices and yields are estimates.
+
+Travel estimates
+- In the same zone, Coach estimates direct travel to a nearby point using
+  the walk or ride setting. Terrain and detours can add time.
+- For another zone, select its row, click Trip, enter the minutes and
+  optional fare in copper, then click Save trip. For example, from your
+  current zone to map 1442, use /fgs coach trip 1442 2.5 750 for two and
+  a half minutes and 750 copper. Use /fgs coach trip 1442 0 to clear.
+  The entered time overrides learned times for that direction only.
+- Otherwise, when you switch zones on a Coach route during recording,
+  timing runs until you come within 90 yards of a destination stop.
+  Travel pauses rate sampling. A gap over 15 seconds, changing riding
+  preference or a trip outside 5 seconds to 30 minutes invalidates it.
+- Coach uses the median of 3 to 7 trips from this zone to the same farm
+  with the same riding preference. If the range exceeds 60% of the median,
+  or time is unknown, Coach leaves the switch to you. Measured trips
+  assume no fare. Enter a cost for paid travel. Up to 32 entered and
+  64 measured trip records are retained, expiring after 30 days.
+
+Resume a run
+- A clean logout or /reload during an unfinished recorded plan saves
+  target counts, elapsed budget and a matching active route if available.
+  Within 24 hours use /fgs coach resume or click Resume twice. If an
+  active route conflicts with the saved one, save or stop it first.
+- Offline time does not consume the budget. The new session starts its
+  own loot, gold, kills and five-minute window. Nothing moves on login.
+  Starting fresh, replacing the plan or clearing it discards the pending
+  run. Stopping a session normally ends it. A crash may lose progress.
+
+Other controls
+- Empty or /fgs coach empty reports a stop within 60 yards. Reports
+  within 25 yards are deduplicated for five minutes. Two distinct recent
+  reports and a slowdown flag possible pressure. This cannot identify
+  competing players or distinguish them from slow respawns.
+- Replan manually weighs up to 12 upcoming stops against
+  travel, recent empty reports, personal yields and timing. The running
+  order and resume checkpoint may change. Saved loops are untouched.
+  The older Routes adaptive toggle is independent.
+- Heat switches between units and estimated target value per hour by
+  player position. Warmer areas have higher measured rates. Grey areas
+  have under two minutes of samples or incomplete price coverage.
+  Value is measured at loot time, before travel costs. Records shows
+  long-run pace and best five-minute pace for the selected targets.
+- Timers uses three or more nearby verified mob intervals or successful
+  gathering revisits. A revisit is a planning hint, not a spawn guarantee.
+  Timers work on single-source routes. Check availability in game.
+- The character profile keeps at most 128 route summaries and 384 area
+  summaries. Entries inactive for over 30 days expire on profile load.
+  Coach data stays local. Suggestions never move your character.
+
+Offline verification
+Use tests/verify_3_1.py on the merged install. The older 3.0 manifest
+and merge notes describe the previous build only. From FantasyGlassSpotter
+run tests/dev31_coach.lua and tests/dev32_coach.lua with Lua. For the
+client harness set FGS_30 to the original DEV49 AddOns root or set
+FGS_31_DEV01 to the original DEV01 AddOns root, with a trailing slash.
+The bundled data and DEV49 map renderer are unchanged. Check actual
+loot events, button fit, reloads and map transitions in WoW: Forever.

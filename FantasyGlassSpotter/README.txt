@@ -1,5 +1,5 @@
-Fantasy Glass Spotter 3.0  |  Upgrade from 2.3.2
-Read MERGE-3.0.txt before installing. Open /fgs farmui for the farming dashboard.
+Fantasy Glass Spotter 3.1
+Open /fgs farmui for the farming window and /fgs coach for the farming coach.
 
 Fantasy Glass Spotter - mob spawns, rares and patrols for WoW: Forever
 ======================================================================
@@ -77,6 +77,28 @@ waypoint on the first stop. When you reach a stop the waypoint moves to the next
 (turn off in Settings). A route bar shows the loop's length and time on foot and
 mounted, and for mobs, how that compares with their respawn time.
 /fgs route stop | next | prev.
+
+Use /fgs route save <name> or the Routes tab in /fgs farmui to save
+up to 50 loops of 400 stops each. Names ignore upper and lower case and may
+be up to 80 bytes long. Saving an existing name updates that route. A full
+library keeps every route until you choose one to delete.
+Use /fgs route share to copy a code and /fgs route import to paste it.
+For herb and ore imports, enable FantasyGlassSpotter_Data.
+
+Farming coach
+-------------
+/fgs coach plans a run for up to five materials and a time budget, for example
+/fgs coach 30 2589x40 (30 minutes, 40 Linen Cloth) or
+/fgs coach 45 2589x40,2592x10. Add skin or gather to use skinning or gathering
+spots: /fgs coach 30 gather 765x10.
+Compare ranks farms by how much of your list they cover, using your own timed
+runs once you have 10 minutes of them. Items shows a shopping list forecast;
+Trip lets you enter the travel time and fare to another zone. Switching needs
+two clicks within 8 seconds and keeps your session running.
+/fgs coach stay mutes advice for 10 minutes, /fgs coach empty reports an empty
+stop, /fgs coach resume picks a run up again within 24 hours of a reload, and
+/fgs coach off clears the plan. Coach data stays on your character, and
+suggestions never move you.
 
 Timers
 ------
