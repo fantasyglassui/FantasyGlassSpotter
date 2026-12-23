@@ -1,3 +1,17 @@
+## 3.1.0
+
+- **Farming coach.** /fgs coach plans a run for up to five materials and a time budget, for example /fgs coach 30 2589x40.
+  - **Compare** ranks farms by how much of your list they cover, using your own timed runs once you have 10 minutes of them.
+  - **Items** shows a shopping list forecast.
+  - **Trip** saves the travel time and fare to another zone.
+  - **Heat** shows your yield or gold per hour by area.
+  - **Records** keeps your best runs, and **Timers** shows respawn estimates for your current loop.
+  - Switching farms takes two clicks and keeps your session running. Stay mutes advice for 10 minutes.
+  - /fgs coach resume picks a run up again after a reload.
+- **Saved route library.** Keeps up to 50 routes of 400 stops each. Names ignore upper and lower case, and saving an existing name updates it. A full library never deletes a route on its own.
+- **Safer route codes.** Shared codes carry the route's saved name. Codes with colour codes in their name, or naming herbs or ore Spotter doesn't know, are refused.
+- Coach texts are in German and French.
+
 ## 3.0.0
 
 - **Farming window.** Open it with /fgs farmui. It has seven tabs:
