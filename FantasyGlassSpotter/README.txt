@@ -1,4 +1,4 @@
-Fantasy Glass Spotter 3.1
+Fantasy Glass Spotter 3.2
 Open /fgs farmui for the farming window and /fgs coach for the farming coach.
 
 Fantasy Glass Spotter - mob spawns, rares and patrols for WoW: Forever
@@ -99,6 +99,8 @@ two clicks within 8 seconds and keeps your session running.
 stop, /fgs coach resume picks a run up again within 24 hours of a reload, and
 /fgs coach off clears the plan. Coach data stays on your character, and
 suggestions never move you.
+Type /fgs help for the other coach tools: pace, decide, results, forecast, laps,
+yield, travel, zones, split, samples and more.
 
 Timers
 ------

@@ -1,3 +1,17 @@
+## 3.2.0
+
+- **Smarter farming coach.** New /fgs coach tools:
+  - **pace** shows your live yield, the rate you need, and projected shortages.
+  - **decide** compares staying on your route with switching to another saved circuit. **results** shows how past switches turned out, and **forecast** shows how accurate the estimates were, with time buffers for delays that keep recurring.
+  - **laps** and **lap** time your circuits with splits and suggest faster stop orders. **yield** compares items per circuit, and **travel** shows the next stop and your lap efficiency.
+  - **zones**, **track**, **next**, **revise**, **backups**, **loops**, **sweep**, **live** and **detour** plan runs across several zones and skip empty stops.
+  - **split** and **remind** compare two farms and set a one-time reminder. **speed** sets your mount speed bonus.
+  - **samples** lets you review timing samples: AFK and death are left out automatically.
+- **WoW Forever Community Data Pack v36.** Herbs and ore keep their English names. Creatures the new pack's farming tables leave out keep their spawn points from v33.
+- A looted herb or ore counts toward the right node when a WoW: Forever-only node gives the same item.
+- Item names come from the game, in your language, before the community pack's names.
+- The new coach screens are in English for now. German and French follow in a later update.
+
 ## 3.1.0
 
 - **Farming coach.** /fgs coach plans a run for up to five materials and a time budget, for example /fgs coach 30 2589x40.
