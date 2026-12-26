@@ -1,4 +1,4 @@
-"""Check a 3.1 DEV02 merge over 3.0 DEV49. Optionally rebuild the v33 data in temporary storage."""
+"""Check a 3.1 DEV22 merge over 3.0 DEV49. Optionally rebuild the v36 data in temporary storage."""
 from pathlib import Path
 import os
 import hashlib
@@ -12,7 +12,7 @@ data = root / "FantasyGlassSpotter_Data"
 
 def main():
     if len(sys.argv) > 2:
-        raise SystemExit("Usage: verify_3_1.py [original-v33.zip]")
+        raise SystemExit("Usage: verify_3_1.py [original-v36.zip]")
     entries = (here / "3.1.sha256").read_text(encoding="utf-8").splitlines()
     bad = []
     for line in entries:
@@ -24,11 +24,11 @@ def main():
             bad.append("Changed  " + name)
     if bad:
         raise SystemExit("\n".join(bad))
-    print(f"Version 3.1 DEV02 verified {len(entries)} stock files", flush=True)
+    print(f"Version 3.1 DEV22 verified {len(entries)} stock files", flush=True)
     if len(sys.argv) == 2:
         pack = Path(sys.argv[1]).resolve()
-        if hashlib.sha256(pack.read_bytes()).hexdigest() != "d8f36fba50b2e08d37c73ab4f899877c19e4956479fa00cbf2ee2fe3a9b51730":
-            raise SystemExit("Expected the original v33 ZIP")
+        if hashlib.sha256(pack.read_bytes()).hexdigest() != "3d5da79a0481ed6961526dc865e4800d5d28999632b6f0a3320485b2d932bb52":
+            raise SystemExit("Expected the original v36 ZIP")
         subprocess.run([sys.executable, "-B", str(data / "verify_dev46.py"), str(pack)], check=True,
                        env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
 

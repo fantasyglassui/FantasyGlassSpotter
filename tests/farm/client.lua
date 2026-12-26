@@ -192,13 +192,13 @@ local function logout(ns,emit)
 end
 if ...=="harness" then return boot,logout,clean end
 local root=DEV47_PATH or "../"
-local base=os.getenv("FGS_31_DEV01") or os.getenv("FGS_30") or os.getenv("FGS_232") or root
+local base=os.getenv("FGS_31_DEV21") or os.getenv("FGS_31_DEV20") or os.getenv("FGS_31_DEV19") or os.getenv("FGS_31_DEV18") or os.getenv("FGS_31_DEV17") or os.getenv("FGS_31_DEV16") or os.getenv("FGS_31_DEV15") or os.getenv("FGS_31_DEV14") or os.getenv("FGS_31_DEV13") or os.getenv("FGS_31_DEV12") or os.getenv("FGS_31_DEV11") or os.getenv("FGS_31_DEV10") or os.getenv("FGS_31_DEV09") or os.getenv("FGS_31_DEV08") or os.getenv("FGS_31_DEV07") or os.getenv("FGS_31_DEV06") or os.getenv("FGS_31_DEV05") or os.getenv("FGS_31_DEV04") or os.getenv("FGS_31_DEV03") or os.getenv("FGS_31_DEV02") or os.getenv("FGS_31_DEV01") or os.getenv("FGS_30") or os.getenv("FGS_232") or root
 FantasyGlassSpotterDB=nil
 FantasyGlassSpotterFarmDB=nil
 local n,cmd,emit,advance,click=boot(base)
 local previous=n.version
-if os.getenv("FGS_31_DEV01") then assert(previous=="3.1" and not n.CoachBasket) elseif os.getenv("FGS_30") then assert(previous=="3.0") elseif os.getenv("FGS_232") then assert(previous=="2.3.2") end
-assert(n:EnsureData() and n.foreverPack.version==33)
+if os.getenv("FGS_31_DEV21") then assert(previous=="3.1" and n.SwitchForecast and not n.SampleAllowed) elseif os.getenv("FGS_31_DEV20") then assert(previous=="3.1" and n.UpdateSwitchResult and not n.SwitchForecast) elseif os.getenv("FGS_31_DEV19") then assert(previous=="3.1" and n.YieldSwitchRows and not n.UpdateSwitchResult) elseif os.getenv("FGS_31_DEV18") then assert(previous=="3.1" and n.LapYieldRows and not n.YieldSwitchRows) elseif os.getenv("FGS_31_DEV17") then assert(previous=="3.1" and n.StartLapClock and not n.LapYieldRows) elseif os.getenv("FGS_31_DEV16") then assert(previous=="3.1" and n.PreviewFarmLap and not n.StartLapClock) elseif os.getenv("FGS_31_DEV15") then assert(previous=="3.1" and n.FarmTravelReport and not n.PreviewFarmLap) elseif os.getenv("FGS_31_DEV14") then assert(previous=="3.1" and n.CoachFallbacks and not n.FarmTravelReport) elseif os.getenv("FGS_31_DEV13") then assert(previous=="3.1" and n.PreviewCoachDetour and not n.CoachFallbacks) elseif os.getenv("FGS_31_DEV12") then assert(previous=="3.1" and n.CoachLiveStops and not n.PreviewCoachDetour) elseif os.getenv("FGS_31_DEV11") then assert(previous=="3.1" and n.CoachSweepSets and not n.CoachLiveStops) elseif os.getenv("FGS_31_DEV10") then assert(previous=="3.1" and n.CoachLoops and not n.CoachSweepSets) elseif os.getenv("FGS_31_DEV09") then assert(previous=="3.1" and n.CoachBackups and not n.CoachLoops) elseif os.getenv("FGS_31_DEV08") then assert(previous=="3.1" and n.PreviewCoachRevision and not n.CoachBackups) elseif os.getenv("FGS_31_DEV07") then assert(previous=="3.1" and n.TrackCoachRun and not n.PreviewCoachRevision) elseif os.getenv("FGS_31_DEV06") then assert(previous=="3.1" and n.CoachZones and not n.TrackCoachRun) elseif os.getenv("FGS_31_DEV05") then assert(previous=="3.1" and n.CoachSplits and not n.CoachZones) elseif os.getenv("FGS_31_DEV04") then assert(previous=="3.1" and n.CoachSplits) elseif os.getenv("FGS_31_DEV03") then assert(previous=="3.1" and n.CoachPace and not n.CoachSplits) elseif os.getenv("FGS_31_DEV02") then assert(previous=="3.1" and n.CoachBasket and not n.CoachPace) elseif os.getenv("FGS_31_DEV01") then assert(previous=="3.1" and not n.CoachBasket) elseif os.getenv("FGS_30") then assert(previous=="3.0") elseif os.getenv("FGS_232") then assert(previous=="2.3.2") end
+assert(n:EnsureData() and n.foreverPack.version==((base==root or os.getenv("FGS_31_DEV21") or os.getenv("FGS_31_DEV20") or os.getenv("FGS_31_DEV19") or os.getenv("FGS_31_DEV18") or os.getenv("FGS_31_DEV17") or os.getenv("FGS_31_DEV16") or os.getenv("FGS_31_DEV15") or os.getenv("FGS_31_DEV14") or os.getenv("FGS_31_DEV13") or os.getenv("FGS_31_DEV12") or os.getenv("FGS_31_DEV11") or os.getenv("FGS_31_DEV10") or os.getenv("FGS_31_DEV09") or os.getenv("FGS_31_DEV08") or os.getenv("FGS_31_DEV07") or os.getenv("FGS_31_DEV06") or os.getenv("FGS_31_DEV05")) and 36 or 33))
 -- Seed the original 2.3.2 library, market, pin settings and personal data.
 n.db.welcomed=true;n.db.seenVersion=previous
 n.db.settings.nodes.Silverleaf=true
@@ -223,7 +223,7 @@ local function inherited(ns)
  assert(ns.route.node=="Silverleaf" and #ns.route.stops==2)
 end
 n,cmd,emit,advance,click=boot(root)
-assert(n.version=="3.1.0" and n.CHANGES[1].version=="3.1.0")
+assert(n.version=="3.2.0" and n.CHANGES[1].version=="3.2.0")
 if previous=="2.3.2" then assert(FantasyGlassSpotterWhatsNew:IsShown());FantasyGlassSpotterWhatsNew:Hide() end
 inherited(n)
 local quote,source=n:FarmUnitPrice(2589)
@@ -254,8 +254,8 @@ assert(#n.db.farmHistory==1 and n.db.farmHistory[1].kills==1)
 n:ResumeFarmRoute()
 assert(n.route and n.route.idx==index and n.route.node=="Silverleaf" and n.route.stops[2].x==.51)
 local a=n:FieldCheck()
-assert(a.complete and a.flags==0 and a.duplicates==0 and a.mobs==7660 and a.nodes==1038)
-assert(n:SelfTest()==39)
+assert(a.complete and a.flags==0 and a.duplicates==0 and a.mobs==7814 and a.nodes==1103)
+assert(n:SelfTest()==127)
 -- Exercise both APIs for the same route, including native route codes and user-owned pins.
 cmd("farm unprice 2589")
 assert(n:FarmUnitPrice(2589)==445)
@@ -309,20 +309,20 @@ n,cmd,emit,advance,click=boot(root)
 assert(FantasyGlassSpotterWelcome:IsShown())
 assert(n.CHANGES[1].version==n.version)
 local before=n:FarmProfile().lastPack
-assert(n:ReportText():find("Field index: v33 / 68a7ce0b0e87",1,true))
+assert(n:ReportText():find("Field index: v36 / 891efdccc436",1,true))
 local passed,total=n:SelfTest()
-assert(passed==39 and total==39 and n:FarmProfile().lastPack==before)
+assert(passed==127 and total==127 and n:FarmProfile().lastPack==before)
 -- A partial projection must fail even when every file loaded and the digest label matches.
 local lost=n.foreverLoot[2589][6]
 n.foreverLoot[2589][6]=nil
-assert(n:SelfTest()==38 and n:FarmProfile().lastPack==before)
+assert(n:SelfTest()==126 and n:FarmProfile().lastPack==before)
 n.foreverLoot[2589][6]=lost
 local flat=n.foreverSpawns[6][1429]
 local old=flat[1]
 flat[1]=0/0
-assert(n:SelfTest()<39 and n:FieldCheck(true).flags>0)
+assert(n:SelfTest()<127 and n:FieldCheck(true).flags>0)
 flat[1]=old
-assert(n:SelfTest()==39 and n:FarmProfile().lastPack==before)
+assert(n:SelfTest()==127 and n:FarmProfile().lastPack==before)
 click("Farm planner")
 assert(not FantasyGlassSpotterWelcome:IsShown() and FantasyGlassSpotterFarmDashboard:IsShown())
 click("Field");click("Data")

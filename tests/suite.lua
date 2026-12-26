@@ -137,7 +137,7 @@ ToggleWorldMap = function() WorldMapFrame:Show() end
 UIParent = newObj()
 LOCALE = LOCALE_OVERRIDE
 local ns = {}
-local DATA = {"Spawns.lua","Routes.lua","Loot.lua","Nodes.lua","Forever.lua","Community.lua","Names_deDE.lua"}
+local DATA = {"Spawns.lua","Routes.lua","Loot.lua","Nodes.lua","Forever.lua","Community.lua","Names_deDE.lua","ForeverCommunity.lua","ForeverGathering.lua","ForeverContainers.lua","FieldIndex.lua"}
 C_AddOns = { GetAddOnMetadata = function(name, field) if field == "Version" then return "9.9.9" end end, LoadAddOn = function(name)
   LOADS = (LOADS or 0) + 1
   for _, f in ipairs(DATA) do
@@ -357,7 +357,7 @@ ns:ToggleWindow("settings")
 check(true, "settings with rare alert options render")
 
 -- 13. gathering nodes
-check(#ns:NodeTypes() == 51, "51 herb/ore/chest types: "..#ns:NodeTypes())
+check(#ns:NodeTypes() == 54, "54 herb/ore/chest types (3 only WoW: Forever has): "..#ns:NodeTypes())
 check(ns:NodeCount("Peacebloom", 1429) > 10, "Peacebloom in Elwynn: "..ns:NodeCount("Peacebloom", 1429))
 ns:ShowNodeKind("herb")
 check(ns:NodeShown("Peacebloom") and ns:NodeShown("Black Lotus") and not ns:NodeShown("Copper Vein"), "show all herbs")
@@ -880,7 +880,7 @@ do
   ns:ShowItem(159)
   local shownRows = rowsShown()
   local first = shownRows[2]
-  check(shownRows[1] and shownRows[1].item.text:find("Best: ", 1, true) and shownRows[1].item.text:find("kills"), "the item says whether it's worth farming: " .. tostring(shownRows[1] and shownRows[1].item.text))
+  check(shownRows[1] and shownRows[1].item.text:find("Best: ", 1, true) and (shownRows[1].item.text:find("kills") or shownRows[1].item.text:find("every kill")), "the item says whether it's worth farming: " .. tostring(shownRows[1] and shownRows[1].item.text))
   check(first and first.item.right and first.item.right:find("%%"), "droppers show their chance: " .. tostring(first and first.item.right))
   check(FGS.GetDropRate(159, 6) == chance, "drop chances through the API")
   -- skinning chances

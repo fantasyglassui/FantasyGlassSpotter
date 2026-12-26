@@ -78,10 +78,13 @@ end
 
 -- Older data folders can still provide basic sightings. Only enable the Field
 -- tools when all of the community layers needed by this view are available.
+local packDigest="891efdccc43648bd7d732c1035932da924121ff90d005da40001b53d09cabffd"
 function ns:FieldReady()
  local f=self.fieldIndex
- return type(self.FarmUInt)=="function" and type(f)=="table" and type(f.version)=="string" and f.version:match("^%d+$")~=nil
-  and type(f.digest)=="string" and #f.digest==64 and not f.digest:find("[^0-9a-f]")
+ return type(self.FarmUInt)=="function" and type(f)=="table" and f.version=="36" and f.digest==packDigest
+  and type(self.foreverPack)=="table" and self.foreverPack.version==36
+  and self.ForeverCommunityDigest==packDigest and self.ForeverGatheringDigest==packDigest
+  and self.ForeverContainersDigest==packDigest and type(f.materials)=="table"
   and type(f.rare)=="table" and type(f.objects)=="table"
   and type(self.foreverSpawns)=="table" and type(self.foreverNodes)=="table"
   and type(self.foreverLoot)=="table" and type(self.foreverSkinning)=="table" and type(self.nodes)=="table"
@@ -260,14 +263,16 @@ function ns:FieldCheck(inspectOnly)
   a.rare=a.rare+1
   if not self.foreverSpawns[id] then a.flags=a.flags+1 end
  end
- -- These totals describe the pinned v33 archive. Later packs need their
- -- own baseline. The offline verifier compares the actual bytes.
- a.complete=a.mapped>0 and a.mobs>0 and a.nodes>0 and a.loot>0 and a.skins>0 and a.rare>0
- if self.fieldIndex.version=="33" then
-  a.complete=a.digest=="68a7ce0b0e87f2d8d423d56847f635d1b77894d160d608e6c9a9a2aa36936e9d"
-   and a.mapped==1164 and a.mobs==7660 and a.loot==4167 and a.skins==509
-   and a.objects==49 and a.nodes==1038 and a.chest==62 and a.rare==24 and a.fish==0
+ a.materials=0
+ for id,item in pairs(self.fieldIndex.materials) do
+  local node=self.nodes[self.fieldIndex.objects[id]]
+  if not node or not self.ValidID(item) or node[3]~=item then a.flags=a.flags+1 end
+  a.materials=a.materials+1
  end
+ -- Version and per-layer stamps were checked by FieldReady. Verify content as well.
+ a.complete=a.mapped==1184 and a.mobs==7814 and a.loot==4273 and a.skins==509
+  and a.objects==52 and a.materials==44 and a.nodes==1103 and a.chest==64 and a.rare==26 and a.fish==0
+  and a.flags==0 and a.duplicates==0
  if inspectOnly then return a end
  local p=self:FarmProfile()
  a.changed=p.lastPack and p.lastPack~=a.digest
@@ -366,9 +371,9 @@ function ns:MakeFieldView(ui)
     metric=fmt(L["%d pins"],a.mobs)},{label=L["Gathering and treasure"],sub=fmt(L["%d chest locations / %d fishing pools"],a.chest,a.fish),metric=fmt(L["%d pins"],a.nodes)},
     {label=L["Position checks"],sub=fmt(L["%d duplicates / %d data flags"],a.duplicates,a.flags),metric=fmt(L["%d rares"],a.rare)}}
    local function detail(r)
-    ui:detail(r.label,r.sub,{L["Database ID   "]..a.digest:sub(1,12),fmt(L["%d mob positions"],a.mobs),fmt(L["%d resource positions"],a.nodes),
-     fmt(L["%d mapped rare mobs"],a.rare),fmt(L["%d data flags"],a.flags),fmt(L["%d duplicate positions"],a.duplicates),
-     a.fish==0 and L["No verified fishing pools."] or fmt(L["%d observed pool positions"],a.fish),L["Offline pack changes only."]})
+    ui:detail(r.label,r.sub,{L["Database ID   "]..a.digest:sub(1,12),fmt(L["%d positions for %d mobs"],a.mobs,a.mapped),fmt(L["%d gathering points / %d chests"],a.nodes-a.chest,a.chest),
+     fmt(L["%d mapped rare mobs"],a.rare),fmt(L["%d loot / %d skinning links"],a.loot,a.skins),fmt(L["%d gathering IDs matched to items"],a.materials),
+     a.fish==0 and L["No verified fishing pools."] or fmt(L["%d observed pool positions"],a.fish),fmt(L["%d flags / %d duplicates"],a.flags,a.duplicates)})
    end
    return ui:list(rows,L["Checks cover installed observations. Use /fgs diag for event counts."],"Details",detail,detail)
   end

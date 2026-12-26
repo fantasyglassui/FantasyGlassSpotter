@@ -6,10 +6,10 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
  {
-  version = "3.1.0",
-  { L["Farming coach"], L["Open /fgs coach to plan up to five materials and a time budget."], "Interface\\Icons\\INV_Misc_Bag_10" },
-  { L["Compare farms"], L["Use Items for a shopping list forecast and Trip to enter another zone's travel time."], "Interface\\Icons\\INV_Misc_Spyglass_03" },
-  { L["Resume a run"], L["Use /fgs coach resume after a reload. Your remaining time and materials carry over."], "Interface\\Icons\\INV_Misc_Note_01" },
+  version = "3.2.0",
+  { L["Farming coach"], L["Plan up to five materials with /fgs coach. Check live rates with /fgs coach pace."], "Interface\\Icons\\INV_Misc_Bag_10" },
+  { L["Compare farms"], L["Choose Split in Compare to see when two farms beat one. Remind sets a one-time alert."], "Interface\\Icons\\INV_Misc_Spyglass_03" },
+  { L["Stay or switch"], L["Compare routes with /fgs coach decide. AFK and death flags filter timing samples. Review or change them in /fgs coach samples."], "Interface\\Icons\\INV_Misc_Note_01" },
  },
 	{
 		version = "3.0.0",

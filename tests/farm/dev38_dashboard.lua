@@ -1,4 +1,4 @@
--- Drive the actual planner and dashboard callbacks against all native v33 records.
+-- Drive the actual planner and dashboard callbacks against all native v36 records.
 local ns={L=setmetatable({},{__index=function(_,k)return k end})}
 local noop=function()end
 GetLocale=function()return "enUS" end
@@ -31,7 +31,7 @@ for _,kind in ipairs({false,true}) do
   for npc in pairs(sources) do assert(seen[npc]);links=links+1 end
  end
 end
-assert(links==4676)
+assert(links==4782)
 local buttons,routes,boxes,drawn={},{},{},{}
 local function widget()
  return {
@@ -77,4 +77,4 @@ sort:OnClick();assert(sort.text=="Sort: Nearby")
 sort:OnClick();assert(not routes[1].shown)
 sort:OnClick();input:SetText("Heavy Leather");buttons.Skinning:OnClick()
 assert(routes[1].shown);routes[1]:OnClick();assert(out.opts.npc and ns.foreverSkinning[4234][out.opts.npc])
-print("DEV38 v33 dashboard, pagination, hover, sort, skinning and all native relationships passed",links)
+print("DEV38 v36 dashboard, pagination, hover, sort, skinning and all native relationships passed",links)

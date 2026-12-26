@@ -51,6 +51,14 @@ end
 function ns:MakeFarmReview(ui)
  local v=ui:view("Review")
  local page="Sources"
+ function ns:ShowSwitchSamples(d) v.sampleFocus=d;page="Samples";ui:open("Review") end
+ function ns:ShowSwitchForecast() page="Forecast";ui:open("Review") end
+ function ns:ShowSwitchResults() v.timing=nil;page="Results";ui:open("Review") end
+ function ns:ShowYieldSwitch() page="Switch";ui:open("Review") end
+ function ns:ShowLapYield() page="Yield";ui:open("Review") end
+ function ns:ShowLapClock() page="Splits";v.previousLap=false;ui:open("Review") end
+ function ns:ShowFarmLap() page="Lap";ui:open("Review") end
+ function ns:ShowFarmTravel() page="Travel";ui:open("Review") end
  local buttons,controls={},{}
  local function field(label,x,w,n,k)
   local f=v:box(label,x,w,n,true)
@@ -72,8 +80,71 @@ function ns:MakeFarmReview(ui)
   local msg=ns:FarmSetGoal(number(goal),number(amount))
   v:refresh(); ui:message(msg)
  end
- action(L["Set"],206,63,"Goals",saveGoal)
- action(L["Set rate"],145,115,"Circuit",function()
+ local function sampleButton(part,x,w)
+  local b=v:button(part=="auto" and "Auto" or "Use",x,w,function()
+   local row=ui.rows[ui.selected]
+   if row and ns:SetSampleUse(row.d,part) then ns:DrawSwitchSamples(ui,v,row.d)
+   else v:refresh();ui:message("Result changed. Select a completed switch.") end
+  end,true)
+  controls[b]="Samples"
+  return b
+ end
+ v.tripButton=sampleButton("trip",0,97)
+ v.farmButton=sampleButton("farm",101,90)
+ v.autoButton=sampleButton("auto",195,57)
+ action("Results",256,74,"Samples",function()ns:ShowSwitchResults()end)
+ action("Decide",260,69,"Yield",function()ns:ShowYieldSwitch()end)
+ action("Results",252,78,"Switch",function()ns:ShowSwitchResults()end)
+ action("Timing",265,66,"Results",function()
+  v.timing=not v.timing
+  local row=ui.rows[ui.selected]
+  if row then ui.describe(row) end
+ end)
+ action("Decide",0,62,"Results",function()ns:ShowYieldSwitch()end)
+ action("Yield",65,54,"Results",function()ns:ShowLapYield()end)
+ action("Refresh",122,66,"Results",function()v:refresh()end)
+ action("Forecast",191,71,"Results",function()ns:ShowSwitchForecast()end)
+ action("Decide",0,71,"Forecast",function()ns:ShowYieldSwitch()end)
+ action("Results",75,74,"Forecast",function()ns:ShowSwitchResults()end)
+ action("Refresh",153,74,"Forecast",function()v:refresh()end)
+ local buffer=v:button("Buffer",231,101,function()
+  local p=ns:FarmProfile()
+  p.switchBuffer=not p.switchBuffer
+  v:refresh()
+ end,true)
+ controls[buffer]="Forecast"
+ action("Yield",0,64,"Switch",function()ns:ShowLapYield()end)
+ action("Refresh",69,74,"Switch",function()v:refresh()end)
+ action("Undo switch",148,99,"Switch",function()
+  local _,msg=ns:UndoYieldSwitch();v:refresh();ui:message(msg)
+ end)
+ action("Yield",255,73,"Splits",function()ns:ShowLapYield()end)
+ action("Splits",0,72,"Yield",function()ns:ShowLapClock()end)
+ action("Circuits",77,85,"Yield",function()v:refresh()end)
+ action("Refresh",167,88,"Yield",function()ns:DrawLapYield(ui,v,v.yieldKey)end)
+ action("Splits",262,70,"Lap",function()ns:ShowLapClock()end)
+ action("Lap plan",0,86,"Splits",function()ns:ShowFarmLap()end)
+ action("Live",91,68,"Splits",function()v.previousLap=false;v:refresh()end)
+ action("Last lap",164,87,"Splits",function()
+  if not ns.lastTimedLap or not ns.db.settings.record then return ui:message("Complete a timed lap first.") end
+  v.previousLap=true;v:refresh()
+ end)
+ action("Lap plan",179,87,"Travel",function()ns:ShowFarmLap()end)
+ action("Travel",0,72,"Lap",function()ns:ShowFarmTravel()end)
+ action("Refresh",77,85,"Lap",function()v:refresh()end)
+ action("Undo lap",167,89,"Lap",function()
+  local _,msg=ns:UndoFarmLap();v:refresh();ui:message(msg)
+ end)
+ action("Refresh",0,85,"Travel",function()v:refresh()end)
+ action("Bypass",90,84,"Travel",function()
+  local r=ns.route
+  if r~=v.travelRoute or (r and r.stops[r.idx]~=v.travelTarget) then
+   v:refresh();return ui:message("Destination changed. Review the new stop before bypassing.")
+  end
+  local _,msg=ns:DeferFarmStop(r,true);v:refresh();ui:message(msg)
+ end)
+ action("Set",206,63,"Goals",saveGoal)
+ action("Set rate",145,115,"Circuit",function()
   local n=number(trip)
   if not ns.FarmUInt(n,1e9) then return ui:message(L["Enter 0 to 1 billion copper per 1,000 yards."]) end
   ns:FarmProfile().cost=n; v:refresh()
@@ -87,7 +158,14 @@ function ns:MakeFarmReview(ui)
  amount:SetScript("OnEnterPressed",saveGoal)
  function v:refresh()
   local p=ns:FarmProfile()
-  for k,b in pairs(buttons) do b:SetSelected(k==page) end
+  v.switchContext=nil
+  v.samplesList,v.samplesHead=nil,nil
+  v.forecastList,v.forecastHead=nil,nil
+  v.resultLive,v.resultHead,v.resultState=nil,nil,nil
+  v.yieldKey,v.yieldState=nil,nil
+  v.travelRoute,v.travelTarget=nil,nil
+  v.splitClock,v.splitLast,v.splitRoute,v.splitStops=nil,nil,nil,nil
+  for k,b in pairs(buttons) do b:SetSelected(k==page or (k=="Travel" and (page=="Lap" or page=="Splits" or page=="Yield" or page=="Switch" or page=="Results" or page=="Forecast" or page=="Samples"))) end
   for f,k in pairs(controls) do f:SetShown(k==page) end
   for _,f in ipairs(self.fields) do f:ClearFocus() end
   local rows={}
@@ -160,20 +238,39 @@ function ns:MakeFarmReview(ui)
       L["Observed   "]..stamp(q.at),q.source=="manual" and L["Manual override"] or L["Auction scan age unknown"],
       L["Up to 12 changes per item."]})
     end)
+  elseif page=="Samples" then
+   local focus=v.sampleFocus
+   v.sampleFocus=nil
+   return ns:DrawSwitchSamples(ui,v,focus)
+  elseif page=="Forecast" then
+   buffer:SetText(p.switchBuffer and "Disable buffer" or "Enable buffer")
+   return ns:DrawSwitchForecast(ui,v)
+  elseif page=="Results" then
+   return ns:DrawSwitchResults(ui,v)
+  elseif page=="Switch" then
+   return ns:DrawYieldSwitch(ui,v)
+  elseif page=="Yield" then
+   return ns:DrawLapYield(ui,v)
+  elseif page=="Splits" then
+   return ns:DrawLapClock(ui,v)
+  elseif page=="Lap" then
+   return ns:DrawFarmLap(ui,v)
+  elseif page=="Travel" then
+   return ns:DrawFarmTravel(ui,v)
   elseif page=="Circuit" then
    trip:SetText(tostring(p.cost))
    local r=ns.route
    local q=r and ns:FarmCircuitStats(r)
-   rows={{label=L["Adaptive routing"],sub=L["Defer cooldowns and retry a stalled leg"],metric=p.adaptive and L["On"] or L["Off"]},
-    {label=L["Travel speed"],sub=L["Estimate only. Add a travel budget below."],metric=p.mounted and L["Mounted"] or L["On foot"],speed=true}}
-   ui:list(rows,L["Set the travel budget in copper per 1,000 yards. Zero assumes free travel."],L["Toggle"],
+   rows={{label="Adaptive routing",sub="Defer cooldowns and retry a stalled leg",metric=p.adaptive and "On" or "Off"},
+    {label="Travel speed",sub="Estimate only. Add a travel budget below.",metric=p.mounted and ("+"..p.mountBonus.."%") or "On foot",speed=true}}
+   ui:list(rows,"Set the travel budget in copper per 1,000 yards. Zero assumes free travel.","Toggle",
     function(r)
-     if r.speed then p.mounted=not p.mounted else ns:CircuitAction("adaptive") end
+     if r.speed then ns:SetTravelSpeed(p.mounted and 0 or p.mountBonus) else ns:CircuitAction("adaptive") end
      v:refresh()
     end,function()
      if not q then
-      return ui:detail(L["Circuit estimates"],L["Current character"],{L["Start a route on a scaled map."],fmt(L["%dc per 1,000 yd"],p.cost),
-       L["On foot   7 yd/s"],L["Mounted   11.2 yd/s"],L["Allow 8 seconds per stop."]})
+      return ui:detail("Circuit estimates","Current character",{"Start a route on a scaled map.",p.cost.."c per 1,000 yd",
+       "On foot   7 yd/s",fmt("Mounted   %.2f yd/s",7*(100+p.mountBonus)/100),"Allow 8 seconds per stop."})
      end
      ui:detail(r.label,ns.GetMapName(r.mapID),{
       fmt(L["~%s for one circuit"],ns.FormatDuration(q.seconds)),
@@ -196,10 +293,29 @@ function ns:MakeFarmReview(ui)
   end
  end
  function v:tick()
+  if page=="Samples" then
+   local list=ns:FarmProfile().results
+   local h=list[1]
+   if v.samplesList~=list or v.samplesHead~=h or v.samplesState~=(h and h.state) or v.samplesRev~=ns.sampleRevision then
+    local row=ui.rows[ui.selected]
+    ns:DrawSwitchSamples(ui,v,row and row.d)
+   end
+   return
+  end
+  if page=="Forecast" then
+   local p=ns:FarmProfile()
+   local h=p.results[1]
+   if v.forecastRev~=ns.sampleRevision or v.forecastList~=p.results or v.forecastHead~=h or v.forecastState~=(h and h.state) or v.forecastOn~=p.switchBuffer then v:refresh() end
+   return
+  end
+  if page=="Results" then return ns:TickSwitchResults(ui,v) end
+  if page=="Switch" then return ns:TickYieldSwitch(ui,v) end
+  if page=="Yield" then return ns:TickLapYield(ui,v) end
+  if page=="Splits" then return ns:TickLapView(ui,v) end
   if page=="Goals" and ns:FarmProfile().goal and ui.rows[1] then ui.describe(ui.rows[1]) end
  end
- for i,title in ipairs({"Sources","Runs","Best","Market","Circuit","Goals"}) do
+ for i,title in ipairs({"Sources","Runs","Best","Market","Circuit","Goals","Travel"}) do
   local k=title
-  buttons[k]=v:button(k,(i-1)*86,80,function()page=k; v:refresh()end)
+  buttons[k]=v:button(k,(i-1)*73,70,function()page=k; v:refresh()end)
  end
 end

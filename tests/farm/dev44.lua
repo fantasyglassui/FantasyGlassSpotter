@@ -39,14 +39,14 @@ assert(row.spots==2 and #ns:FarmPlanPoints(row)==2 and #ns.foreverNodes[row.node
 ns:SaveFarmFavorite(row);ns:SaveFarmFavorite(row)
 assert(#p.presets==1 and ns:FieldRows("Favorites","")[1].mine)
 local audit=ns:FieldCheck()
-assert(audit.changed and audit.rare==24 and audit.fish==0 and audit.mobs==7660 and audit.nodes==1038 and audit.chest==62)
+assert(audit.changed and audit.rare==26 and audit.fish==0 and audit.mobs==7814 and audit.nodes==1103 and audit.chest==64)
 assert(audit.flags==0 and audit.duplicates==0)
 local seen={}
 for _,r in ipairs(ns:FieldRows("Rares","")) do seen[r.npc]=true end
-local n=0;for _ in pairs(seen) do n=n+1 end;assert(n==24)
+local n=0;for _ in pairs(seen) do n=n+1 end;assert(n==26)
 for i=1,530 do
  ns.PlayerMapPos=function()return i,.3,.2 end
  ns:FieldRemember("Silverleaf",false)
 end
 assert(#p.finds==512)
-print("DEV44 field learning, personal isolation, visit timing, all v33 points, capped storage and rare filters passed")
+print("DEV44 field learning, personal isolation, visit timing, all v36 points, capped storage and rare filters passed")

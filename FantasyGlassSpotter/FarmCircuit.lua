@@ -1,7 +1,7 @@
 -- Adaptive choices affect only this running copy and its resume checkpoint.
 local _,ns=...
 local L=ns.L
-local function speed(p) return p.mounted and 11.2 or 7 end
+local speed=ns.FarmSpeed
 local function edge(r,a,b,dist)
  local index=r.edgeIndex
  if index and index[a] and index[b] then
@@ -29,6 +29,7 @@ function ns:FarmCircuitStats(r)
  local p=self:FarmProfile()
  local dist=self.RouteSolver.yardsFn(r.mapID)
  local seconds,walk,delayed=0,0,0
+ local learned,graph=0,0
  local start=r.idx or 1
  for i=0,#r.stops-1 do
   local j=(start-1+i)%#r.stops+1
@@ -36,11 +37,19 @@ function ns:FarmCircuitStats(r)
   local delay=wait(r,a)-seconds
   if delay>0 then seconds=seconds+delay; delayed=delayed+1 end
   local d=edge(r,a,b,dist)
+  local travel=d/speed(p)
+  if self.TravelEdge then
+   local index=r.edgeIndex
+   local edges=index and r.edges and r.edges[index[a]]
+   local source
+   travel,d,source=self:TravelEdge(r.mapID,a,b,dist(a,b),edges and edges[index[b]])
+   if source=="Learned" then learned=learned+1 elseif source=="Terrain" then graph=graph+1 end
+  end
   walk=walk+d
-  seconds=seconds+8+d/speed(p)
+  seconds=seconds+8+travel
  end
  return {seconds=seconds,yards=walk,delayed=delayed,cost=walk*p.cost/1000,
-  efficiency=60*#r.stops/seconds,terrain=r.edges~=nil}
+  efficiency=60*#r.stops/seconds,terrain=r.edges~=nil or graph>0,learned=learned,graph=graph}
 end
 -- Compare a small forward window. Move a better candidate to the front
 -- without revisiting the completed prefix or losing the deferred stop.
@@ -82,9 +91,12 @@ end
 function ns:RecoverFarmStop(r)
  if not self:FarmProfile().adaptive or r.lastRecovery then return end
  local p=r.stops[r.idx]
+ local why=type(r.terrainStatus)=="string" and r.terrainStatus:lower()
+ if self.DeferFarmStop and (why=="no path" or why=="disconnected" or why=="unreachable") and
+    self:DeferFarmStop(r,false) then return end
  r.lastRecovery=p
- p.avoidUntil=math.max(p.avoidUntil or 0,GetTime()+60)
- self:AdaptFarmStop(r,"recover")
+ -- A stall alone may mean the player stopped to loot. Retry guidance
+ -- without treating a missing or incomplete terrain map as a blockage.
  self:RefreshFarmGuidance()
  local m,x,y=self.PlayerMapPos()
  if m==r.mapID and self.ValidCoordinate(x) and self.ValidCoordinate(y) then

@@ -1,4 +1,4 @@
--- Exercise the real client entry points with the v33 projection.
+-- Exercise the real client entry points with the v36 projection.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,click,frames=boot("../")
 local function press(label)

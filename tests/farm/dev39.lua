@@ -1,4 +1,4 @@
--- Drive all six views using the real v33 tables and mock frame controls.
+-- Drive all six views using the real v36 tables and mock frame controls.
 local ns={L=setmetatable({},{__index=function(_,k) return k end})}
 local now,map=0,1429
 local function noop() end
@@ -107,7 +107,7 @@ C_Map={GetMapArtLayers=function()
  if not art then error("art unavailable") end
  return {{layerWidth=1024,layerHeight=768,tileWidth=256,tileHeight=256}}
  end,GetMapArtLayerTextures=function()return {1,2,3,4,5,6,7,8,9,10,11,12} end}
-for kind,total in pairs({herb=496,ore=480,chest=62}) do
+for kind,total in pairs({herb=559,ore=480,chest=64}) do
  local n=0
  for _,r in ipairs(ns:FarmGatherRows("",kind,false)) do
   local points=ns:FarmPlanPoints(r)
@@ -140,11 +140,15 @@ map=99999;click("Chests");assert(not find("Route"));map=1429;click("This zone")
 click("Route");click("Routes")
 field("Saved route name","My run");click("Save")
 local first=assert(ns.db.savedRoutes["My run"])
+field("Saved route name","my RUN")
 click("Save");assert(ns.db.savedRoutes["My run"]==first)
 click("Save");assert(ns.db.savedRoutes["My run"]~=first)
+assert(not ns.db.savedRoutes["my RUN"])
 click("Load");assert(ns.route.label=="My run")
+field("Saved route name","MY RUN")
 click("Delete");now=now+9;click("Delete");assert(ns.db.savedRoutes["My run"])
-click("Delete");assert(not ns.db.savedRoutes["My run"])
+click("Delete");assert(not ns.db.savedRoutes["My run"] and not ns.route.saved)
+field("Saved route name",string.rep("A",81));click("Save");assert(not next(ns.db.savedRoutes))
 click("Sessions");click("Start session");ns.farmSession.loot[2589]=4
 click("Live loot");click("Price");click("Remove");assert(not ns.db.farmPrices[2589])
 click("Sessions");click("Bag gains");now=now+360;click("Stop session")
@@ -188,7 +192,7 @@ for _,skin in ipairs({true,false}) do
   end
  end
 end
-print("DEV43 six tabs, layout, trip cost, quote history, best route, drill-down, goals and full v33 sort coverage passed")
+print("DEV43 six tabs, layout, trip cost, quote history, best route, drill-down, goals and full v36 sort coverage passed")
 ns.db.settings.record=true;ns.db.watchlist={};ns.db.rareLog={}
 ns.Now=time;ns.RespawnEstimate=function()return nil,0 end
 ns.ToggleWatch=function(self,id) self.db.watchlist[id]=true end
@@ -200,7 +204,7 @@ click("Field");click("Favorites");click("Start");assert(ns.farmSession)
 click("Remove");assert(#p.presets==0)
 click("My finds");click("Favorite");assert(p.presets[1].mine)
 click("Rares");click("Watch");assert(next(ns.db.watchlist))
-click("Favorite");click("Data");assert(ns:FieldCheck().chest==62)
+click("Favorite");click("Data");assert(ns:FieldCheck().chest==64)
 click("Stop session");click("Planner");click("Recommend");click("Favorite")
 click("Field");click("Favorites");click("Start");assert(ns.route.npc)
 click("Stop session")

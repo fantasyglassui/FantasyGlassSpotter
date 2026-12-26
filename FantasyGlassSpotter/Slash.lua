@@ -15,6 +15,28 @@ local HELP = {
 	L["/fgs rares  - the rare log"],
 	L["/fgs timers  - show / hide the rare timer panel"],
 	L["/fgs coach [minutes IDxqty,IDxqty]  - compare routes and track materials"],
+	L["/fgs coach zones  - zone coverage or your tracked checklist"],
+	L["/fgs coach samples  - include or skip selected travel and farming times"],
+	L["/fgs coach forecast  - check timing errors and route buffers"],
+	L["/fgs coach buffer on|off  - allow or disable extra time for recurring delays"],
+	L["/fgs coach results  - review route switches and finish times"],
+	L["/fgs coach decide  - compare staying with switching saved circuits"],
+	L["/fgs coach yield  - compare item yields on completed circuits"],
+	L["/fgs coach laps [start | stop]  - live timing and splits"],
+	L["/fgs coach lap  - preview stop timing and faster orders"],
+	L["/fgs coach travel  - next stop, lap efficiency and projected net"],
+	L["/fgs coach speed 60  - set a speed bonus from 0 to 200 percent"],
+	L["/fgs coach bypass  - defer a blocked stop on this route"],
+	L["/fgs coach return [zone number] | return off  - review a deferred zone or clear reminders"],
+	L["/fgs coach detour  - preview a sweep avoiding recent empty stops"],
+	L["/fgs coach live  - review tracked stops and trim completed sources"],
+	L["/fgs coach sweep  - link scattered sources in the next tracked zone"],
+	L["/fgs coach loops  - preview local farms in the next tracked zone"],
+	L["/fgs coach backups  - see which zones you can skip and compare travel"],
+	L["/fgs coach revise | undo  - preview a new zone order or restore the previous one"],
+	L["/fgs coach track | next | untrack  - track a run and review your next farm"],
+	L["/fgs coach pace  - current yield, needed rate and projected shortages"],
+	L["/fgs coach split, remind, cancel  - compare two farms and manage a reminder"],
 	L["/fgs farmui  - farming planner, routes, sessions, prices, reviews and field observations"],
 	L["/fgs farm start | stats | loot | history | stop  - personal farming sessions"],
 	L["/fgs selftest  - check the farming modules and community data"],
@@ -59,6 +81,9 @@ local TOGGLES = {
 
 local function toggleSetting(key)
 	ns.db.settings[key] = not ns.db.settings[key]
+ if ns.lapClock and (key=="record" or key=="routeAutoAdvance") and not ns.db.settings[key] then
+  ns:StopLapClock("Recording or automatic advancement disabled.")
+ end
 	local label = key == "bundled" and "database" or key
 	ns:Print(label .. " " .. (ns.db.settings[key] and L["on"] or L["off"]))
 	ns:Notify()
@@ -73,6 +98,80 @@ local function handler(msg)
 
 	if cmd=="coach" then
   local p=ns:FarmProfile()
+  if rest=="samples" then ns:ToggleFarmDashboard("Coach");return ns:ShowSwitchSamples() end
+  if rest=="forecast" then ns:ToggleFarmDashboard("Coach");return ns:ShowSwitchForecast() end
+  if rest=="buffer" or rest=="buffer on" or rest=="buffer off" then
+   if rest~="buffer" then p.switchBuffer=rest=="buffer on" end
+   return ns:Print("Switch forecast buffers "..(p.switchBuffer and "on." or "off."))
+  end
+  if rest=="results clear" then return ns:Print("Use /fgs coach results clear confirm to clear this character's switch history.") end
+  if rest=="results clear confirm" then
+   p.results={}
+   return ns:Print("Switch history cleared. Any live comparison continues.")
+  end
+  if rest=="results" then ns:ToggleFarmDashboard("Coach");return ns:ShowSwitchResults() end
+  if rest=="decide" then ns:ToggleFarmDashboard("Coach");return ns:ShowYieldSwitch() end
+  if rest=="yield" then ns:ToggleFarmDashboard("Coach");return ns:ShowLapYield() end
+  if rest=="laps" then ns:ToggleFarmDashboard("Coach");return ns:ShowLapClock() end
+  if rest=="laps start" then local _,note=ns:StartLapClock();return ns:Print(note) end
+  if rest=="laps stop" then local _,note=ns:StopLapClock();return ns:Print(note) end
+  if rest=="lap" then ns:ToggleFarmDashboard("Coach");return ns:ShowFarmLap() end
+  if rest=="travel" then ns:ToggleFarmDashboard("Coach");return ns:ShowFarmTravel() end
+  if rest=="bypass" then
+   local _,msg=ns:DeferFarmStop(ns.route,true);return ns:Print(msg)
+  end
+  if rest=="speed" or rest:match("^speed%s") then
+   local ok,msg=ns:SetTravelSpeed(tonumber(rest:match("^speed%s+(%d+)$")))
+   if ok and ns.RefreshCoachView then ns:RefreshCoachView() end
+   return ns:Print(msg)
+  end
+  if rest=="zones" then return ns:PrintCoachZones() end
+  if rest=="track" or rest=="untrack" then
+   local ok,msg
+   if rest=="track" then ok,msg=ns:TrackCoachRun() else ok,msg=ns:UntrackCoachRun() end
+   ns:Print(msg)
+   if ok and ns.RefreshCoachView then ns:RefreshCoachView() end
+   return
+  end
+  if rest=="undo" then
+   local ok,msg=ns:UndoCoachRevision()
+   if ok and ns.RefreshCoachView then ns:RefreshCoachView() end
+   return ns:Print(msg)
+  end
+  if rest=="return off" then
+   if ns.farmSession then ns.farmSession.coachReturns=nil end
+   if ns.RefreshCoachView then ns:RefreshCoachView() end
+   return ns:Print("Return reminders cleared.")
+  end
+  if rest=="return" or rest:match("^return %d+$") then
+   local index,msg=ns:CoachReturnIndex(tonumber(rest:match("(%d+)$")))
+   if not index then return ns:Print(msg) end
+   ns:ToggleFarmDashboard("Coach")
+   ns:ShowCoachLoops(index,true)
+   return
+  end
+  if rest=="revise" or rest=="backups" or rest=="loops" or rest=="sweep" or rest=="live" or rest=="detour" then
+   if not ns.farmSession or not ns.farmSession.zoneRun then return ns:Print("Track a run in Coach > Zones first.") end
+   ns:ToggleFarmDashboard("Coach")
+   if rest=="live" or rest=="detour" then ns:ShowLiveStops(rest=="detour")
+   elseif rest=="loops" or rest=="sweep" then ns:ShowCoachLoops(nil,rest=="sweep")
+   elseif rest=="backups" then ns:ShowCoachBackups()
+   elseif ns.ShowCoachRevision then ns:ShowCoachRevision() end
+   return
+  end
+  if rest=="next" then
+   if not ns.farmSession or not ns.farmSession.zoneRun then return ns:Print("Track a run in Coach > Zones first.") end
+   ns:ToggleFarmDashboard("Coach")
+   if ns.SelectCoachFarm then ns:SelectCoachFarm() end
+   return
+  end
+  if rest=="split" then return ns:PrintCoachSplit() end
+  if rest=="remind" then
+   local _,msg=ns:CoachRemind()
+   return ns:Print(msg)
+  end
+  if rest=="cancel" then return ns:Print(ns:CancelCoachSplit()) end
+  if rest=="pace" then return ns:PrintCoachPace() end
   if rest=="resume" then
    local ok,msg=ns:CoachResume()
    ns:Print(msg)
@@ -91,7 +190,8 @@ local function handler(msg)
   if rest=="empty" then return ns:Print(ns:CoachEmpty()) end
   if rest=="off" then
    p.coach.items={};p.coach.key=nil;p.coach.checkpoint=nil
-   if ns.farmSession then ns.farmSession.coach=nil;ns.farmSession.coachTrip=nil end
+   ns:UpdateSwitchResult(ns.farmSession)
+   if ns.farmSession then ns.farmSession.coach=nil;ns.farmSession.coachTrip=nil;ns.farmSession.zoneRun=nil;ns.farmSession.zoneStep=nil;ns.farmSession.zoneUndo=nil end
    if ns.SyncCoach then ns:SyncCoach() end
    if ns.RefreshCoachView then ns:RefreshCoachView() end
    return ns:Print(L["Coach plan cleared. Personal records retained."])

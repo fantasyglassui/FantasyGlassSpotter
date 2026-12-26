@@ -8,7 +8,7 @@ local function text(v,len) return type(v)=="string" and #v>0 and #v<=len and not
 local function now() return math.floor(time()) end
 local function validTag(plan,source)
  return text(plan,80) and (plan:match("^Loot/[%d,]+$") or plan:match("^Skin/[%d,]+$") or plan:match("^Gather/[%d,]+$"))
-  and text(source,165) and (source:match("^m[%d,]+$") or source:match("^g.+$"))
+  and text(source,165) and (source:match("^m[%d,]+$") or source:match("^g.+$") or source:match("^l%d+,%d+$"))
 end
 function ns.CopyCoachTags(from,to)
  if validTag(from.coachPlan,from.coachSource) then
@@ -26,8 +26,8 @@ local function amounts(t)
  end
  return out,total
 end
-local function tripKey(origin,dest,source,mounted)
- return origin.."/"..dest.."/"..(mounted and "r/" or "w/")..source
+local function tripKey(origin,dest,source,mounted,bonus)
+ return origin.."/"..dest.."/"..(mounted and (bonus and bonus~=60 and "r"..bonus.."/" or "r/") or "w/")..source
 end
 local function manualKey(origin,dest) return origin.."/"..dest end
 function ns:CleanCoachPlanning(c,old)
@@ -49,7 +49,9 @@ function ns:CleanCoachPlanning(c,old)
     local r={origin=t.origin,dest=t.dest,at=t.at}
     if manual and k==manualKey(t.origin,t.dest) and self.FarmUInt(t.cost,1e9) and self.FarmUInt(t.seconds,10800) and t.seconds>0 then
      r.cost,r.seconds=t.cost,t.seconds;c.fares[k]=r;n=n+1
-    elseif not manual and text(t.source,165) and k==tripKey(t.origin,t.dest,t.source,t.mounted==true) and type(t.times)=="table" then
+    elseif not manual and text(t.source,165) and (t.bonus==nil or (self.FarmUInt(t.bonus,200) and (t.bonus>0)==(t.mounted==true)))
+      and k==tripKey(t.origin,t.dest,t.source,t.mounted==true,t.bonus) and type(t.times)=="table" then
+     r.bonus=t.bonus or (t.mounted==true and 60 or 0)
      r.source,r.mounted,r.times=t.source,t.mounted==true,{}
      for i=1,7 do
       local sec=t.times[i]
@@ -84,6 +86,7 @@ function ns:CleanCoachPlanning(c,old)
   elseif route.node and not text(route.node,160) then valid=false end
   if valid then cp.route=route end
  end
+ if self.CopyCoachRun then cp.zones=self:CopyCoachRun(c,q.zones,cp.have,false) end
  c.checkpoint=cp
 end
 function ns.CoachHave(s,id)
@@ -112,6 +115,25 @@ function ns:CoachCheckpoint(s)
    if q.route then q.route.coachPlan,q.route.coachSource=c.key,s.coach.source end
   end
  end
+ if s.zoneRun and self.CopyCoachRun then
+  q.zones=self:CopyCoachRun(c,s.zoneRun,q.have,true)
+  -- Resume a tracked route only if the current checklist still needs its
+  -- zone. Never change the independent manual route checkpoint here.
+  if q.zones and q.route then
+   local remaining=false
+   for _,leg in ipairs(q.zones.legs) do
+    if leg.map==q.route.mapID then
+     for _,id in ipairs(leg.ids) do
+      for _,g in ipairs(c.items) do
+       if g.id==id and q.have[id]<g.qty then remaining=true end
+      end
+     end
+     break
+    end
+   end
+   if not remaining then q.route=nil end
+  end
+ end
  c.checkpoint=q
 end
 function ns:CoachResume()
@@ -128,9 +150,18 @@ function ns:CoachResume()
  local s=self.farmSession
  if not s then return false,L["The session could not start."] end
  s.coachCarry,s.coachElapsed=q.have,q.elapsed
+ if q.zones and self.CopyCoachRun then
+  s.zoneRun=self:CopyCoachRun(c,q.zones,q.have,true)
+  if s.zoneRun then
+   local _,_,at=self:CoachRunRows()
+   s.zoneStep=at
+  end
+ end
  c.checkpoint=nil
  self:RefreshFarmTracker()
- return true,L["Resumed targets and budget. This session has fresh loot and gold totals."]
+ if s.zoneRun then return true,"Resumed targets, time and zone checklist. Review with /fgs coach next." end
+ if q.zones then return true,"Resumed targets and time. Refresh Zones to replace the outdated checklist." end
+ return true,"Resumed targets and budget. This session has fresh loot and gold totals."
 end
 
 -- Manual values are directional door-to-farm estimates. A manual value
@@ -156,10 +187,10 @@ function ns:CoachTripEstimate(origin,r)
  local p=self:FarmProfile()
  local c=p.coach
  local m=c.fares[manualKey(origin,r.map)]
- if m and now()-m.at<=2592000 then return m.seconds,m.cost,L["Entered"] end
- if not self.db.settings.record then return nil,nil,L["Unknown"] end
- local t=c.trips[tripKey(origin,r.map,r.source,p.mounted)]
- if not t or now()-t.at>2592000 then return nil,nil,L["Unknown"] end
+ if m and now()-m.at<=2592000 then return m.seconds,m.cost,"Entered" end
+ if not self.db.settings.record then return nil,nil,"Unknown" end
+ local t=c.trips[tripKey(origin,r.map,r.source,p.mounted,self.FarmBonus(p))]
+ if not t or now()-t.at>2592000 then return nil,nil,"Unknown" end
  local a={}
  for i,v in ipairs(t.times) do a[i]=v end
  local n=#a
@@ -176,7 +207,7 @@ function ns:BeginCoachTrip(s)
    not r.coachPlan or r.coachPlan~=self:FarmProfile().coach.key or not text(r.coachSource,165) then return end
  local origin=self.PlayerMapPos()
  if not self.ValidID(origin) or origin==r.mapID then return end
- s.coachTrip={origin=origin,dest=r.mapID,route=r,source=r.coachSource,mounted=self:FarmProfile().mounted,
+ s.coachTrip={origin=origin,dest=r.mapID,route=r,source=r.coachSource,mounted=self:FarmProfile().mounted,bonus=self.FarmBonus(self:FarmProfile()),
   start=GetTime(),last=GetTime()}
 end
 function ns:CoachInTransit(s,t)
@@ -187,7 +218,7 @@ function ns:CoachInTransit(s,t)
   s.coachTrip=nil;return false
  end
  local elapsed=t-q.start
- if t-q.last>15 or t<q.last or elapsed>1800 or q.mounted~=self:FarmProfile().mounted then q.interrupted=true end
+ if t-q.last>15 or t<q.last or elapsed>1800 or q.bonus~=self.FarmBonus(self:FarmProfile()) then q.interrupted=true end
  q.last=t
  local map,x,y=self.PlayerMapPos()
  if map~=q.dest or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return true end
@@ -197,9 +228,12 @@ function ns:CoachInTransit(s,t)
   if ((p.x-x)*w)^2+((p.y-y)*h)^2<=90^2 then
    if not q.interrupted and elapsed>=5 then
     local trips=self:FarmProfile().coach.trips
-    local key=tripKey(q.origin,map,q.source,q.mounted)
+    local key=tripKey(q.origin,map,q.source,q.mounted,q.bonus)
     self.FarmKeep(trips,key,64)
-    local entry=trips[key] or {origin=q.origin,dest=map,source=q.source,mounted=q.mounted,times={}}
+    local entry=trips[key]
+    if not entry or now()-entry.at>2592000 then
+     entry={origin=q.origin,dest=map,source=q.source,mounted=q.mounted,bonus=q.bonus,times={}}
+    end
     table.insert(entry.times,1,math.floor(elapsed+.5));entry.times[8]=nil
     entry.at=now();trips[key]=entry
    end
@@ -237,7 +271,7 @@ end
 local function forecast(items,s,pace,duration,prices,compare)
  if not pace then return end
  local score,n,quantity,eta,value,missing=0,0,0,0,0,false
- local f={byItem={}}
+ local f={byItem={},lowest=1}
  for _,goal in ipairs(items) do
   local id=goal.id
   local left=goal.qty-ns.CoachHave(s,id)
@@ -246,7 +280,12 @@ local function forecast(items,s,pace,duration,prices,compare)
    local produced=math.min(left,rate*duration/3600)
    if rate>0 then eta=math.max(eta,left*3600/rate) else eta=math.huge end
    if compare and (compare[id] or 0)>0 and rate==0 then f.loses=true end
-   score=score+produced/left;n=n+1;quantity=quantity+produced
+   -- Compare shares still needed so a large stack cannot mask a scarce item.
+   local covered=produced/left
+   if covered<f.lowest or (covered==f.lowest and f.focus and id<f.focus) then
+    f.lowest,f.focus=covered,id
+   end
+   score=score+covered;n=n+1;quantity=quantity+produced
    f.byItem[id]=produced
    if prices and produced>0 then
     if prices[id] then value=value+produced*prices[id] else missing=true end
@@ -258,6 +297,17 @@ local function forecast(items,s,pace,duration,prices,compare)
  if eta<math.huge then f.eta=eta end
  if prices and not missing then f.value=value end
  return f
+end
+ns.CoachForecast=forecast
+
+-- Apply evidence and net gain gates before ranking alternatives.
+local function better(r,other)
+ if not other then return true end
+ local a,b=r.forecast,other.forecast
+ if a.lowest~=b.lowest then return a.lowest>b.lowest end
+ if a.score~=b.score then return a.score>b.score end
+ if r.travel~=other.travel then return r.travel<other.travel end
+ return r.key<other.key
 end
 function ns.CoachSlow(c,s,a)
  if #a.windows<5 then return false end
@@ -273,35 +323,39 @@ function ns:CoachBasket(stats,c,s,a,rows)
  local live=stats.current and a and a.paces
  local stay=forecast(c.items,s,live,stats.left,prices)
  stats.stay=stay
+ stats.coachPrices=prices
  local top
+ local stamp=now()
  for _,r in ipairs(rows) do
   local old=c.records[r.key]
-  local history=self.db.settings.record and old and now()-old.at<=2592000 and old.timed and rates(old.counts,old.timed)
+  local history=self.db.settings.record and old and stamp-old.at<=2592000 and old.timed and rates(old.counts,old.timed)
   r.qualified=not not (history and old.timed>=600)
   r.minutes=history and old.timed/60 or nil
   if not history then r.rate=nil end
   r.expected,r.eta,r.gold=nil,nil,nil
-  r.paces=r.active and live or history
+  r.paces=history
+  if r.active then r.paces=live end
   if r.travel and r.paces then
    local duration=math.max(0,stats.left-r.travel)
    local f=forecast(c.items,s,r.paces,duration,prices,live)
    r.forecast=f;r.expected=f.units
-   r.metric=fmt(L["%.0f%% of list"],f.score)
+   r.metric=fmt("%d%% of list",math.floor(f.score))
    if f.eta then r.eta=f.eta+r.travel end
    if f.value then r.gold=(f.value-r.cost)/10000 end
    local costOK=r.cost==0 or (f.value and stay and stay.value and f.value-r.cost>stay.value)
-   if r.active then r.reason=L["Your current route"]
-   elseif duration<120 then r.reason=L["Too little time after travel"]
-   elseif not r.qualified then r.reason=L["Needs 10 min of item data"]
-   elseif not stay then r.reason=L["Waiting for your current pace"]
-   elseif f.loses then r.reason=L["Would miss a productive item"]
-   elseif not costOK then r.reason=L["Trip cost not justified by prices"]
-   elseif not stats.slow then r.reason=L["No confirmed slowdown"]
-   elseif f.score<stay.score*1.15+5 then r.reason=L["Too little gain after travel"]
-   elseif not top or f.score>top.forecast.score or (f.score==top.forecast.score and r.key<top.key) then top=r end
+   if r.active then r.reason="Your current route"
+   elseif duration<120 then r.reason="Too little time after travel"
+   elseif not r.qualified then r.reason="Needs 10 min of item data"
+   elseif not stay then r.reason="Waiting for your current pace"
+   elseif f.loses then r.reason="Would miss a productive item"
+   elseif f.lowest+1e-10<stay.lowest then r.reason="Would widen the largest gap"
+   elseif not costOK then r.reason="Trip cost not justified by prices"
+   elseif not stats.slow then r.reason="No confirmed slowdown"
+   elseif f.score<stay.score*1.15+5 then r.reason="Too little gain after travel"
+   elseif better(r,top) then top=r end
   else
-   r.metric=r.travel and L["Learning"] or L["No trip time"]
-   r.reason=r.travel and L["Collect a timed run here"] or L["Set a time using Trip"]
+   r.metric=r.travel and "Learning" or "No trip time"
+   r.reason=r.active and "Waiting for a full minute" or r.travel and "Collect a timed run here" or "Set a time using Trip"
   end
  end
  if not stats.muted and top then

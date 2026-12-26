@@ -47,7 +47,17 @@ with tempfile.TemporaryDirectory() as tmp:
   for name in NAMES: validate_generated((root/name).read_text(encoding='utf-8'),(stage/name).read_text(encoding='utf-8'),name)
   generate(db,stage,version,digest)
   if a.additive: merge_directory(root,stage)
-  review=stage/'FieldReview.json'
+  # Stamp each validated projection independently to detect partial addon merges.
+  for name in NAMES:
+   file=stage/name
+   body=file.read_text(encoding='utf-8')
+   key='ns.'+name[:-4]+'Digest'
+   body=re.sub(r'^'+re.escape(key)+r'="[0-9a-f]{64}"\n','',body,flags=re.M)
+   guard='if not ns then return end\n'
+   if guard not in body: raise ValueError("Missing template guard")
+   stamp=key+'="'+digest+'"\n'
+   file.write_text(body.replace(guard,guard+stamp,1),encoding='utf-8')
+  review=stage/'FieldReview.json' 
   import json
   report=json.loads(review.read_text(encoding='utf-8'))
   report['additive']=a.additive

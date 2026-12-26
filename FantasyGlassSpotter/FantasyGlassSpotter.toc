@@ -6,7 +6,7 @@
 ## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
 ## X-Curse-Project-ID: 1882649
 ## Author: DustyMouse
-## Version: 3.1.0
+## Version: 3.2.0
 ## OptionalDeps: OpenMap, TomTom, FantasyGlassUI, Questie, AetherGuide, Auctionator
 ## SavedVariables: FantasyGlassSpotterDB
 ## SavedVariablesPerCharacter: FantasyGlassSpotterFarmDB
@@ -61,7 +61,15 @@ WhatsNew.lua
 FarmTelemetry.lua
 Farming.lua
 FarmLearning.lua
+FarmTravel.lua
 FarmCircuit.lua
+FarmLap.lua
+FarmLapClock.lua
+FarmLapYield.lua
+FarmSwitch.lua
+FarmResults.lua
+FarmForecast.lua
+FarmSamples.lua
 FarmEconomy.lua
 FarmField.lua
 FarmReview.lua
@@ -69,6 +77,16 @@ FarmPlanner.lua
 FarmViews.lua
 CoachPlanning.lua
 FarmCoach.lua
+CoachSplit.lua
+CoachZones.lua
+CoachRun.lua
+CoachRevision.lua
+CoachBackups.lua
+CoachSweep.lua
+CoachLoops.lua
+CoachDetour.lua
+CoachFallback.lua
+CoachLiveStops.lua
 CoachView.lua
 FarmDashboard.lua
 Slash.lua

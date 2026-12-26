@@ -43,6 +43,8 @@ def objects(db):
         SELECT DISTINCT o.id,o.name_en,o.name_fr,l.profession,p.zone,p.x,p.y
         FROM objects o JOIN loot l ON l.id=o.id AND l.type='object'
         JOIN positions p ON p.id=o.id AND p.type='object'
+        JOIN items it ON it.id=l.item AND coalesce(it.class,-1)<>12
+          AND coalesce(it.bind,0)<>4 AND coalesce(it.starts_quest,0)=0
         WHERE (l.profession IN (182,186,356) OR (l.profession=0 AND o.name_en='Solid Chest'))
           AND o.id>0 AND o.id<>35591 AND p.zone>0
           AND p.x BETWEEN 0 AND 1 AND p.y BETWEEN 0 AND 1

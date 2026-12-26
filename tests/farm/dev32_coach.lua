@@ -1,4 +1,4 @@
--- DEV02 real TOCs and v33 data. All events and positions are simulated.
+-- DEV02 real TOCs and v36 data. All events and positions are simulated.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,click,frames=boot("../")
 local map,x,y=1424,.4,.5

@@ -146,9 +146,11 @@ function ns.NodeForItem(itemID, kind)
 		byItem = {}
 		for name, d in pairs(ns.nodes) do
 			if d[1] ~= "chest" and d[3] and d[3] > 0 then
-				-- several veins can give the same ore: the one needing the least skill wins (it's the common one)
+				-- several veins can give the same ore: the one needing the least skill wins (it's the common one);
+				-- a node with no known skill (one only the community pack lists) never beats a known one
 				local cur = byItem[d[3]]
-				if not cur or d[2] < ns.nodes[cur][2] then byItem[d[3]] = name end
+				local skill, curSkill = d[2] > 0 and d[2] or math.huge, cur and (ns.nodes[cur][2] > 0 and ns.nodes[cur][2] or math.huge)
+				if not cur or skill < curSkill then byItem[d[3]] = name end
 			end
 		end
 	end

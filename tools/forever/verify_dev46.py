@@ -1,4 +1,4 @@
-"""Offline DEV46 release checks. Run with the original WoW Forever v33 ZIP."""
+"""Offline 3.1 DEV05 release checks. Run with the original WoW Forever v36 ZIP."""
 import ast
 import hashlib
 import json
@@ -9,7 +9,7 @@ import sys
 import tempfile
 import warnings
 import zipfile
-from verify_v33 import HASH, verify
+from verify_v36 import HASH, verify
 
 root=Path(__file__).resolve().parent
 
@@ -34,14 +34,14 @@ def check(pack):
             return subprocess.run([sys.executable,str(root/'update_forever.py'),str(source),str(target),*args],
                                   capture_output=True,timeout=120)
         good=tmp/'valid'
-        assert stage(pack,good,'--require-sha256',HASH,'--require-version','33').returncode==0
+        assert stage(pack,good,'--require-sha256',HASH,'--require-version','36').returncode==0
         report=json.loads((good/'FieldReview.json').read_text(encoding='utf-8'))
-        assert report['object_ids']==49 and report['extra_chest_points']==26 and len(report['rare_ids'])==24
+        assert report['object_ids']==52 and report['extra_chest_points']==26 and len(report['rare_ids'])==26 and report["material_links"]==44
         assert not report['source_position_flags'] and not report['truncated']
         for name,digest in report['staged_sha256'].items():
             assert digest==hashlib.sha256((good/name).read_bytes()).hexdigest()
         assert stage(pack,good).returncode!=0
-        for flag,arg in [('--require-sha256','0'*64),('--require-version','32')]:
+        for flag,arg in [('--require-sha256','0'*64),('--require-version','33')]:
             assert stage(pack,tmp/'bad',flag,arg).returncode!=0 and not (tmp/'bad').exists()
         for duplicate in ('AGENTS.md','README.md','wowforever.sqlite'):
             with warnings.catch_warnings(), zipfile.ZipFile(tmp/'dup.zip','w') as z:
@@ -50,7 +50,7 @@ def check(pack):
                     z.writestr(name,b'Forever')
             res=stage(tmp/'dup.zip',tmp/'bad')
             assert res.returncode and not (tmp/'bad').exists() and (b'duplicate' in res.stderr or b'metadata' in res.stderr)
-    print('DEV46 independent staging, checksums, version mismatch, duplicate metadata, overwrite guard and field index passed')
+    print('3.1 DEV05 independent staging, checksums, version mismatch, duplicate metadata, overwrite guard and field index passed')
 
 if __name__=='__main__':
     if not __debug__:

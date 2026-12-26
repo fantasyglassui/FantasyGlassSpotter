@@ -62,6 +62,7 @@ end
 
 -- mobs whose drops or skinning players counted
 local function candidates()
+	if ns.foreverSpawns then return ns.foreverSpawns end
 	local set = {}
 	for _, list in pairs(ns.dropRates or {}) do
 		for i = 1, #list, 3 do set[list[i]] = true end

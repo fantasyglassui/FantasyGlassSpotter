@@ -84,13 +84,15 @@ function ns:CoachPlan(text,minutes,mode)
  list=tidy(list)
  if not list then return false,L["Use 1 to 5 distinct IDs, amounts 1 to 1,000,000."] end
  local key=identity(mode,list)
- if c.checkpoint and (key~=c.key or m~=c.minutes) then c.checkpoint=nil end
- if c.checkpoint then
-  for i,q in ipairs(list) do if c.items[i].qty~=q.qty then c.checkpoint=nil;break end end
+ local changed=key~=c.key
+ if not changed then
+  for i,q in ipairs(list) do if c.items[i].qty~=q.qty then changed=true;break end end
  end
+ if c.checkpoint and (changed or m~=c.minutes) then c.checkpoint=nil end
  c.key,c.items,c.minutes,c.mode=key,list,m,mode
  local s=self.farmSession
  if s then
+  if changed then s.zoneRun=nil;s.zoneStep=nil;s.zoneUndo=nil end
   s.coach=nil;s.coachMute=nil
   if s.coachTrip and s.coachTrip.route.coachPlan~=key then s.coachTrip=nil end
   self:CoachTick(s,true)
@@ -160,15 +162,21 @@ function ns:CoachTick(s,force)
  local t=GetTime()
  if not force and t<(s.nextCoach or 0) then return end
  s.nextCoach=t+5
- if not allowed() then s.coach=nil;s.coachTrip=nil;return end
- if s.coachTrip and self:CoachInTransit(s,t) then s.coach=nil;return end
+ if s.switchTrial then self:UpdateSwitchResult(s)
+ elseif self.CheckFarmBreak then self:CheckFarmBreak(s) end
+ if s.breakActive then return end
+ if not allowed() then s.coach=nil;s.coachTrip=nil;s.coachReturns=nil;return end
  local c=self:FarmProfile().coach
+ if s.coachReturns then self:CoachReturnTick(c,s,t) end
+ if s.zoneRun then self:CoachRunTick(c,s,t) end
+ if s.coachTrip and self:CoachInTransit(s,t) then s.coach=nil;return end
  local k,map,x,y,source=context(c)
  local a=s.coach
  if not k then s.coach=nil;return end
  if not a or a.key~=k or a.route~=self.route or t<a.at or t-a.at>15 then
   s.coach=start(c,k,map,source,t);return
  end
+ if a.split then self:CoachSplitTick(c,s,a,t) end
  local dt=t-a.at
  if dt<=0 then return end
  a.at=t;a.secs=a.secs+dt
@@ -192,7 +200,7 @@ function ns:CoachTick(s,force)
   a.baseline=r.units*3600/r.seconds
   a.eligibleAt=t+300
  end
- if self.CoachSlow(c,s,a) and t>=a.nextCheck and t>=(s.coachMute or 0) then
+ if not a.split and self.CoachSlow(c,s,a) and t>=a.nextCheck and t>=(s.coachMute or 0) then
   a.nextCheck=t+300
   local _,summary=self:CoachCompare()
   if summary and summary.suggest then
@@ -224,28 +232,28 @@ function ns:CoachLoot(s,id,qty)
  local sale=self:FarmSale(id)
  if sale.best then r.value=r.value+qty*sale.best else r.missing=r.missing+qty end
 end
-function ns:CoachEmpty()
+function ns:CoachEmpty(index)
  local s=self.farmSession
  if not s or not allowed() then return L["Start a session and enable recording with a Coach plan."] end
  self:CoachTick(s,true)
  local a=s.coach
- if not a then return L["Use a matching active route in this zone."] end
- local p=self.route.stops[self.route.idx]
+ if not a then return "Use a matching active route in this zone." end
+ local p=self.route.stops[index or self.route.idx]
  local map,x,y=self.PlayerMapPos()
- if not map or map~=a.map then return L["Player position unavailable."] end
+ if not p or not map or map~=a.map or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return "Player position unavailable." end
  local w,h=self.MapYards(map)
- if not w or not h or map~=a.map or ((p.x-x)*w)^2+((p.y-y)*h)^2>60^2 then return L["Move within 60 yards of the active stop."] end
+ if not w or not h or ((p.x-x)*w)^2+((p.y-y)*h)^2>60^2 then return "Move within 60 yards of the selected stop." end
  local t=GetTime()
- for _,q in ipairs(a.empty) do
-  if t-q.t<300 and ((q.x-p.x)*w)^2+((q.y-p.y)*h)^2<=25^2 then return L["Already marked here during the last five minutes."] end
- end
+ local note=self:CoachReportEmpty(s,self:FarmProfile().coach,map,p,w,h,t)
+ if note then return note end
  table.insert(a.empty,1,{t=t,x=p.x,y=p.y});a.empty[21]=nil
  local r=area(self:FarmProfile().coach,map,p.x,p.y,true)
  r.empty=r.empty+1;r.at=math.floor(time());r.lastEmpty=r.at
  return L["Empty stop recorded. Your route is unchanged."]
 end
 function ns:CoachStay()
- if not self.farmSession then return L["No session running."] end
+ if not self.farmSession then return "No session running." end
+ self:CancelCoachSplit()
  self.farmSession.coachMute=GetTime()+600
  return L["Staying here. Advice muted for 10 minutes."]
 end
@@ -300,6 +308,71 @@ local function nearest(r,x,y,w,h)
  end)
  if best<math.huge then return math.sqrt(best) end
 end
+-- Only use fresh minutes from the current plan and route.
+function ns:CoachLive(c,s)
+ local a=s and s.coach
+ if not a or s.closed or s.coachTrip or a.route~=self.route or not allowed() then return end
+ local age=GetTime()-a.at
+ if age>=0 and age<=15 and a.key==context(c) then return a end
+end
+function ns.CoachGapText(need,projected,left)
+ if need==0 then return "Done" end
+ if left<=0 then return need.." short" end
+ if projected==nil then return need.." left" end
+ local gap=need-projected
+ if gap<=0 then return "On pace" end
+ if gap<1 then return "<1 short" end
+ return fmt("~%d short",math.floor(gap+.5))
+end
+
+-- No farm database scan or price lookups on a live pace refresh.
+function ns:CoachPace()
+ local c,s=self:FarmProfile().coach,self.farmSession
+ local rows={}
+ if not c.key then return rows,"Set a plan with /fgs coach." end
+ local left=math.max(0,c.minutes*60-self.CoachElapsed(s))
+ local a=self:CoachLive(c,s)
+ local rates=a and a.paces
+ local f=left>0 and self.CoachForecast(c.items,s,rates,left) or nil
+ local open=0
+ for _,q in ipairs(c.items) do
+  local have=self.CoachHave(s,q.id)
+  local need=math.max(0,q.qty-have)
+  local rate=rates and (rates[q.id] or 0)
+  local expected=f and f.byItem[q.id]
+  local r={id=q.id,qty=q.qty,have=have,need=need,rate=rate,expected=expected,
+   name=self:ItemName(q.id) or ("Item "..q.id),focus=f and f.focus==q.id}
+  if need>0 then
+   open=open+1
+   if left>0 then r.required=need*3600/left end
+   if rate and rate>0 then r.eta=need*3600/rate end
+   if expected then r.gap=need-expected end
+  end
+  r.status=self.CoachGapText(need,expected,left)
+  rows[#rows+1]=r
+ end
+ local msg
+ if open==0 then msg="All targets complete"
+ elseif left<=0 then msg="Time budget reached"
+ elseif not s then msg=c.checkpoint and "Resume to restore progress" or "Start a session for live pace"
+ elseif not self.db.settings.record then msg="Recording off"
+ elseif not self.db.settings.bundled then msg="Bundled data off"
+ elseif s.coachTrip then msg="Traveling to the farm"
+ elseif not a then msg="Follow a matching route in this zone"
+ elseif not rates then msg="Waiting for one full minute"
+ elseif f.focus then msg="Largest gap   "..(self:ItemName(f.focus) or f.focus)
+ else msg="All remaining targets on pace" end
+ return rows,msg,left,f,a and #a.windows or 0
+end
+function ns:PrintCoachPace()
+ local rows,msg,left,_,minutes=self:CoachPace()
+ self:Print(left and fmt("%s   %s left   %d full samples",msg,self.FormatDuration(left),minutes) or msg)
+ for _,r in ipairs(rows) do
+  local pace=r.required and fmt("   Need %.1f/h",r.required) or ""
+  if r.required and r.rate then pace=pace..fmt("   Now %.1f/h",r.rate) end
+  self:Print(fmt("%s   %d/%d   %s%s",r.name,r.have,r.qty,r.status,pace))
+ end
+end
 function ns:CoachCompare()
  local p=self:FarmProfile()
  local c,s=p.coach,self.farmSession
@@ -312,8 +385,8 @@ function ns:CoachCompare()
  local here,x,y=self.PlayerMapPos()
  local w,h
  if here then w,h=self.MapYards(here) end
- local a=s and s.coach
- if a and allowed() and a.route==self.route and a.key==context(c) and GetTime()-a.at<=15 then
+ local a=self:CoachLive(c,s)
+ if a then
   stat.current=a.key;stat.rate=a.rate;stat.baseline=a.baseline
   local reports=0
   for _,q in ipairs(a.empty) do if GetTime()-q.t<300 then reports=reports+1 end end
@@ -325,6 +398,7 @@ function ns:CoachCompare()
  if c.mode=="Gather" then rows=gatherPlans(c,ids)
  else rows,why=self:BuildFarmPlan(table.concat(ids,","),c.mode=="Skin","Smart") end
  self:CoachAlternatives(c,ids,rows)
+ self:CoachSpecialists(c,ids,rows)
  local top
  local sale
  local outstanding=#c.items==1 and c.items[1].qty-self.CoachHave(s,c.items[1].id)
@@ -348,7 +422,7 @@ function ns:CoachCompare()
   end
   if here==r.map and w and h and self.ValidCoordinate(x) and self.ValidCoordinate(y) then
    local yards=r.active and 0 or r.range or nearest(r,x,y,w,h)
-   r.travel=yards and yards/(p.mounted and 11.2 or 7)
+   r.travel=yards and yards/self.FarmSpeed(p)
    r.cost=yards and yards*p.cost/1000
    r.tripType=r.active and "Here" or "Direct"
   elseif here and here~=r.map then
@@ -357,17 +431,17 @@ function ns:CoachCompare()
   if r.travel and #c.items==1 then
     local duration=math.max(0,left-r.travel)
     local pace=r.rate
-    if r.active and stat.rate then pace=stat.rate end
-    if pace then r.expected=pace*duration/3600 end
-    if #c.items==1 and pace and pace>0 then r.eta=r.travel+outstanding*3600/pace end
-    if #c.items==1 and r.expected then
+    if r.active then pace=stat.rate end
+    if pace then r.expected=math.min(outstanding,pace*duration/3600) end
+    if pace and pace>0 then r.eta=r.travel+outstanding*3600/pace end
+    if r.expected then
      sale=sale or self:FarmSale(c.items[1].id)
      if sale.best then r.gold=(r.expected*sale.best-r.cost)/10000 end
     end
     local beatsCost=r.cost==0 or (r.gold and sale and sale.best and stat.rate and r.gold>stat.rate*left/3600*sale.best/10000)
-    if #c.items==1 and stat.slow and outstanding>=stat.rate*left/3600*1.15+1 and beatsCost and left>=120 and not r.active and r.qualified and duration>=120 and
+    if stat.slow and beatsCost and not r.active and r.qualified and duration>=120 and
       r.expected>=stat.rate*left/3600*1.15+1 and (not top or r.expected>top.expected or
-      (r.expected==top.expected and r.key<top.key)) then top=r end
+      (r.expected==top.expected and (r.eta<top.eta or (r.eta==top.eta and r.key<top.key)))) then top=r end
   end
   r.label=label
   r.sub=fmt(L["%s   %d/%d targets   %s"],self.GetMapName(r.map),r.coverage,#ids,
@@ -390,7 +464,10 @@ function ns:CoachCompare()
   if (a.travel and a.travel>=left or false)~=(b.travel and b.travel>=left or false) then return b.travel and b.travel>=left or false end
   if (a.travel~=nil)~=(b.travel~=nil) then return a.travel~=nil end
   if (a.qualified or false)~=(b.qualified or false) then return a.qualified==true end
-  if a.forecast and b.forecast and a.forecast.score~=b.forecast.score then return a.forecast.score>b.forecast.score end
+  if a.forecast and b.forecast then
+   if a.forecast.lowest~=b.forecast.lowest then return a.forecast.lowest>b.forecast.lowest end
+   if a.forecast.score~=b.forecast.score then return a.forecast.score>b.forecast.score end
+  end
   if (a.expected or -1)~=(b.expected or -1) then return (a.expected or -1)>(b.expected or -1) end
   if (a.smartScore or 0)~=(b.smartScore or 0) then return (a.smartScore or 0)>(b.smartScore or 0) end
   if a.travel and a.travel~=b.travel then return a.travel<b.travel end
@@ -405,6 +482,25 @@ function ns:CoachCompare()
  elseif stat.pressure then msg=L["Possible pressure   /   "]..msg end
  return rows,stat,why or fmt(L["%s    %.1f min left"],msg,left/60)
 end
+function ns:StartCoachSource(r,pts)
+ local old=self.route
+ local node=r.nodes
+ if node and #node==1 then node=node[1] end
+ self:StartRoute({[r.map]=pts},r.title,{mapID=r.map,wholeZone=true,node=node,
+  kind=node and "node" or r.npc and "mob" or "item",npc=r.npc})
+ if self.route==old or not self.route then return false,"Could not start this route." end
+ self.route.coachPlan=self:FarmProfile().coach.key
+ self.route.coachSource=r.source
+ self.route.savedOrder=nil
+ self:CheckpointFarmRoute()
+ local s=self.farmSession
+ if s then
+  s.comparison=nil;s.coachMute=nil
+  self:BeginCoachTrip(s)
+  self:CoachTick(s,true)
+ end
+ return true,"Route started. Session progress kept."
+end
 function ns:CoachSwitch(key,expectedOrigin)
  if expectedOrigin and expectedOrigin~=self.PlayerMapPos() then return false,L["Zone changed. Compare again."] end
  local rows=self:CoachCompare()
@@ -412,24 +508,8 @@ function ns:CoachSwitch(key,expectedOrigin)
   if r.key==key then
    if r.active then return false,L["Already on this route."] end
    local pts=self:CoachPoints(r)
-   if #pts==0 or (r.travel and r.travel>=select(4,self:CoachProgress())) then return false,L["No usable stops within the time budget."] end
-   local old=self.route
-   local node=r.nodes
-   if node and #node==1 then node=node[1] end
-   self:StartRoute({[r.map]=pts},r.title,{mapID=r.map,wholeZone=true,node=node,
-    kind=node and "node" or r.npc and "mob" or "item",npc=r.npc})
-   if self.route==old or not self.route then return false,L["Could not start this route."] end
-   self.route.coachPlan=self:FarmProfile().coach.key
-   self.route.coachSource=r.source
-   self.route.savedOrder=nil
-   self:CheckpointFarmRoute()
-   local s=self.farmSession
-   if s then
-    s.comparison=nil;s.coachMute=nil
-    self:BeginCoachTrip(s)
-    self:CoachTick(s,true)
-   end
-   return true,L["Route started. Session progress kept."]
+   if #pts==0 or (r.travel and r.travel>=select(4,self:CoachProgress())) then return false,"No usable stops within the time budget." end
+   return self:StartCoachSource(r,pts)
   end
  end
  return false,L["Plan changed. Compare again."]
@@ -462,6 +542,7 @@ local function forecast(r,p)
   end
  end
 end
+ns.CoachStopDelay=forecast
 function ns:CoachTimers()
  local r=self.route
  local rows={}
@@ -485,8 +566,8 @@ function ns:CoachRerank()
  if not r or not allowed() or not context(c) then return L["Use a matching active route with recording on."] end
  local map,x,y=self.PlayerMapPos()
  local w,h=self.MapYards(map)
- if not w or not h then return L["Map scale unavailable."] end
- local speed=self:FarmProfile().mounted and 11.2 or 7
+ if not w or not h then return "Map scale unavailable." end
+ local speed=self.FarmSpeed(self:FarmProfile())
  local first=r.stops[r.idx]
  local dist=self.RouteSolver.yardsFn(map)
  local winner,best=r.idx,math.huge

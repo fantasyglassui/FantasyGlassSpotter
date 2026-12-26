@@ -1,6 +1,38 @@
 local ADDON, ns = ...
 
 local function finite(v) return type(v)=="number" and v==v and math.abs(v)<math.huge end
+-- Preserve legacy case collisions. Reserve every original spelling before
+-- assigning suffixes so a generated name cannot take another route's key.
+local function repairRouteNames(db,entries)
+ table.sort(entries,function(a,b)
+  if a.route.t==b.route.t then return a.old<b.old end
+  return a.route.t>b.route.t
+ end)
+ local reserved,used,renamed={},{},{}
+ for _,e in ipairs(entries) do reserved[ns.RouteNameKey(e.name)]=true end
+ local routes={}
+ for _,e in ipairs(entries) do
+  local name,key=e.name,ns.RouteNameKey(e.name)
+  local serial=used[key] or 1
+  if used[key] then
+   repeat
+    serial=serial+1
+    local suffix=" ("..serial..")"
+    local last=ns.RouteLimits.name-#suffix
+    -- Never split a UTF-8 character when making room for the suffix.
+    while last>0 and (e.name:byte(last+1) or 0)>=128 and e.name:byte(last+1)<192 do last=last-1 end
+    name=e.name:sub(1,last)..suffix
+   until not reserved[ns.RouteNameKey(name)]
+   reserved[ns.RouteNameKey(name)]=true
+  end
+  used[key]=serial
+  routes[name],e.route.saved,renamed[e.old]=e.route,name,name
+ end
+ db.savedRoutes=routes
+ local resume=db.farmResume
+ if type(resume)=="table" and resume.saved then resume.saved=renamed[resume.saved] end
+end
+
 function ns:ValidateSavedData()
  local db=self.db
  local removed=0
@@ -42,22 +74,14 @@ function ns:ValidateSavedData()
  for id,v in pairs(db.tracked) do if not self.ValidID(id) or not finite(v) or v%1~=0 or v<1 or v>8 then db.tracked[id]=nil; removed=removed+1 end end
  for _,key in ipairs({'savedRoutes','farmPrices','respawn'}) do if type(db[key])~='table' then db[key]={} end end
  for id,v in pairs(db.farmPrices) do if not self.ValidID(id) or not finite(v) or v<0 or v>=1e12 then db.farmPrices[id]=nil; removed=removed+1 end end
- local count=0
+ local entries={}
  for name,r in pairs(db.savedRoutes) do
-  local ok=type(name)=='string' and #name>0 and #name<=80 and type(r)=='table' and self.ValidID(r.mapID) and type(r.stops)=='table' and #r.stops>0 and #r.stops<=400
-  if ok then
-   local length=#r.stops
-   for i,p in pairs(r.stops) do
-    if type(i)~="number" or i%1~=0 or i<1 or i>length or type(p)~="table" or
-     not self.ValidCoordinate(p.x) or not self.ValidCoordinate(p.y) then ok=false; break end
-   end
-   if ok then
-    for i=1,length do if not r.stops[i] then ok=false; break end end
-   end
-  end
-  if ok and count<50 then
+  -- Old slash commands allowed markup characters in keys. Retain the
+  -- underlying loop with a printable name instead of discarding its stops.
+  if type(name)=="string" and #name>0 and #name<=self.RouteLimits.name and
+   type(r)=="table" and self.ValidID(r.mapID) and self.ValidRouteStops(r.stops) then
+   local clean=self.RouteName((name:gsub("[|%c]"," "))) or ns.L["Farm route"]
    r.label=plain(r.label) or ns.L["Farm route"]
-   r.saved=name
    if not finite(r.t) or r.t<0 then r.t=0 end
    if not finite(r.respawn) or r.respawn<1 then r.respawn=nil end
    if type(r.node)=="table" then
@@ -70,8 +94,10 @@ function ns:ValidateSavedData()
    end
    r.npc=self.ValidID(r.npc) and r.npc or nil
    r.kind=({mob=true,item=true,node=true})[r.kind] and r.kind or "mob"
-   count=count+1 else db.savedRoutes[name]=nil; removed=removed+1 end
+   entries[#entries+1]={old=name,name=clean,route=r}
+  else removed=removed+1 end
  end
+ repairRouteNames(db,entries)
  for id,s in pairs(db.respawn) do
   if not self.ValidID(id) or type(s)~='table' then db.respawn[id]=nil; removed=removed+1 else
    local clean={}; for _,v in ipairs(s) do if finite(v) and v>=15 and v<=172800 then clean[#clean+1]=v end end
@@ -123,7 +149,26 @@ function ns:SelfTest()
  end
  if ADDON=="FantasyGlassSpotter" or self.DiagnosticLines then
   for _,name in ipairs({"FarmProfile","FarmEvidence","FarmCircuitStats","FarmGoalStatus","MakeFarmReview",
-     "SaveFarmFavorite","FieldRows","FieldReady","FieldCheck","MakeFieldView","RefreshFarmTracker","ToggleFarmDashboard"}) do
+     "SaveFarmFavorite","FieldRows","FieldReady","FieldCheck","MakeFieldView","RefreshFarmTracker","ToggleFarmDashboard","CoachZones","CoachZoneOrder","PrintCoachZones",
+     "TrackCoachRun","CoachRunRows","CoachRunChoice","CopyCoachRun",
+     "PreviewCoachRevision","ApplyCoachRevision","UndoCoachRevision",
+     "CoachZoneQuote","CoachBackups","MakeCoachBackups",
+     "CoachLoops","StartCoachLoop","MakeCoachLoops",
+     "CoachSweepSets","MeasureCoachSweep","RankCoachSweeps",
+     "CoachLoopPins","CoachLiveStops","PreviewCoachTrim","MakeLiveStops",
+     "CoachReportEmpty","CoachDetourState","CoachStopReport","CoachDetourPins",
+     "PreviewCoachDetour","CheckCoachDetour","CoachLoopTooltip",
+     "CoachFallbacks","CheckCoachFallback","SetCoachReturn","CoachReturnIndex","CoachReturnTick",
+     "SetTravelSpeed","TravelEdge","TravelApproach","BeginTravelLeg","ObserveTravelLeg",
+     "FarmTravelReport","DeferFarmStop","DrawFarmTravel",
+     "PreviewFarmLap","DrawFarmLap","ApplyFarmLap","UndoFarmLap","CoachStopDelay",
+     "StartLapClock","StopLapClock","CheckLapClock","LapClockArrival","LapClockPace",
+     "FarmLapHistory","CleanLapHistory","DrawLapClock","TickLapView","LapBudget",
+     "LapCircuitKey","CleanLapYields","SaveLapYield","LapYieldRows","DrawLapYield","TickLapYield",
+     "LapFinishRange","YieldSwitchRows","ApplyYieldSwitch","UndoYieldSwitch","DrawYieldSwitch","TickYieldSwitch",
+     "CleanSwitchResults","StartSwitchResult","UpdateSwitchResult","UndoSwitchResult","DrawSwitchResults","TickSwitchResults",
+     "ValidLapCircuitKey","SwitchSample","CleanSwitchSample","SwitchForecast","SwitchAccuracy","DrawSwitchForecast",
+     "FarmBreakReason","CheckFarmBreak","CleanSampleFlags","SampleAllowed","SetSampleUse","DrawSwitchSamples"}) do
    local found=type(self[name])=="function"
    check(found)
    if not found then self:Print("Missing farming function "..name..". Check your merge.") end

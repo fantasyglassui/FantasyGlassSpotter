@@ -1,16 +1,683 @@
-Fantasy Glass Spotter 3.1 DEV02  |  Adaptive Farming Intelligence
+Fantasy Glass Spotter 3.1 DEV22  |  Adaptive Farming Intelligence
 
 Installation
-This cumulative merge requires a complete 3.1 DEV01 or 3.0 DEV49 installation
+This cumulative merge requires a complete 3.1 DEV21, 3.1 DEV20, 3.1 DEV19, 3.1 DEV18, 3.1 DEV17, 3.1 DEV16, 3.1 DEV15, 3.1 DEV14, 3.1 DEV13, 3.1 DEV12, 3.1 DEV11, 3.1 DEV10, 3.1 DEV09, 3.1 DEV08, 3.1 DEV07, 3.1 DEV06, 3.1 DEV05, 3.1 DEV04, 3.1 DEV03, 3.1 DEV02, 3.1 DEV01 or 3.0 DEV49 installation
 built from 2.3.2. Do not apply directly to 2.3.2 or delete existing folders.
 
 1. Close WoW. Back up both addon folders and account and character saves.
 2. Extract into Interface/AddOns. Merge FantasyGlassSpotter and
    FantasyGlassSpotter_Data. Overwrite matching files, including both TOCs.
-3. Enable both addons. Run /fgs diag and look for 3.1 (DEV02) and v33.
-   /fgs selftest covers the original 39 database and integration checks.
+3. Enable both addons. Run /fgs diag and look for 3.1 (DEV22) and v36.
+   /fgs selftest should pass 127/127 with bundled data enabled.
 4. Open /fgs coach. To roll back, close WoW and restore your backup.
    Older versions do not retain the new per-character coaching data.
+
+New in DEV22  |  Forecast sample review
+
+1. Open /fgs coach samples or select Samples on a completed row in
+   Results. The list shows the parts of each switch that can contribute
+   to forecasts. Choose a row to see elapsed and planned times in minutes
+   and seconds. A switch must be complete before it can be reviewed.
+2. AFK or death reported by the client excludes the affected part by
+   default. Travel ends at the entry pin. A break that continues into
+   farming can flag both parts. Waiting for a respawn or standing still
+   does not trigger detection by itself. Breaks without a readable
+   client signal may go unnoticed.
+3. Skip travel and Skip farm exclude individual times. Use travel and
+   Use farm restore them, including flagged times if appropriate. Auto
+   clears the selected run's overrides and follows the detected flags.
+   These choices are saved per character with the last 12 switch records.
+   Older records have no break flags. DEV20 results lack route details
+   and only contribute to accuracy.
+4. The forecast accuracy report uses a total time only when both parts
+   are included. Travel and farming each use their own eligible times.
+   The same filters apply to the matching runs used for time buffers.
+   Review Decide again after changing an inclusion. A stale preview
+   cannot confirm a route switch. No changes are made to personal loot,
+   deadline, recorded elapsed times or the win count in Results.
+5. Detected breaks also interrupt live travel sampling and stop a running
+   lap timer. Completed laps stay saved. Restart Time laps manually after
+   returning. Sample controls apply only to the switch forecast and do
+   not rewrite past lap or travel histories.
+6. DEV22 retains DEV21's v36 data unchanged. Offline merge coverage spans
+   3.0 DEV49 and 3.1 DEV01-03, DEV05-07 and DEV10-21. DEV04, DEV08 and
+   DEV09 were unavailable for direct upgrade testing. In WoW: Forever
+   check player flag events, control sizing, and persistence after reload.
+
+DEV21  |  Forecast accuracy and time buffers
+
+1. Open /fgs coach forecast or choose Forecast from Results. The first
+   three rows compare actual time with the estimates shown at confirmation,
+   including any buffer. The median absolute error measures the typical
+   size of a miss. The signed median shows whether you tended to finish
+   early or late. Each view includes all completed switches among your
+   last 12 results. The estimate for staying remains hypothetical.
+2. With a session and comparable circuits, select a route below those
+   rows. Review the unadjusted time, the proposed buffers for travel and
+   farming and the total used by Decide. Refresh after moving or looting.
+   A plus sign in Decide shows how much is already included in the total.
+   The three summary rows include DEV20 results. Only DEV21 and later
+   record the route and item details needed to match runs for adjustments.
+3. Buffers are on by default per character. Toggle them in Forecast or
+   use /fgs coach buffer off or /fgs coach buffer on. Turning them off
+   keeps the history and applies the original estimates to new decisions.
+   Changing the setting never changes a switch already in progress.
+4. For each part, Spotter uses up to five recent matching completions
+   within 30 days. The map, ordered pins, speed setting and entry pin
+   must match. Travel checks the origin map and estimate method too.
+   Farming checks the mode, target IDs and outstanding quantities.
+   Comparable quantities and time estimates differ by at most a factor
+   of 1.5. Zero remaining units must match exactly. Zero-length trips
+   do not train a travel buffer. Idle time counts toward elapsed time.
+5. At least three observations are required. At least two thirds must
+   exceed the original estimate by both 10 seconds and 10 percent.
+   The median relative delay adds up to 50 percent to that part of the
+   next estimate. Comparing against the original time avoids compounding.
+   Buffers can only add time. Switch ranking, deadline checks and the
+   test for a single unusually productive lap use the adjusted total.
+   The stay estimate, yield history, fares and travel records stay intact.
+6. The local results retain ordered route keys and remaining quantities.
+   No new network messages are sent. /fgs coach results clear confirm
+   removes saved results and buffer history. A live comparison continues.
+
+DEV21 retains DEV20's v36 data. Offline upgrade coverage includes 3.0
+DEV49 and 3.1 DEV01-03, DEV05-07 and DEV10-20. DEV04, DEV08 and DEV09
+were unavailable for direct testing. In WoW: Forever check button fit,
+timer readings, confirmation after movement, and settings after reload.
+
+DEV20  |  Switch results
+
+1. Confirm a route change from Decide. Spotter keeps the original time
+   estimates for both routes and the remaining time in your plan.
+   With recording on, tracking starts automatically at confirmation.
+   No separate lap timer is required for results.
+2. Choose Results from Decide or type /fgs coach results. Select Timing
+   for the travel and farming breakdown. Select it again for totals.
+   Times are minutes and seconds. Travel ends when Spotter observes you
+   within 35 yards of the entry pin. Total time includes idle time.
+3. Finish the remaining Coach targets on the new route. The last required
+   personal loot message ends timing. Compare your elapsed time to the
+   switch forecast, the original stay estimate and the original deadline.
+   You cannot observe what would have happened on the other route.
+   Item messages can arrive late and do not identify their source.
+4. Only completed comparisons count in the summary. Skipping the entry
+   pin, getting needed loot in transit or on another map, changing the
+   route order, pausing, changing the plan or speed, undoing the switch,
+   or ending the session early can exclude a result. Reaching the
+   deadline does not stop the timer. Switching recording off discards
+   the live comparison.
+5. The last 12 records are local to this character. Reloading ends a
+   live comparison. To erase saved switch history while keeping any
+   live comparison, enter /fgs coach results clear confirm.
+6. DEV20 keeps DEV19's v36 data unchanged. Offline upgrade coverage
+   includes 3.0 DEV49 and 3.1 DEV01-03, DEV05-07 and DEV10-19. DEV04,
+   DEV08 and DEV09 were unavailable for direct testing. In game check
+   entry detection, loot timing, Results, Timing and reload persistence.
+
+DEV19  |  Stay or switch
+
+1. Save each alternative with /fgs route save <name>. The order and map
+   must match the timed circuit. See Lap yield below for how to record
+   at least three laps over three minutes on each route. Use the same
+   speed, mode and target items. Each item still needed must have dropped
+   on at least two laps per circuit.
+2. During an active session on a timed route, open /fgs coach decide
+   or choose Decide from Yield. Select a row to see entry pins, approach
+   time, remaining farming time, expected savings and deadline margin.
+   The current route assumes no approach. All estimates use whole laps.
+3. Local estimates use straight-line distance to the closest stop.
+   Terrain and detours can add time. Cross-zone estimates use the trip
+   you entered or a matching learned trip for that source. The first stop
+   is the entry point. Set an estimate from your current zone with
+   /fgs coach trip MAP_ID MINUTES [COPPER]. Unknown trips block switching.
+   Fares and local travel costs are shown separately. Ranking uses time.
+4. A switch must save at least 30 seconds and 10% of the time to stay.
+   Spotter also leaves out each recorded lap in turn. Even the slowest
+   alternative estimate must fit the remaining time and beat the fastest
+   estimate for staying. Test gain shows the margin in that check.
+   This checks sensitivity to individual laps. Actual drops can vary.
+5. Refresh after loot or movement and before confirming an old preview.
+   Choose Switch twice within eight seconds. The second click rechecks
+   eligibility. No automatic movement or switching occurs. The session
+   keeps its progress. Switching ends the timer and discards the partial
+   lap. Restart Time laps when ready.
+6. Undo switch restores the previous route and waypoint within 60 seconds,
+   before advancing or changing the route. Stop any active timer first.
+   Undo does not rewind the session, travel or timer.
+
+DEV19 retains the DEV18 v36 farming data. Offline upgrade coverage includes
+3.0 DEV49 and 3.1 DEV01-03, DEV05-07 and DEV10-18. DEV04, DEV08 and DEV09
+were unavailable for direct testing. In WoW: Forever check the panel,
+entry pins, trip timing, confirmation, undo and session loot after reload.
+
+DEV18  |  Lap yield
+
+1. Set a farming plan, for example /fgs coach 30 gather 8838x20,13464x10.
+   Choose a suitable route and start a session. Open /fgs coach laps and
+   choose Time laps. Recording and automatic advancement must be on.
+2. Choose Yield on the Splits page or open /fgs coach yield. Each circuit
+   has a map preview of its first five pins. An asterisk marks the active
+   order. The view never changes your route. Choose Details for individual
+   materials and completed laps, then Circuits to return to comparisons.
+3. A completed lap records personal loot for the active targets. Counts
+   include zeroes, even for a completely dry lap. Incomplete laps, laps
+   without Coach targets and times saved before DEV18 supply no yields.
+   Messages arriving late may count in the next interval. These counts
+   cannot establish which mob or node produced an item.
+4. Only the same farming mode, target set and speed are compared. Changing
+   quantities or reordering target IDs preserves evidence. Each circuit
+   is identified by map and ordered coordinates. Each character retains
+   up to seven targeted laps per circuit across plans, on up to 16 circuits.
+   Observations older than 30 days are excluded.
+5. Rates divide total units by total elapsed time. Estimates require at
+   least three matching laps and three minutes combined. Each unfinished
+   item must have appeared on two or more laps for a circuit finish time.
+   The slowest remaining target determines the estimated number of full
+   laps, rounded up. The list sorts by time to finish, with insufficient
+   evidence last. Goals met means the session already covers the plan.
+6. With an active session, review the time margin and the estimated item
+   gap after the number of whole laps that fit. Refresh after loot, price
+   changes or travel. Predictions assume a fresh lap at the observed pace,
+   exclude travel to the farm and ignore partial laps. Rates can change.
+7. Gold per hour values the target items at the better current vendor or
+   auction quote after fees. Missing prices hide the value estimate.
+   This excludes other loot, cash and travel expenses. Prices can be stale.
+
+DEV18 uses the DEV17 v36 data unchanged. Upgrade tests cover DEV49 and
+3.1 DEV01-03, DEV05-07 and DEV10-17. The original DEV04, DEV08 and DEV09
+packages were unavailable for direct testing. In WoW: Forever, check
+the item counts, fit of row text, route pins and reload behavior.
+
+DEV17  |  Timed laps and splits
+
+1. Start a farming session with /fgs farm start. Follow an active route
+   with at least two stops in the current zone. Enable recording and
+   automatic route advancement and check your travel speed setting.
+   Let pending terrain work finish. Adjust your route before timing.
+2. Open /fgs coach laps or choose Review > Travel > Lap plan > Splits.
+   Choose Time laps or use /fgs coach laps start. The timer uses the
+   active order. It never applies a proposed order or moves your character.
+   Timing starts on the next automatic arrival. The approach is excluded.
+   A full return to that stop completes a lap and starts the next one.
+   The timed count can differ from the route bar's wrap counter.
+3. Watch the route bar for elapsed time, current leg, time ahead or
+   behind, and a warning if the projected return exceeds your remaining
+   Coach budget. The estimate uses the original schedule for unfinished
+   legs and extends it if the current leg overruns. It excludes travel home.
+4. Open Splits for live details. Use Last lap to inspect the previous
+   completed lap. Each leg measures from arrival to arrival, including
+   farming, waits and combat. Compare with the fixed starting plan,
+   including its eight-second stop allowance. Repeated laps keep this
+   reference until you restart the timer. Select a split to see both pins.
+   The largest delay is the biggest single leg overrun.
+5. Counts include personal loot messages between arrivals for your
+   current Coach items, or all loot if there is no Coach plan. A delayed
+   message can land on the following leg. These totals do not establish
+   where an item dropped. No lap data is sent to other players.
+6. Stop timer or /fgs coach laps stop ends timing only. The current
+   partial lap is discarded. Pausing, manual steps, picked-stop skips,
+   changes of route order, map, speed or target list, a lost position,
+   an observation gap over ten seconds, implausibly fast arrivals or
+   a lap over six hours can end timing. Adaptive routing stays active
+   if enabled. Disable it for fixed-order timing if needed.
+7. History keeps the latest seven complete times per character, map,
+   ordered list of coordinates and selected speed. Up to 16 circuits
+   are retained. Inactive records expire after 30 days. Best and median
+   refer to this recent window. Session split details clear on reload.
+   Turning off recording hides the history.
+8. With a timed Coach plan, /fgs coach lap shows full laps at recent
+   pace after at least three consistent completions. The range must
+   be within 60 percent of the median. The estimate subtracts the
+   approach once, then uses your median for the active order. Suggested
+   orders still use modeled times until you apply and time them.
+
+In WoW: Forever, time a mob circuit and a gathering circuit. Check the
+first arrival, return count, delayed loot, timer stop on a manual skip,
+history after reload, route bar fit and a deadline near the end of a lap.
+
+DEV16  |  Lap Planner
+
+1. Start or resume a farming route on your current map. Type
+   /fgs coach lap or select Review > Travel > Lap plan. Allow pending
+   terrain calculations to finish, then press Refresh. Timing uses your
+   speed setting under Travel. The planner runs only when requested.
+2. Select Current circuit or Suggested order to compare the first five
+   visits on the map. Each circuit includes the approach, all stops once
+   and travel back to your current waypoint. On a partially completed lap
+   the visit list wraps at the end of the route. The numbered pins restart
+   in groups of five. Select a visit for its position, arrival and finish.
+3. With a Coach plan and active session, Session cutoff highlights the
+   last visit you can finish within the remaining budget, if any. The
+   return leg is shown separately. Time to get home is excluded. Without
+   a timed session you can still compare orders and view individual stops.
+4. Timing includes eight seconds per stop and estimates waits at arrival.
+   Verified mob timing and single-resource revisit estimates require at
+   least three consistent intervals with recording enabled. A successful
+   gathering revisit is only a planning hint. Deferred stops may also add
+   waits. The estimates assume you visit every stop in order. Adaptive
+   changes, picked nodes, combat and actual spawns can change the result.
+5. Spotter tests moving stops and reversing sections within the next
+   twelve stops before the end of your route. It keeps the current target,
+   completed prefix and distant stops fixed. The search uses up to two
+   passes. A suggestion must save at least five seconds without reducing
+   the number of visits that fit or raising the estimated travel charge.
+   It cannot trade away learned coverage or increase the direct leg count.
+   This is a bounded comparison. A faster route may still exist.
+6. Visit rows follow the suggested order if offered. Review them before
+   choosing Apply twice within eight seconds. Spotter checks the proposal
+   again before changing anything. Refresh a preview after 30 seconds
+   or after changes to your route, position, speed, session or plan.
+7. Undo lap restores the previous order until the next guidance change,
+   such as advancing, pausing, editing or reloading. Reordering updates
+   the active route and resume checkpoint only. Saved routes, targets,
+   loot, elapsed time and lap count remain intact.
+
+In WoW: Forever, compare numbered pins with the active waypoint. Try
+a timed gathering loop and a mob loop, apply a suggestion, undo it,
+then check a reload and a map change. Verify UI fit and timing in game.
+
+DEV15  |  Travel Intelligence
+
+Open Review > Travel or type /fgs coach travel. Select a row for details.
+Press Refresh to update the snapshot. This build keeps the v36 data.
+The travel rules below supersede older notes about straight-line estimates.
+
+1. Choose Cycle or use /fgs coach speed 0, 60 or 100. The value is the
+   percentage bonus over 7 yd/s. Custom whole values from 0 to 200 work.
+   The setting is per character and manual. No mount or buff detection.
+   Existing mounted profiles use +60% until changed.
+2. Start a session with recording and automatic route advancement on.
+   Ride or run between stops at least 90 yd apart. Timing starts on
+   movement after an arrival and ends within the 35 yd arrival radius.
+   Combat during sampling, manual advances, long gaps, off-map samples,
+   edits, pauses and stalls can discard the leg. Short delays can remain.
+   Learning is directional and specific to your chosen speed. The profile
+   holds up to 256 legs and seven timings per leg. Inactive entries expire
+   after 30 days. Turning off recording suppresses personal travel times.
+3. Three or more consistent timings yield a median. The full range must
+   be at most 60% of that median. Otherwise Spotter uses reference path
+   costs where available, then straight lines. AetherGuide is optional.
+   Next destination uses your current position and remaining terrain path
+   if available. Following leg describes the trip after that stop.
+   Lap confidence reports the mix of learned, terrain and direct legs.
+   Sweep previews can reuse terrain edges resolved in the last 15 minutes.
+   Estimates cannot guarantee reachability, spawns or actual arrivals.
+4. Cross-zone timing prefers Trip entries, then stable personal trips
+   to the same source. Measured trips assume zero fare for planning.
+   For a route with no matching timings, Travel can show a low-confidence
+   zone estimate from four consistent trips to at least two farms on the
+   same zone pair, direction and speed. Coach keeps that trip unknown
+   for ranking and budget checks. Set Trip for a known time and fare.
+5. Lap efficiency is the share of the modeled lap spent at stops, using
+   eight seconds per stop plus travel and expected waits. It excludes
+   the approach. Single locations have no lap score. Set your estimated
+   cost in copper per 1,000 yards under Review > Circuit.
+6. On an active route and Coach plan, Remaining net projects current
+   session loot value at the same pace over the remaining plan time.
+   It needs at least five minutes and all loot priced. It uses the better
+   of vendor or auction after fees, less future travel at the circuit
+   rate. Enter actual expenses so far under Review > Runs. Projected
+   total adds current loot less those expenses. Cash, unlisted costs
+   and loot from pre-reload sessions are excluded. A new farm, market
+   changes or idle time can make these estimates unreliable.
+7. Bypass or /fgs coach bypass defers a stop on the active route.
+   Spotter looks up to 12 stops ahead, flags the old stop for two minutes
+   and preserves every stop. It changes the running order and resume
+   checkpoint only. Adaptive routing under Review > Circuit can do this
+   once after 45 seconds without progress and an explicit no-path,
+   unreachable or disconnected result. Missing terrain alone only
+   triggers a guidance retry. Spotter never controls player movement.
+
+In WoW: Forever, check one gathering loop and one mob loop. Verify the
+next waypoint after a bypass, three repeated legs, a speed change, map
+transitions and a reload. Test with and without optional terrain.
+Offline simulations cannot confirm client event timing or UI layout.
+
+DEV14
+
+Keep farming while a zone is blocked
+1. In a tracked loop or sweep, mark an empty stop in Live and open
+   Detour. If no complete local route fits, review the first row to
+   stay in place or choose another unfinished zone on your checklist.
+   Other zones cover their own targets. The blocked items remain on
+   your list and the original zone order is preserved.
+2. Choose Remind to wait, or Mute to cancel that reminder. The wait
+   time is an estimate at preview. It ends when the last five-minute
+   exclusion in this zone clears. Spawn availability can vary.
+3. Each other zone offers one sweep that avoids its own empty reports.
+   Known trips come first. Hover for source and item details. The time
+   covers travel to the final stop and excludes farming and the trip
+   back. Unknown arrival times stay labeled. Use Trip in Compare to
+   enter travel time if needed. If the known travel exceeds your time
+   budget, the sweep is omitted.
+4. Choose Switch twice within eight seconds to start a different zone.
+   This also schedules a return reminder if time allows. Your session
+   totals and original assignments stay intact. You can cancel all
+   return reminders with /fgs coach return off.
+5. After an alert, enter /fgs coach return or append the checklist
+   number from the message to review that zone. Changing routes still
+   takes two clicks. No waypoint changes automatically on expiry.
+
+Reminders are local to the session and end on reload, checklist changes
+or budget expiry. Completing the original targets clears their reminder.
+Keep recording and the matching v36 data enabled. Stay mutes alerts.
+
+DEV13
+
+Find another source after an empty stop
+1. Start a tracked sweep or local loop. Open /fgs coach live. While within
+   60 yards of a needed stop, click Empty on its row twice within eight
+   seconds. This also works for the previous stop after the arrow advances.
+   The existing /fgs coach empty command reports the current waypoint.
+2. Select Detour or type /fgs coach detour in the route zone. Spotter
+   checks up to three replacement sweeps against the remaining targets
+   and time budget. Hover over a result to review sources and amounts.
+   Each detour excludes pins and waypoints within 60 yards of your recent
+   empty reports. Other views keep their usual search rules.
+3. Review the numbered map. Choose Apply twice within eight seconds to
+   start a new lap, or Cancel to keep your current route. Your session,
+   collected items and tracked checklist carry over. Spotter rechecks
+   travel, exclusions and targets before changing the route.
+4. If no complete option fits, your existing route continues. Hover over
+   an avoided stop in Live to see the remaining exclusion time. Allow
+   clears nearby exclusions for Detour and keeps the recorded observation.
+
+The session remembers up to 20 reports. Exclusions apply to the same
+material list, source mode and zone for five minutes, even across route
+switches. They end when you stop the session or reload. The five-minute
+window is a planning choice. Actual spawn times and availability vary.
+Sweep travel excludes planned farming, combat and respawn waits.
+
+DEV12
+
+Follow a route as you farm
+1. Start a session and track a run under Coach > Zones. Open /fgs coach
+   sweep or /fgs coach loops. Choose Switch twice to start a route.
+2. Choose Live or enter /fgs coach live. The numbered map follows your
+   active route. Select a row to highlight that stop without changing
+   your waypoint. Hover for the source names and outstanding items.
+   Quantities show what the whole plan still needs. The same material
+   may appear at several stops, so avoid adding the rows together.
+3. Once all the targets at a pin are complete, choose Trim. Review the
+   updated map, estimated lap distance, travel time and remaining items.
+   Shared pins stay while they serve any outstanding target. Each retained
+   pin comes from your current route. Nearby pins may merge into one stop.
+4. Choose Apply twice within eight seconds or Cancel to keep your route.
+   Trimming starts a new lap with a fresh stop order, preserving your
+   session clock, loot, checklist and saved routes. Gathering, combat
+   and waiting time are outside the planned travel time.
+   A changed route or target can require a new preview.
+5. When the zone is finished, Next farm opens a review of the next zone,
+   if any. Your route stays active until you change or stop it.
+
+Live uses the existing route and v36 records. After a clean reload use
+/fgs coach resume before opening Live. If you edit the route geometry
+or change the tracked zones, you may need to start a new loop or sweep.
+No additional settings or persistent data tables are required.
+
+DEV11
+
+Visit scattered sources in one zone
+1. Try /fgs coach 30 gather 8838x5,13464x5. Start a session, open Zones
+   and select Track run. Enter /fgs coach sweep for the next unfinished
+   zone. Alternatively open Backups, select a zone, choose Loops and
+   toggle Sweep. Switch Sweep off to return to dense local farms.
+2. Review up to three numbered routes. Each visits mapped sources for
+   every outstanding material assigned to this zone. A single source
+   can cover more than one target. Nearby pins can share a stop.
+   Hover over a row to see sources, item IDs and amounts still needed.
+   Avoid here excludes pins within 150 yards when in that zone.
+3. Known travel times include reaching the first stop and visiting all
+   subsequent stops once. Lap time includes the return to the start and
+   excludes your approach. Both use available leg evidence.
+   Allow extra time for terrain, looting, combat, waits and revisits.
+   A visit never guarantees a spawn, a drop or the full quantity.
+4. Known trips come first. Unknown arrival times remain marked, and the
+   time between stops alone must still fit. Refresh after loot or travel.
+   Choose Switch twice within eight seconds. Spotter checks your targets,
+   route order and remaining time again. Your session and checklist stay
+   active. Adaptive routing can adjust later stops as conditions change.
+
+The on-demand search starts near you and samples up to 24 positions for
+the least common target. It tries compact and chained visits. It may miss
+a quicker combination. Some alternatives can share a required source.
+No new saved settings are required. The existing v36 pack is unchanged.
+
+DEV10
+
+Find another farm in the same zone
+1. Try /fgs coach 30 gather 8839x5. Start a session and choose Zones >
+   Track run. Enter /fgs coach loops for the next unfinished zone.
+   For a specific zone, choose Zones > Backups, select its row and
+   choose Loops. Loot and Skin plans work too.
+2. Select a row to see its pins, outstanding targets and estimated trip.
+   Hover over the row for up to 12 node names or mob names and IDs.
+   In that zone, choose Avoid here to exclude pins within 150 yards of
+   your position. Use Refresh after movement, loot or changes to the route.
+3. Click Switch twice within eight seconds. Spotter checks the pin set,
+   targets, travel and remaining budget again before changing your route.
+   Your session and checklist continue. Back returns to Backups.
+4. If no local farm fits, clear Avoid here or use Compare for wider routes.
+   A known trip must take less than your remaining time. Unknown trips
+   require explicit confirmation. Direct estimates use straight-line travel
+   to the closest pin. They exclude terrain, farming time and drop rates.
+
+How to interpret the results
+- Each choice includes mapped sources for every unfinished item assigned
+  to that zone. A single pin is a place to check. Nearby pins may combine
+  into one route stop. Mapped observations do not guarantee live spawns.
+- The search tries four overlapping grids of 600-yard squares and favors
+  dense areas, then nearer ones. It shows up to three choices of up to
+  12 pins each. Later choices exclude pins within 100 yards of earlier
+  choices. More dispersed sources may only appear in Compare.
+- Loops are calculated on demand. Their pace history is separate from
+  zone-wide routes. Ten minutes of recent samples unlock a personal rate.
+  Avoid here filters this preview only. No new saved database is needed.
+
+DEV09
+
+Compare backup farms
+1. Enter /fgs coach 30 gather 8838x5,8839x5,13464x5. Start a session and
+   choose Zones > Track run. Open Backups or type /fgs coach backups.
+   You can also use Loot or Skin plans. Keep recording and bundled data on.
+2. Each row checks skipping one unfinished zone from the tracked checklist.
+   The list shows complete replacements first, favoring fewer unknown trips,
+   fewer zones, shorter known travel and lower estimated cost. Two independent
+   alternatives may depend on each other. Review multiple exclusions in Revise.
+3. Select a row to compare estimated travel from your current position.
+   The tracked estimate uses the fastest known incoming route that covers
+   each zone's remaining assigned items. The backup uses the proposed route
+   order. Costs follow Coach's existing settings. Farming time and actual
+   spawn availability are outside these estimates. A missing trip prevents
+   a time or cost comparison. Known only filters the replacement itinerary.
+4. Review opens a fresh revision with the selected zone avoided. Check the
+   route and material assignments, then Apply or Back. Apply updates the
+   checklist only. Next farm and Switch still control your active route.
+   Use /fgs coach undo to restore the previous checklist in this session.
+5. Only source shows which remaining materials lack another mapped zone
+   in v36 for this mode. Travel limit means travel estimates or the current
+   time budget prevented a replacement. View opens the tracked farm in
+   Compare when a route is available.
+6. Choose Refresh after travel or loot. Backups checks up to five zones
+   from one set of Compare results, only on request. No new saved data
+   or changes to the community snapshot are required.
+
+DEV08
+
+Revise a tracked run
+1. Set your targets, start a session and use Coach > Zones > Track run.
+   Choose Revise or type /fgs coach revise to plan the remaining items
+   from your current position. Use the map preview to inspect each farm.
+   The > marker identifies materials moved to a different zone.
+2. Choose Avoid beside a crowded zone. Restore brings it back into
+   consideration. You can exclude several zones. If a material loses its
+   only source, its item ID appears and Apply stays hidden.
+3. Turn on Known only to require a travel estimate for every leg of the
+   preview. Use Trip in Compare to set an estimate from your current zone.
+   The filter uses direct, entered or measured times. Estimated fares and
+   travel exclude farming time. An observed drop is never guaranteed.
+4. Apply replaces only the remaining zone assignments. If the preview
+   changed while you were reviewing it, inspect the new results first.
+   Apply is available only when the zone order or assignments change.
+   Back leaves the checklist as it was. List keeps completed item totals.
+5. Use Next farm to check the current route and travel options. Switch
+   still needs two clicks. The active route, session time, personal loot
+   and income are preserved. A previous Split reminder is cleared.
+6. Undo in Revise or /fgs coach undo restores the preceding checklist.
+   Undo keeps any new loot. One undo is available during the active run
+   while recording and the time budget are active. Untracking, changing
+   targets, ending the session or reloading clears undo history.
+
+Only the accepted checklist is saved on clean logout. Avoid and Known only
+apply to the current preview. They do not hide pins, change other plans or
+carry over to a new revision. If the active route belongs to a removed zone,
+Coach resume skips that route. The separate route checkpoint remains available.
+The community snapshot is still v36. No new SavedVariables are required.
+
+DEV07
+
+Track a zone checklist
+1. Try /fgs coach 30 gather 8838x5,8839x5,13464x5. Enable recording and
+   bundled data. Choose Start session, Zones, then Track run. If you have
+   a saved run, choose Resume instead of starting a new one.
+2. Review the list with /fgs coach zones. The compact tracker also shows
+   your current step if enabled under Field > Favorites > Tracker.
+   Counts include personal loot from this session, even before tracking.
+   A material collected early counts wherever you picked it up.
+3. Choose Next farm or type /fgs coach next to highlight a matching farm
+   in Compare. Travel uses your current position. Check fares and allow
+   time to farm. Use Switch twice to replace your route. View on an
+   unfinished row lets you inspect a later zone first.
+4. When you finish a zone, Coach announces the next unfinished one.
+   Stay mutes advice for ten minutes. Coach never starts another route
+   or ends your session automatically. Untrack clears the checklist only.
+5. Use Revise to change the order or Untrack to stop following the list.
+   Changing materials, quantities or mode clears tracking. Extending an
+   active plan with the same targets keeps it. A manual session stop
+   ends tracking. The new commands are /fgs coach track, /fgs coach next
+   and /fgs coach untrack.
+
+Resume after a clean logout or reload
+- Use /fgs coach resume within 24 hours. Your zone assignments, progress
+  and remaining time return with the run. The checklist stores only map
+  IDs, item IDs and the community database identifier in the checkpoint.
+  Spotter checks each assignment against the installed farming sources.
+- A completed zone does not reopen its old Coach route. A separately saved
+  route remains available. If the checklist is incompatible, review Zones
+  and track again. Live sampling and gold totals start fresh.
+- The checklist uses the same v36 sources as DEV06. It never infers that a
+  spawn is currently available or that a quantity is guaranteed.
+
+DEV06
+
+Plan a multi-zone run
+1. Set a plan of one to five items in Loot, Skin or Gather. For example,
+   /fgs coach 30 gather 8838x5,8839x5,13464x5 requests five each of
+   Sungrass, Blindweed and Golden Sansam. This list spans two zones in v36.
+2. Choose Zones to preview farms, travel and remaining quantities. For a
+   short chat summary, type /fgs coach zones. No timed history is needed.
+3. Select a row to see its pins. View opens the farm in Compare. Compare
+   calculates travel from your current position, even for a later leg.
+   Switch still needs two clicks and starts only the selected farm.
+4. Use Refresh on Zones after collecting items or changing zones. Completed
+   materials disappear. Each remaining item is assigned to the first farm
+   in the sequence that can supply it. If you have an unfinished saved run,
+   resume it or start a new session first.
+
+How Zones chooses
+- Each selected zone uses a Compare route covering all the targets mapped
+  there. The planner minimizes the number of zones, then missing trip
+  estimates, known travel time and estimated cost. Equal travel options in
+  one zone follow Compare order. Tied sequences use map IDs for stability.
+- Known travel must leave time in your plan. Later legs use trips from the
+  preceding zone. Unknown travel remains flagged and is excluded from totals.
+  To supply a trip, use Trip in Compare from the departure zone. Enter a
+  cost for paid travel. Measured trips assume no cost.
+- Coverage means a source was observed. Spawn availability, skill, terrain,
+  time to farm each item and drop rolls can still affect completion.
+  Use Pace and Split for estimates based on your own sessions.
+- The untracked preview runs on demand. Tracking is optional in DEV07.
+
+DEV05
+
+WoW Forever Community Data Pack v36, December 25, 2026
+- Field > Data shows 1,184 mapped mobs, 7,814 mob positions, 26 rares,
+  4,273 loot links, 509 skinning links, 1,039 gathering points and 64 chests.
+  No fishing pools were confirmed. Quest tables were excluded.
+- The v36 farming snapshot replaces the previous community overlay.
+  Older unfiltered community-only entries and rates are no longer loaded.
+  Existing independent spawn data, player records and saved routes remain.
+  Your own and shared samples still contribute to the standard drop display.
+- All 44 herb and ore object IDs now link to observed materials. Search Gather
+  by object ID or item ID. Objects with the same name share a set of routes.
+  Try /fgs coach 30 gather 8838x5,8839x5,13464x5 for Sungrass, Blindweed
+  and Golden Sansam. A single map may cover only part of the list.
+- Field and Coach check the installed data layers before planning. If the
+  index is incomplete, merge both folders again and restart the client.
+- tests/v33-v36-positions.csv lists 118 retired mob points and 3 gathering
+  points with the nearest new same-map, same-ID observation for each.
+  Distances use map percentage points. This comparison is for review only.
+  Attribution and license are in the Data folder.
+
+DEV04
+
+Compare two farms
+1. Plan two to five items in Loot, Skin or Gather. Compare now includes
+   individual mob types and resource nodes from combined v36 loops.
+2. Use the same target IDs and mode at both farms. Record ten minutes
+   at the alternative, then five complete recent minutes at your current
+   farm. Keep at least two targets unfinished. Earlier compatible item
+   histories count. A new session resets the goal counts.
+3. Open Coach > Compare > Split, or type /fgs coach split. The left row
+   shows how long to stay, the next farm, travel time and time there.
+   The detail lines show expected units here + there / units needed.
+   Use Refresh for a new estimate. View farm opens the matching row in
+   Compare. It leaves your route and your session unchanged.
+4. Click Remind beside a result, or use /fgs coach remind for the current
+   top choice. Check Compare again at the alert. Switch still needs two
+   clicks. Cancel alert or /fgs coach cancel clears the one reminder.
+
+How Split decides
+- This is an on-demand estimate for one move. Regular slowdown alerts
+  still use DEV03 rules. Split can help even without a slowdown.
+- Coach tries departures at whole minutes with at least two minutes per
+  farm. It subtracts estimated travel from your remaining time. It uses
+  your current location as the departure estimate. Recheck after moving.
+  Set Trip for missing cross-zone estimates. Unknown travel is excluded.
+- Gain is the improvement in the least-covered remaining target, in
+  percentage points, compared with staying or switching immediately to
+  the strongest eligible single farm. Each item is capped at its need.
+  A split needs at least 5 points of improvement. Average coverage may
+  fall by at most 5 points versus staying and the single-farm benchmark.
+  If two options cover all targets, Coach favors earlier completion.
+- For a paid move, projected target value after the trip must beat
+  staying. Missing required prices block paid estimates. No fare is
+  inferred for measured cross-zone trips. Enter one with Trip as needed.
+- Progress, travel, prices and the selected farm can change. Remind
+  checks the plan again. A new reminder replaces the previous one.
+  Completing a target prompts an earlier review if work remains. Stay,
+  replacing the plan, ending a run, reloading, or losing the active
+  sampling window clears the reminder. Reminders do not resume on login.
+- Splits do not control movement. They do not chain more than two farms,
+  predict live spawns or guarantee drops. No new saved data is required.
+
+New in DEV03
+- Open Coach > List or type /fgs coach pace. The required hourly rate
+  uses your remaining amount and time. Live rates use the last one to
+  five complete minute samples. A measured zero and an unknown pace
+  are different. A new route needs one complete sample to show a rate.
+- Select a material in List for projected drops, time needed and gap.
+  Compare > Items shows each candidate after travel. The > marker
+  identifies the greatest percentage shortfall. For example, missing
+  2 of 5 Wool is a larger gap than missing 10 of 100 Linen.
+- The compact farming tracker shows the live shortage. Projections use
+  your own route history and are estimates. Individual drops vary.
+- Advice cannot widen the largest percentage gap, even if total output
+  rises. Among qualifying routes, Coach favors the best coverage for the
+  least covered item, then average coverage, then shorter travel. The
+  existing slowdown, travel, price and evidence checks still apply.
+- Single-target travel comparisons now count only needed units toward
+  expected value. Session income continues to record every drop.
 
 Plan a run
 - /fgs coach 30 2589x40 sets a 30-minute plan for 40 Linen Cloth.
@@ -22,7 +689,7 @@ Plan a run
   Plan. A bare ID means one unit. Use one source type per plan.
 - Check the coverage fraction before choosing a route. A zone may contain
   only part of your list. Reopen Compare after completing a target to
-  focus on the remaining materials. Only mapped v33 sources are offered.
+  focus on the remaining materials. Only mapped v36 sources are offered.
 - Switch needs two clicks within eight seconds. This replaces the active
   route and its resume checkpoint. Save a loop in Routes first if needed.
   Start session begins timing. A switch never restarts an active session.
@@ -48,7 +715,7 @@ What the coach measures
   also needs 10 minutes of history. It must improve projected output by
   at least 15% plus one unit, leaving two minutes or more after travel.
 - For multiple items, select a farm in Compare and click Items. Each row
-  shows projected units within your budget and how many you still need.
+  shows the expected shortfall at the deadline or whether you are on pace.
   The percentage averages the fraction covered for each unfinished item.
   Each fraction stops at 100%. Extra cloth cannot make up for missing ore.
   The ETA is for the last item to finish, including travel. It can exceed
@@ -117,8 +784,11 @@ Other controls
 Offline verification
 Use tests/verify_3_1.py on the merged install. The older 3.0 manifest
 and merge notes describe the previous build only. From FantasyGlassSpotter
-run tests/dev31_coach.lua and tests/dev32_coach.lua with Lua. For the
+run tests/dev31_coach.lua, tests/dev32_coach.lua, tests/dev33_coach.lua, tests/dev34_split.lua, tests/dev35_community.lua, tests/dev36_zones.lua, tests/dev37_run.lua, tests/dev38_revision.lua, tests/dev39_backups.lua, tests/dev40_loops.lua, tests/dev41_sweep.lua, tests/dev42_live.lua, tests/dev43_detour.lua, tests/dev44_fallback.lua, tests/dev45_travel.lua, tests/dev46_lap.lua, tests/dev47_lapclock.lua, tests/dev48_yield.lua, tests/dev49_switch.lua, tests/dev50_results.lua, tests/dev51_forecast.lua and tests/dev52_samples.lua with Lua. For the
 client harness set FGS_30 to the original DEV49 AddOns root or set
-FGS_31_DEV01 to the original DEV01 AddOns root, with a trailing slash.
-The bundled data and DEV49 map renderer are unchanged. Check actual
+FGS_31_DEV01, FGS_31_DEV02, FGS_31_DEV03, FGS_31_DEV04, FGS_31_DEV05, FGS_31_DEV06, FGS_31_DEV07, FGS_31_DEV08, FGS_31_DEV09, FGS_31_DEV10, FGS_31_DEV11, FGS_31_DEV12, FGS_31_DEV13, FGS_31_DEV14, FGS_31_DEV15, FGS_31_DEV16, FGS_31_DEV17, FGS_31_DEV18, FGS_31_DEV19, FGS_31_DEV20 or FGS_31_DEV21 to the respective original AddOns root.
+Use a trailing slash in each case.
+Pass the original v36 archive path to tests/verify_3_1.py to check both
+hashes, stage fresh files, and verify data against the supplied SQLite source.
+Check numbered previews, actual
 loot events, button fit, reloads and map transitions in WoW: Forever.

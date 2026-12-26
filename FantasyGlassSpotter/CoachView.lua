@@ -126,16 +126,26 @@ function ns:MakeCoachView(ui)
   end
   ui:list(rows,msg,"Switch",launch,function(r)
    if breakdown then
-    local info={fmt(L["Map %d    %s"],r.map,r.tripType and L[r.tripType] or L["Travel unknown"])}
+    local info={""}
+    local focus=r.forecast and r.forecast.focus
+    local unknown=false
     for _,q in ipairs(c.items) do
      local need=math.max(0,q.qty-ns.CoachHave(ns.farmSession,q.id))
-     local have=r.forecast and r.forecast.byItem[q.id]
-     if not have and #c.items==1 and r.expected then have=math.min(need,r.expected) end
-     local text=need==0 and L["Done"] or have and fmt("~%.1f / %d",have,need) or fmt(L["%d left"],need)
-     info[#info+1]=fmt("%s    %s",text,ns:ItemName(q.id) or q.id)
+     local amount=r.forecast and r.forecast.byItem[q.id]
+     if #c.items==1 then amount=r.expected end
+     if need>0 and amount==nil then unknown=true end
+     local name=ns:ItemName(q.id) or ("Item "..q.id)
+     local mark=focus==q.id and "> " or ""
+     info[#info+1]=mark..ns.CoachGapText(need,amount,a.left).."   "..name
     end
-    info[#info+1]=r.eta and fmt(L["All targets   ~%s"],ns.FormatDuration(r.eta)) or L["Full ETA unavailable"]
-    info[#info+1]=r.cost and fmt(L["Trip cost   %.2fg"],r.cost/10000) or L["Set cross-zone time with Trip"]
+    info[1]=not r.travel and "Set travel time with Trip"
+     or r.travel>=a.left and "No time left after travel"
+     or unknown and "Waiting for timed loot"
+     or focus and fmt("> Largest gap   %d%% missing",math.max(1,math.ceil((1-r.forecast.lowest)*100-1e-9)))
+     or #c.items==1 and fmt("Expected   ~%.1f more",r.expected or 0)
+     or "All remaining targets on pace"
+    info[#info+1]=r.eta and ("All targets   ~"..ns.FormatDuration(r.eta)) or "Full ETA unavailable"
+    info[#info+1]=fmt("Map %d   %s",r.map,r.cost and fmt("Trip %.2fg",r.cost/10000) or "Trip unknown")
     ui:detail(r.title,zone(r.map),info,r.map,ns:CoachPoints(r))
     return
    end
@@ -152,8 +162,10 @@ function ns:MakeCoachView(ui)
      or r.reason or r.eta and fmt(L["Goal ETA   ~%s"],ns.FormatDuration(r.eta)) or L["Select Items for the breakdown."]
    }
    if #c.items>1 then
-    d[1]=a.stay and fmt(L["Stay   ~%.0f%% of remaining list"],a.stay.score) or L["Select Items for the breakdown."]
-    d[2]=r.minutes and fmt(L["Per-item history   %.1f min"],r.minutes) or L["Per-item history needed"]
+    d[1]=a.stay and fmt("Stay   ~%.0f%% of remaining list",a.stay.score) or "Select Items for the breakdown"
+    local focus=r.forecast and r.forecast.focus
+    d[2]=focus and ("Largest gap   "..(ns:ItemName(focus) or focus))
+     or r.minutes and fmt("Per-item history   %.1f min",r.minutes) or "Per-item history needed"
    end
    ui:detail(r.title,zone(r.map),d,r.map,ns:CoachPoints(r))
   end,nil,nil,keep)
@@ -170,16 +182,29 @@ function ns:MakeCoachView(ui)
   end
  end
  local function list()
-  local _,lines,ids,left=ns:CoachProgress()
-  local rows={}
-  for i,q in ipairs(c.items) do
-   local s=ns.farmSession
-   local got=ns.CoachHave(s,q.id)
-   rows[i]={label=lines[i],sub=L["Item "]..q.id.."   /   "..L[c.mode],
-    metric=got>=q.qty and L["Done"] or fmt(L["%d left"],q.qty-got)}
+  local rows,msg,left,_,samples=ns:CoachPace()
+  for _,r in ipairs(rows) do
+   r.label=fmt("%s%s   %d / %d",r.focus and "> " or "",r.name,r.have,r.qty)
+   r.metric=r.status
+   r.sub=r.required and fmt("Need %.1f/h    %s    %d left",r.required,r.rate and ("Now "..pace(r.rate)) or "No live pace",r.need)
+    or (r.need==0 and "Target complete" or "Time budget reached")
   end
-  ui:list(rows,fmt(L["%d remaining targets   %.1f min left   Includes resumed progress."],#ids,left/60),
-   "Compare",function()page="Compare";v:refresh()end,function(r)ui:detail(L["Shopping list"],r.sub,lines)end,nil,nil,true)
+  local function show(r)
+   local d={r.focus and "Largest projected gap" or r.status,fmt("Collected   %d of %d",r.have,r.qty)}
+   if r.required then
+    d[3]=fmt("Required pace   %.1f/h",r.required)
+    d[4]=r.rate and fmt("Current pace   %.1f/h",r.rate) or msg
+    if r.expected then
+     d[5]=fmt("Expected   +%.1f of %d left",r.expected,r.need)
+     d[6]=r.gap>0 and r.status.." by deadline" or "On pace to finish"
+     d[7]=r.eta and ("Time needed   ~"..ns.FormatDuration(r.eta)) or "No drops in this window"
+     d[8]=fmt("%d complete minute samples",samples)
+    end
+   end
+   ui:detail(r.name,fmt("Item %d   /   %s",r.id,c.mode),d)
+  end
+  local header=left and (ns.FormatDuration(left).." left   /   "..msg) or msg
+  ui:list(rows,header,"Compare",function()page="Compare";v:refresh()end,show,nil,nil,true)
  end
  local function records()
   local rows={}
@@ -217,13 +242,180 @@ function ns:MakeCoachView(ui)
   end
   ui:list(rows,L["Select Heat again to switch between yield and estimated gold per hour."],"Details",show,show)
  end
+ -- Split is a snapshot. Recompute only when requested and before arming.
+ local cancelSplit,showFarm,refreshSplit,empty,replan
+ local function split()
+  local plans,msg=ns:CoachSplits()
+  local s=ns.farmSession
+  local a=s and s.coach
+  local alarm=a and a.split
+  cancelSplit:SetShown(not not alarm)
+  showFarm:SetShown(#plans>0)
+  if alarm then msg="Reminder in "..ns.FormatDuration(alarm.due-GetTime()).."   /   "..alarm.title end
+  local function remind(r)
+   if input:GetText()~=modeText(c) or tonumber(minutes:GetText())~=c.minutes or mode~=c.mode then
+    return ui:message("Choose Plan to apply edited targets first.")
+   end
+   local ok,note=ns:CoachRemind(r)
+   cancelSplit:SetShown(ok or not not alarm)
+   ui:message(note)
+  end
+  local function show(r)
+   local info={
+    fmt("Here %dm   /   Trip %.1fm   /   There %.1fm",r.first/60,r.travel/60,r.second/60),
+    fmt("Least covered %.1f%%   /   List %.1f%%",100*r.lowest,r.score),
+    fmt("Trip %.2fg   /   %s",r.cost/10000,r.gold and fmt("Net ~%.2fg",r.gold) or "Net unpriced")
+   }
+   for _,g in ipairs(r.items) do
+    info[#info+1]=fmt("%.1f + %.1f / %d   %s",g.first,g.second,g.need,ns:ItemName(g.id) or g.id)
+   end
+   ui:detail(r.title,zone(r.map),info,r.map,ns:CoachPoints(r.route))
+  end
+  ui:list(plans,msg,"Remind",remind,show)
+  if #plans==0 then
+   ui:detail("Split a run","Stay here, then visit a second farm",{
+    "Start with two unfinished targets.",
+    "Record five minutes on this route.",
+    "Use the same plan at another farm.",
+    "Record ten minutes there.",
+    "Set Trip for unknown travel times.",
+    "Allow two minutes at each farm.",
+    "Refresh after progress or travel.",
+    "Reminders never switch your route."})
+  end
+ end
+ local track,nextFarm,shownRun,shownRevision,backupButton
+ local function edited()
+  return input:GetText()~=modeText(c) or tonumber(minutes:GetText())~=c.minutes or mode~=c.mode
+ end
+ function ns:SelectCoachFarm(index)
+  local i,msg=self:CoachRunChoice(ui.rows,index)
+  if i then ui:selectFarm(i)
+  elseif self.farmSession and self.farmSession.zoneRun then
+   -- Never present an unrelated first result as the next zone.
+   page="Zones";v:refresh()
+  end
+  ui:message(msg)
+  return i
+ end
+ local function openFarm(index)
+  if edited() then return ui:message("Apply your edited targets before choosing a farm.") end
+  page="Compare";v:refresh()
+  ns:SelectCoachFarm(index)
+ end
+ local function checklist(keep)
+  local previous=keep and ui.rows[ui.selected]
+  local rows,msg,at=ns:CoachRunRows()
+  local s=ns.farmSession
+  shownRun=s.zoneRun;shownRevision=s.lootRevision
+  track:SetText("Untrack");track:Show()
+  backupButton:SetShown(at and at<=#rows or false)
+  nextFarm:SetShown(at and at<=#rows or false)
+  local function show(r)
+   ui:detail(r.label,r.metric.."   /   Map "..r.map,r.info)
+  end
+  local function view(r)
+   if r.done then return ui:message("This zone is complete.") end
+   if not ns.farmSession or ns.farmSession.zoneRun~=shownRun then v:refresh();return end
+   openFarm(r.index)
+  end
+  ui:list(rows,msg,"View",view,show,nil,nil,keep)
+  if at and at<=#rows and (not keep or (previous and previous.metric=="Up next" and previous.index~=at)) then
+   ui:selectFarm(at)
+  end
+ end
+ local function zones()
+  local s=ns.farmSession
+  shownRun=nil
+  if s and s.zoneRun then return checklist(false) end
+  if edited() then
+   return ui:empty("Choose Plan to apply your edits before checking zones.")
+  end
+  local rows,msg=ns:CoachZones()
+  track:SetText("Track run");track:SetShown(#rows>0)
+  local function show(r)
+   ui:detail(r.label,(r.origin and "From "..zone(r.origin) or "Unknown origin").."   /   Mapped sources",r.info,r.map,ns:CoachPoints(r.route))
+  end
+  local function view(r)
+   -- Open the current Compare entry. The ordinary switch confirmation
+   -- runs separately and always uses the player's current location.
+   page="Compare";v:refresh()
+   for i,q in ipairs(ui.rows) do
+    if q.key==r.key then
+     ui:selectFarm(i)
+     ui:message("Travel shown from your current position. Switch needs two clicks.")
+     return
+    end
+   end
+   ui:message("Targets changed. Choose Zones to plan again.")
+  end
+  ui:list(rows,msg,"View",view,show)
+  if #rows==0 then
+   ui:detail("Zone coverage","Plan a run with one to five items",{
+    "Uses mapped community sources.",
+    "No timed history is required.",
+    "Unknown trips need a time estimate.",
+    "Use Trip in Compare for travel.",
+    "Travel excludes farming time.",
+    "Refresh after loot or travel.",
+    "View opens a farm in Compare.",
+    "Switch only when ready."})
+  end
+ end
+ local function backToRun()
+  page="Zones";v:refresh()
+ end
+ local revision=ns:MakeCoachRevision(ui,v,edited,backToRun)
+ local backup=ns:MakeCoachBackups(ui,v,edited,backToRun,openFarm)
+ local live=ns:MakeLiveStops(ui,v,edited,confirm,backToRun,openFarm)
+ function ns:ShowLiveStops(detour)
+  if edited() then return ui:message("Apply your edits before reviewing stops.") end
+  page="Live";v:refresh()
+  if detour then live.reroute() end
+ end
+ local loopIndex,openSweep
+ local loops=ns:MakeCoachLoops(ui,v,edited,confirm,function()page="Backups";v:refresh()end)
+ function ns:ShowCoachLoops(index,sweep)
+  if edited() then return ui:message("Apply your edits before previewing loops.") end
+  loopIndex,openSweep=index,sweep==true
+  page="Loops";v:refresh()
+ end
+ local exclude,strict
+ function ns:ShowCoachBackups()
+  if edited() then return ui:message("Apply your edits before comparing backups.") end
+  page="Backups";v:refresh()
+ end
+ function ns:ShowCoachRevision(map,knownOnly)
+  if edited() then return ui:message("Apply your edits before revising zones.") end
+  if trip then return ui:message("Save or cancel the trip estimate first.") end
+  exclude,strict=map,knownOnly
+  page="Revise";v:refresh()
+ end
  function v:refresh(keep)
   if not keep then pending=nil;elapsed=0;tripFields(nil);breakdown=false end
-  decision:SetText(c.checkpoint and not ns.farmSession and L["Resume"] or L["Stay"])
-  buttons.Split:SetShown(page=="Compare");buttons.Split:SetSelected(not not breakdown)
+  decision:SetText(c.checkpoint and not ns.farmSession and "Resume" or "Stay")
+  buttons.Items:SetShown(page=="Compare");buttons.Items:SetSelected(not not breakdown)
   buttons.Trip:SetShown(page=="Compare")
-  for k,b in pairs(buttons) do if k~="Split" then b:SetSelected(page==k) end end
-  if page=="List" then list()
+  buttons.Split:SetShown(page=="Compare")
+  if page~="Revise" then revision.close() end
+  if page~="Backups" then backup.close() end
+  if page~="Loops" then loops.close() end
+  if page~="Live" then live.close() end
+  backupButton:Hide()
+  refreshSplit:SetText(page=="Zones" and ns.farmSession and ns.farmSession.zoneRun and "Revise" or "Refresh")
+  refreshSplit:SetShown(page=="Split" or page=="Zones")
+  local normal=page~="Split" and page~="Zones" and page~="Revise" and page~="Backups" and page~="Loops" and page~="Live"
+  empty:SetShown(normal);replan:SetShown(normal)
+  track:Hide();nextFarm:Hide()
+  cancelSplit:Hide();showFarm:Hide()
+  for k,b in pairs(buttons) do if k~="Split" then b:SetSelected(page==k or (k=="Zones" and (page=="Revise" or page=="Backups" or page=="Loops" or page=="Live"))) end end
+  if page=="Revise" then revision.refresh(exclude,strict);exclude,strict=nil,nil
+  elseif page=="Backups" then backup.refresh()
+  elseif page=="Live" then live.refresh()
+  elseif page=="Loops" then loops.refresh(loopIndex,openSweep);openSweep=nil
+  elseif page=="Split" then split()
+  elseif page=="Zones" then zones()
+  elseif page=="List" then list()
   elseif page=="Heat" then heat()
   elseif page=="Records" then records()
   elseif page=="Timers" then timers()
@@ -231,26 +423,40 @@ function ns:MakeCoachView(ui)
  end
  function v:tick()
   elapsed=elapsed+1
+  if (page=="Revise" or page=="Backups" or page=="Loops" or page=="Live") and (not ns.farmSession or not ns.farmSession.zoneRun) then
+   live.close();loops.close();backup.close()
+   revision.close();page="Zones";shownRun=nil;refreshSplit:SetText("Refresh");refreshSplit:Show()
+   return ui:empty("Tracking ended. Refresh to plan another run.")
+  end
+  if page=="Live" then return live.tick() end
+  if page=="Zones" and shownRun and (not ns.farmSession or shownRun~=ns.farmSession.zoneRun) then
+   shownRun=nil;track:Hide();nextFarm:Hide();backupButton:Hide();refreshSplit:SetText("Refresh")
+   return ui:empty("Tracking ended. Refresh to plan another run.")
+  end
   if trip or not ns.farmSession or (pending and GetTime()<pending.untilTime) or input:HasFocus() or minutes:HasFocus() then return end
-  if page=="List" and elapsed%5==0 then list()
+  if page=="Zones" and shownRun and ns.farmSession.zoneRun==shownRun then
+   local s=ns.farmSession
+   if s.lootRevision~=shownRevision or elapsed%5==0 then checklist(true) end
+  elseif page=="List" and elapsed%5==0 then list()
   elseif page=="Compare" and elapsed%30==0 then compare(true) end
  end
  local x=0
- for i,k in ipairs({"Compare","List","Heat","Timers","Records"}) do
+ for i,k in ipairs({"Compare","List","Heat","Timers","Records","Zones"}) do
   local key=k
-  local width=({70,40,45,57,64})[i]
+  local width=({64,38,42,52,59,49})[i]
   buttons[key]=v:button(key,x,width,function()
+   if key=="Zones" and trip then return ui:message("Save or cancel the trip estimate first.") end
    if page==key and key=="Heat" then heatValue=not heatValue end
    page=key;ui.page=1;ui.selected=1;v:refresh()
   end,true)
   x=x+width+2
  end
- buttons.Split=v:button("Items",532,57,function()
+ buttons.Items=v:button("Items",532,48,function()
   if trip then return end
-  breakdown=not breakdown;pending=nil;buttons.Split:SetSelected(breakdown)
-  if ui.rows[ui.selected] then ui.describe(ui.rows[ui.selected]) end
+  breakdown=not breakdown;pending=nil;buttons.Items:SetSelected(breakdown)
+  compare(true)
  end,true)
- buttons.Trip=v:button("Trip",594,45,function()
+ buttons.Trip=v:button("Trip",583,39,function()
   local r=ui.rows[ui.selected]
   local from=ns.PlayerMapPos()
   if not r or not from or r.map==from then return ui:message(L["Select a route in another zone first."]) end
@@ -260,12 +466,49 @@ function ns:MakeCoachView(ui)
   cost:SetText(tostring(r.cost or 0))
   ui:message(fmt(L["To %s   /   Minutes and copper. Zero minutes clears your estimate."],zone(r.map)))
  end,true)
- v:button("Empty",644,61,function()
+ buttons.Split=v:button("Split",625,45,function()
+  if trip then return ui:message("Save or cancel the trip estimate first.") end
+  if input:GetText()~=modeText(c) or tonumber(minutes:GetText())~=c.minutes or mode~=c.mode then
+   return ui:message("Choose Plan to apply edited targets first.")
+  end
+  page="Split";v:refresh()
+ end,true)
+ backupButton=v:button("Backups",593,63,function()ns:ShowCoachBackups()end,true)
+ backupButton:Hide()
+ track=v:button("Track run",659,67,function()
+  local ok,msg
+  if shownRun then ok,msg=ns:UntrackCoachRun()
+  elseif edited() then return ui:message("Apply your edited targets before tracking.")
+  else ok,msg=ns:TrackCoachRun(ui.rows) end
+  if ok then v:refresh() end
+  ui:message(msg)
+ end,true)
+ nextFarm=v:button("Next farm",729,74,function()openFarm()end,true)
+ track:Hide();nextFarm:Hide()
+ refreshSplit=v:button("Refresh",532,58,function()
+  if page=="Zones" and ns.farmSession and ns.farmSession.zoneRun then ns:ShowCoachRevision()
+  else v:refresh() end
+ end,true)
+ cancelSplit=v:button("Cancel alert",612,94,function()
+  local msg=ns:CancelCoachSplit()
+  cancelSplit:Hide();ui:message(msg)
+ end,true)
+ showFarm=v:button("View farm",710,80,function()
+  local chosen=ui.rows[ui.selected]
+  if not chosen then return end
+  page="Compare";v:refresh()
+  for i,r in ipairs(ui.rows) do
+   if r.key==chosen.key then ui:selectFarm(i);return end
+  end
+  ui:message("The remaining targets changed. Review these farms.")
+ end,true)
+ empty=v:button("Empty",673,53,function()
   pending=nil;ui:message(ns:CoachEmpty())
  end,true)
- v:button("Replan",710,80,function()
+ replan=v:button("Replan",729,61,function()
   pending=nil;ui:message(ns:CoachRerank())
  end,true)
+ cancelSplit:Hide();showFarm:Hide();refreshSplit:Hide()
  function ns:RefreshCoachView()
   if ui.active==v then v:refresh() end
  end

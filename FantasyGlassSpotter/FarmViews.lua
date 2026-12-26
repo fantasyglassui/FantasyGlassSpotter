@@ -44,13 +44,17 @@ function ns:FarmGatherRows(query,kind,localOnly)
  if not self:EnsureData() then return out end
  local current=self.PlayerMapPos()
  local q=trim(query):lower()
+ local id=tonumber(q:match("^%d+$") or "")
+ local object=id and self.fieldIndex and self.fieldIndex.objects and self.fieldIndex.objects[id]
  for name,maps in pairs(self.foreverNodes or {}) do
   local node=self.nodes and self.nodes[name]
   if node and node[1]==kind then
+   -- Several objects may share a node key. Return its normal combined routes.
+   local byID=object==name or (id and id>0 and id==node[3])
    for map,flat in pairs(maps) do
     local title=zone(map)
     if #flat>=2 and (not localOnly or current==map) and
-      (matches(name,q) or matches(title,q) or tostring(map)==q) then
+      (byID or matches(name,q) or matches(title,q) or tostring(map)==q) then
      out[#out+1]={node=name,label=name,sub=title,map=map,spots=#flat/2,metric=fmt(L["%d pins"],#flat/2)}
     end
    end
@@ -79,7 +83,7 @@ function ns:FarmPreview(parent)
  canvas:SetPoint("TOPLEFT",548,-157); canvas:SetSize(258,172); canvas:SetClipsChildren(true)
  local bg=canvas:CreateTexture(nil,"BACKGROUND",nil,-8); bg:SetAllPoints()
  bg:SetColorTexture(.045,.066,.09,1)
- local tilePool,dots,heat={},{},{}
+ local tilePool,dots,heat,labels,plates={},{},{},{},{}
  local function texture(pool,i,layer)
   if not pool[i] then pool[i]=canvas:CreateTexture(nil,layer) end
   local t=pool[i]; t:ClearAllPoints(); t:Show()
@@ -87,7 +91,7 @@ function ns:FarmPreview(parent)
  end
  local function hide(pool) for _,t in ipairs(pool) do t:Hide() end end
  return function(map,points)
-  hide(tilePool); hide(dots); hide(heat)
+  hide(tilePool); hide(dots); hide(heat); hide(labels); hide(plates)
   canvas:SetShown(map~=nil)
   if not map then return end
   local ok,l,ids=pcall(tiles,map)
@@ -99,6 +103,43 @@ function ns:FarmPreview(parent)
     t:SetSize(tw,th); t:SetTexture(id)
     t:SetPoint("TOPLEFT",canvas,"TOPLEFT",(i-1)%cols*tw,-math.floor((i-1)/cols)*th)
    end
+  end
+  -- Sweeps have at most five stops. Keep the true pin visible and offset
+  -- the adjacent number if another label already occupies that space.
+  if points.sweep then
+   local positions={}
+   for i,p in ipairs(points) do
+    local x,y=258*p.x,172*p.y
+    local dot=texture(dots,i,"OVERLAY")
+    dot:SetSize(6,6);dot:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+    dot:SetPoint("CENTER",canvas,"TOPLEFT",x,-y)
+    local cx=x<236 and x+11 or x-11
+    local cy=math.max(9,math.min(163,y))
+    local chosen=cy
+    for j=0,10 do
+     local dy=math.ceil(j/2)*17*(j%2==1 and 1 or -1)
+     local candidate=cy+dy
+     if candidate>=9 and candidate<=163 then
+      local free=true
+      for _,q in ipairs(positions) do
+       if math.abs(q.x-cx)<16 and math.abs(q.y-candidate)<16 then free=false;break end
+      end
+      if free then chosen=candidate;break end
+     end
+    end
+    positions[i]={x=cx,y=chosen}
+    local plate=texture(plates,i,"ARTWORK")
+    plate:SetSize(15,15)
+    if points.selected==i then plate:SetColorTexture(.56,.22,.03,1)
+    else plate:SetColorTexture(.02,.08,.12,.94) end
+    plate:SetPoint("CENTER",canvas,"TOPLEFT",cx,-chosen)
+    if not labels[i] then
+     labels[i]=ns.Theme.Text(canvas,12,"accent","OVERLAY")
+     labels[i]:SetText(tostring(i))
+    end
+    labels[i]:ClearAllPoints();labels[i]:SetPoint("CENTER",canvas,"TOPLEFT",cx,-chosen);labels[i]:Show()
+   end
+   return ok and l~=nil
   end
   if points.coachHeat then
   for _,p in ipairs(points) do
@@ -270,7 +311,7 @@ function ns:MakeFarmViews(ui)
  end
 
  local gather=ui:view("Gather")
- local search=gather:box(L["Node or zone"],0,150,80)
+ local search=gather:box(L["Node, zone or ID"],0,150,80)
  local kind,only="herb",false
  local options={}
  function gather:refresh()

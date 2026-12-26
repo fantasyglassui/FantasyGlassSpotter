@@ -66,8 +66,14 @@ function ns:RecordFarmLoot(message,line)
    if self.ValidID(id) and n>=1 and n<=100000 then
     line=readable(line)
     if type(line)=="number" and line>0 and line<math.huge and repeated(s,"seenLootLines",line) then return end
+    local a=self.lapClock
+    if a and a.session==s and a.start and self.db.settings.record and (not a.targets or a.targets[id]) then
+     a.units=a.units+n
+     if a.counts then a.counts[id]=a.counts[id]+n end
+    end
     s.lootRevision=(s.lootRevision or 0)+1
     s.loot=s.loot or {}; s.loot[id]=(s.loot[id] or 0)+n
+    if s.switchTrial then self:UpdateSwitchResult(s) end
     if self.CoachLoot then
      local ok,err=pcall(self.CoachLoot,self,s,id,n)
      if not ok then self:LogError("Coach loot",err) end
@@ -144,6 +150,10 @@ end
 ns.farmLootEventAvailable=register("CHAT_MSG_LOOT")
 ns.farmPartyKillAvailable=register("PARTY_KILL")
 register("PLAYER_LOGOUT")
+register("PLAYER_FLAGS_CHANGED")
+register("PLAYER_DEAD")
+register("PLAYER_ALIVE")
+register("PLAYER_UNGHOST")
 ns.farmWindowAvailable=register("LOOT_OPENED")
 
 local function closeSession()
@@ -157,13 +167,19 @@ local function closeSession()
  local summary=ns:FarmSummary(s)
  if summary.elapsed>=60 or summary.kills>0 or next(s.loot or {}) or summary.net~=0 then
   ns:FinishFarmSession(s,summary,true)
+ elseif s.switchTrial then
+  ns:UpdateSwitchResult(s,"reload")
  end
  ns.farmSession=nil
 end
 
 f:SetScript("OnEvent",function(_,event,msg,...)
  local ok,err
- if event=="CHAT_MSG_LOOT" then
+ if event=="PLAYER_FLAGS_CHANGED" or event=="PLAYER_DEAD" or event=="PLAYER_ALIVE" or event=="PLAYER_UNGHOST" then
+  if not ns.farmSession or not ns.CheckFarmBreak then return end
+  if event=="PLAYER_FLAGS_CHANGED" and msg~="player" then return end
+  ok,err=pcall(ns.CheckFarmBreak,ns,ns.farmSession,event=="PLAYER_DEAD")
+ elseif event=="CHAT_MSG_LOOT" then
   ns.farmLootEventsSeen=(ns.farmLootEventsSeen or 0)+1
   if not ns.farmSession then return end
   local line=select(10,...)
@@ -204,12 +220,14 @@ function ns:ValidateFarmHistory()
 end
 function ns:FinishFarmSession(s,q,auto)
  if s.closed then return end
+ if self.lapClock then self:StopLapClock("Session ended. Only completed laps were kept.") end
  if self.CoachTick then pcall(self.CoachTick,self,s,true) end
  self:ValidateFarmHistory()
  local list=self.db.farmHistory
  table.insert(list,1,{elapsed=q.elapsed,kills=q.kills,unknown=q.unknown,estimate=q.auctionNetEstimate,
   cash=q.net,map=s.startMap,auto=auto or nil,finished=time and time() or nil})
  list[21]=nil
+ if s.switchTrial then self:UpdateSwitchResult(s,auto and 'reload' or 'ended') end
  s.closed=true
  if self.ArchiveFarmRun then
   local ok,err=pcall(self.ArchiveFarmRun,self,s,q,auto)

@@ -57,7 +57,7 @@ function ns:MonitorFarmLeg()
  local map,x,y=self.PlayerMapPos()
  if map~=r.mapID or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then
   if not r.offMap or r.terrainMap then
-   self.farmLeg=nil; r.terrainPath=nil; r.terrainShown=nil; r.terrainMap=nil
+   r.travelSample=nil; self.farmLeg=nil; r.terrainPath=nil; r.terrainShown=nil; r.terrainMap=nil
    r.terrainStatus='off-map'; r.offMap=true; r.terrainRetryAt=nil
    r.bestDistance=nil; r.stalled=nil; r.arrivalLock=nil
    if self.ClearFarmWaypoint then self:ClearFarmWaypoint() end
@@ -158,6 +158,13 @@ function ns:TickFarmLoop()
   r.edges=costs
   r.edgeIndex={}
   for i,q in ipairs(j.stops) do r.edgeIndex[q]=i end
+  if self.CacheFarmTerrain then
+   for i,a in ipairs(ordered) do
+    local b=ordered[i%#ordered+1]
+    local d=costs[r.edgeIndex[a]][r.edgeIndex[b]]
+    self:CacheFarmTerrain(r.mapID,a,b,d)
+   end
+  end
   r.stops=ordered; r.length=length; r.loopTerrainStatus='reference terrain costs'
   if self.AdaptFarmStop then self:AdaptFarmStop(r,"auto") end
   if self.CheckpointFarmRoute then self:CheckpointFarmRoute() end

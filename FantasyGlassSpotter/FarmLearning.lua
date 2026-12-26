@@ -31,12 +31,18 @@ local function keep(t,k,limit)
 end
 ns.FarmKeep=keep
 ns.FarmUInt=uint
+function ns.FarmBonus(p) return p.mounted and (p.mountBonus or 60) or 0 end
+function ns.FarmSpeed(p) return 7*(100+ns.FarmBonus(p))/100 end
 local profile
 function ns:FarmProfile()
  if profile then return profile end
  local old=type(FantasyGlassSpotterFarmDB)=="table" and FantasyGlassSpotterFarmDB or {}
  local p={sources={},markets={},runs={},smart=old.smart==true,adaptive=old.adaptive==true,
   mounted=old.mounted==true,cost=uint(old.cost,1e9) and old.cost or 0}
+ p.mountBonus=uint(old.mountBonus,200) and old.mountBonus>0 and old.mountBonus or 60
+ if self.CleanFarmTravel then self:CleanFarmTravel(p,old) end
+ if self.CleanSwitchResults then self:CleanSwitchResults(p,old) else p.results={} end
+ if self.CleanLapHistory then self:CleanLapHistory(p,old) end
  if self.ValidID(old.goal) and uint(old.count,1000000) and old.count>0 then p.goal,p.count=old.goal,old.count end
  local n=0
  for _,r in pairs(type(old.sources)=="table" and old.sources or {}) do

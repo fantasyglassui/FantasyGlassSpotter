@@ -1,20 +1,26 @@
-WoW Forever Community Data Pack v33, 2026-12-22, game build 1.60.1.71542
+WoW Forever Community Data Pack v36, 2026-12-25, game build 1.60.1.71619
 Community observations © 2026 Solar Beam Studio (WowAddons) and Petit Oeil contributors.
 https://wowaddons.gg/data
 CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
-See ForeverPackLicense.txt for the original terms. The license file in DEV36 is unchanged in v33.
+See ForeverPackLicense.txt for the original terms.
 
-The native farming tables use a fresh v33 snapshot. NPCs require a mapped location,
+The native farming tables use a fresh v36 snapshot. NPCs require a mapped location,
 no recorded service role and observed non-quest loot or skinning. Exclusions include
 quest class 12, quest binding 4, quest starters and the player-created fishing bobber.
 No quest tables were imported. Coordinates are converted to map percentages and rounded
 to two decimal places. Native positions take precedence over nearby legacy pins within
 0.5 percentage points for mobs and 0.2 for gathering and chests. Names shared by
-multiple object IDs combine their positions. Rates use the v33 observations once.
+multiple object IDs combine their positions. Rates use the v36 observations once.
 The earlier item name cache was limited to eligible IDs. No client item table is added.
 Client content remains subject to its own terms. Other datasets retain their notices.
 
+Gathering item IDs are matched against Spotter’s existing node catalog and
+observed profession drops. The unnamed herb 142143 is labeled Blindweed from
+item 8839. The developer comparison of the v33 and v36 community observations
+uses the nearest same-ID point on the same map. It does not establish movement.
+The comparison CSV is never loaded in game.
+
 Archive SHA-256
-d8f36fba50b2e08d37c73ab4f899877c19e4956479fa00cbf2ee2fe3a9b51730
+3d5da79a0481ed6961526dc865e4800d5d28999632b6f0a3320485b2d932bb52
 Database SHA-256
-68a7ce0b0e87f2d8d423d56847f635d1b77894d160d608e6c9a9a2aa36936e9d
+891efdccc43648bd7d732c1035932da924121ff90d005da40001b53d09cabffd

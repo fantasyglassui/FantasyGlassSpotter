@@ -30,10 +30,10 @@ end
 
 -- merge points that are very close together into one stop (n = how many points it stands for).
 -- Points are bucketed in a grid, so this stays fast with hundreds of points.
-local function cluster(points, dist, w, h)
+local function cluster(points, dist, w, h, members)
 	local cw, ch = CLUSTER_YARDS / (w or 1000), CLUSTER_YARDS / (h or 667)
 	local grid, out = {}, {}
-	for _, p in ipairs(points) do
+	for pin, p in ipairs(points) do
 		local gx, gy = math.floor(p.x / cw), math.floor(p.y / ch)
 		local hit
 		for dx = -1, 1 do
@@ -50,8 +50,10 @@ local function cluster(points, dist, w, h)
 			hit.x = (hit.x * hit.n + p.x) / (hit.n + 1)
 			hit.y = (hit.y * hit.n + p.y) / (hit.n + 1)
 			hit.n = hit.n + 1
+			if members then table.insert(members[hit], pin) end
 		else
 			local q = { x = p.x, y = p.y, n = 1 }
+			if members then members[q] = {pin} end
 			out[#out + 1] = q
 			local key = gx * 100000 + gy
 			grid[key] = grid[key] or {}
@@ -314,6 +316,7 @@ function ns:StartRoute(pointsByMap, label, opts)
 			length = loopLength(stops, dist)
 		end
 	end
+ if self.lapClock then self:StopLapClock("New route. Start a new timer.") end
  self.routeEditing=nil
  self.farmLoop,self.farmLeg=nil,nil
 	self.route = {
@@ -337,6 +340,7 @@ function ns:StartRoute(pointsByMap, label, opts)
 end
 
 function ns:StopRoute()
+ if self.lapClock then self:StopLapClock("Route stopped. Only completed laps were kept.") end
 	if self.db then self.db.farmResume=nil end
 	if self.ClearFarmWaypoint then self:ClearFarmWaypoint() end
 	if not self.route then return end
@@ -396,7 +400,7 @@ function ns:RouteTimeText()
 	local R = self.route
 	if not R then return "" end
 	local text = string.format(L["loop %s yd, ~%s on foot, ~%s mounted"], math.floor(R.length + 0.5),
-		self.FormatDuration(R.length / RUN_SPEED), self.FormatDuration(R.length / MOUNT_SPEED))
+		self.FormatDuration(R.length / RUN_SPEED), self.FormatDuration(R.length / (self.FarmProfile and 7*(100+(self:FarmProfile().mountBonus or 60))/100 or MOUNT_SPEED)))
 	return text
 end
 
@@ -404,7 +408,7 @@ end
 function ns:RouteAdvice()
 	local R = self.route
 	if not R or not R.respawn then return nil end
-	local lap = R.length / MOUNT_SPEED
+	local lap = R.length / (self.FarmProfile and 7*(100+(self:FarmProfile().mountBonus or 60))/100 or MOUNT_SPEED)
 	if lap >= R.respawn then
 		return L["Respawn ~"] .. self.FormatDuration(R.respawn) .. L[": spawns should be back each lap."]
 	end
@@ -423,7 +427,7 @@ function ns:RouteWaypoint(quiet)
 	R.pinClaimed = true
 end
 
-function ns:RouteStep(delta)
+function ns:RouteStep(delta,arrival)
 	local R = self.route
 	if not R then return end
 	if self.farmLoop then self.farmLoop=nil; R.loopTerrainStatus="geometric (route advanced)" end
@@ -437,7 +441,7 @@ function ns:RouteStep(delta)
  end
  R.lastRecovery=nil
  if delta==1 and self.AdaptFarmStop then self:AdaptFarmStop(R,"auto") end
- if self.RefreshFarmGuidance then return self:RefreshFarmGuidance() end
+ if self.RefreshFarmGuidance then return self:RefreshFarmGuidance(arrival) end
 	self:RouteWaypoint(true)
 	if self.RequestFarmLeg then self.route.terrainPath=nil; self.route.terrainShown=nil; self:RequestFarmLeg() end
 	if self.MarkMapDirty then self:MarkMapDirty() end
@@ -507,6 +511,10 @@ watcher:SetScript("OnUpdate", function(_, elapsed)
   if ok and not exists then pcall(ns.RestoreRouteWaypoint,ns) end
  end
 	ns:CheckFarmArrival(ns.PlayerMapPos())
+ if ns.lapClock and GetTime()>=(ns.lapClock.nextBar or 0) then
+  ns.lapClock.nextBar=GetTime()+1
+  ns:UpdateLapBar()
+ end
 	if R.npc and GetTime()>=(R.nextAdvice or 0) then
 		R.nextAdvice=GetTime()+5
 		ns:UpdateRouteBar()
@@ -603,12 +611,25 @@ function ns:RefreshFarmTracker()
   local stats=string.format(L["%.1f min   /   %d kills   /   %.2fg/h est.   /   %d unpriced"],q.elapsed/60,q.kills,q.auctionNetHourly/10000,q.unknown)
   if standalone then bar.title:SetWidth(394);bar.title:SetText(stats) else bar.title:SetWidth(300) end
   if p.coach and p.coach.key then
-   local done=0
-   for _,target in ipairs(p.coach.items) do if self.CoachHave(s,target.id)>=target.qty then done=done+1 end end
    local left=math.max(0,p.coach.minutes*60-self.CoachElapsed(s))
-   local a=s.coach
-   local rate=a and a.rate and string.format(L["%.1f/h"],a.rate) or L["Learning"]
-   bar.run:SetText(string.format(L["Coach   %d/%d targets    %s left    %s    %.2fg/h"],done,#p.coach.items,ns.FormatDuration(left),rate,q.auctionNetHourly/10000))
+   local a=s.coach and s.coach.paces and self:CoachLive(p.coach,s)
+   local done,worst,id,gap=0,0
+   for _,target in ipairs(p.coach.items) do
+    local need=target.qty-self.CoachHave(s,target.id)
+    if need<=0 then done=done+1
+    elseif a and left>0 then
+     local missing=need-(a.paces[target.id] or 0)*left/3600
+     if missing/need>worst then worst,id,gap=missing/need,target.id,missing end
+    end
+   end
+   local hint=done==#p.coach.items and "Complete" or left==0 and "Time up"
+    or s.coachTrip and "Traveling" or not self.db.settings.record and "Recording off"
+    or not a and "Awaiting pace" or not id and "On pace"
+    or string.format("%s  %s",self.CoachGapText(gap,0,left),self:ItemName(id) or id)
+   if s.zoneRun and self.CoachRunHint and left>0 and self.db.settings.record then
+    hint=self:CoachRunHint(p.coach,s)
+   end
+   bar.run:SetText(string.format("Coach   %d/%d   %s left   %.2fg/h   %s",done,#p.coach.items,ns.FormatDuration(left),q.auctionNetHourly/10000,hint))
   elseif p.goal then
    local progress=string.format("%s   %s",self:ItemName(p.goal) or (L["Item "]..p.goal),self:FarmGoalStatus())
    bar.run:SetText(standalone and progress or string.format(L["%d kills   %.2fg/h   /   %s"],q.kills,q.auctionNetHourly/10000,progress))
@@ -617,11 +638,14 @@ function ns:RefreshFarmTracker()
  bar:Show()
 end
 
+function ns:UpdateLapBar()
+ if bar and self.lapClock then bar.info:SetText((self:LapClockPace())) end
+end
 function ns:UpdateRouteBar()
 	local R = self.route
 	if not bar or not R then return end
 	bar.title:SetText(L["Farming: "] .. R.label)
-	bar.info:SetText(string.format(L["%s  -  %d stops  -  %s"], self.GetMapName(R.mapID), #R.stops, self:RouteTimeText()))
+	bar.info:SetText(self.lapClock and self:LapClockPace() or string.format(L["%s  -  %d stops  -  %s"], self.GetMapName(R.mapID), #R.stops, self:RouteTimeText()))
 	bar.pause:SetText(R.paused and L["Resume"] or L["Pause"])
 	local hint=R.paused and L["Paused. Resume at this stop or rejoin at the nearest one."]
 		or R.offMap and L["Guidance will resume when you return to this map."]
@@ -882,6 +906,7 @@ function ns:EditRoute(on)
 	if on == nil then on = not self.routeEditing end
 	if on and not R then self:Print(L["No farming route is running."]); return end
 	self.routeEditing = on and true or nil
+ if on and self.lapClock then self:StopLapClock("Editing route. Timing stopped.") end
  if on then self.farmLoop=nil end
 	if on then
 		self:Print(L["Editing the route on the world map: drag a stop to move it, shift-click to remove it, alt-click the map to add one after the current stop."])

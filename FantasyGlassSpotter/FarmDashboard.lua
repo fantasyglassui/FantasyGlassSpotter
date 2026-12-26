@@ -186,7 +186,7 @@ function ns:ToggleFarmDashboard(target)
    row.hit:SetShown(record~=nil); row.go:SetShown(record~=nil)
    if record then
     row.label:SetText(record.label); row.sub:SetText(record.sub)
-    row.metric:SetText(record.metric); row.go:SetText(tr(ui.action))
+    row.metric:SetText(record.metric); row.go:SetText(tr(record.rowAction or ui.action))
    end
   end
   prev:SetEnabled(ui.page>1); nextPage:SetEnabled(ui.page<pages)
@@ -272,8 +272,8 @@ function ns:ToggleFarmDashboard(target)
   end
   local compact=name=="Review" or name=="Coach"
   counter:ClearAllPoints()
-  counter:SetPoint("TOPLEFT",compact and 293 or 234,-526)
-  counter:SetWidth(compact and 75 or 134)
+  counter:SetPoint("TOPLEFT",name=="Coach" and 331 or compact and 293 or 234,-526)
+  counter:SetWidth(name=="Coach" and 46 or compact and 75 or 134)
   if ns.ProfileCall then
    local ok,err=ns:ProfileCall("dashboard",self.active.refresh,self.active,arg)
    if not ok then ns:LogError("farm view",err);self:empty(L["View unavailable. Check /fgs diag."]) end

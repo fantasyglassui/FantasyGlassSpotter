@@ -115,7 +115,7 @@ function ns:FarmProfit(row,quotes)
  if row.range then
   local p=self:FarmProfile()
   row.trip=row.range*p.cost/1000
-  row.travel=row.range/(p.mounted and 11.2 or 7)
+  row.travel=row.range/self.FarmSpeed(p)
   if row.proceeds then row.afterTrip=row.proceeds-row.trip end
  end
 end

@@ -94,13 +94,22 @@ local function cancel(self,r)
  self.farmLoop,self.farmLeg=nil,nil
  r.terrainPath,r.terrainShown,r.terrainMap,r.terrainRetryAt=nil,nil,nil,nil
  r.stalled,r.progressAt,r.bestDistance=nil,nil,nil
+ r.travelSample=nil
  r.arrivalLock=nil; r.recoveryMessage=nil; r.recoveryStart=nil
  if r.loopTerrainStatus=="pending" then r.loopTerrainStatus="geometric" end
  self:ClearFarmWaypoint()
 end
-function ns:RefreshFarmGuidance()
+function ns:RefreshFarmGuidance(arrival)
  local r=self.route
  if not r then return end
+ local a=self.lapClock
+ if a and (arrival~=a or a.route~=r or a.stops~=r.stops or r.idx~=a.expected) then
+  self:StopLapClock("Route changed or a stop was skipped. Timing stopped.")
+ end
+ if self.farmSession then self.farmSession.yieldUndo=nil end
+ r.lapSerial=(r.lapSerial or 0)+1
+ if self.farmSession and self.farmSession.switchTrial then self:UpdateSwitchResult(self.farmSession) end
+ r.lapUndo=nil
  cancel(self,r)
  r.offMap=nil
  if r.paused then r.terrainStatus="paused"
@@ -158,12 +167,22 @@ end
 -- Progress is measured against the current destination, never against elapsed time alone.
 function ns:CheckFarmArrival(map,x,y)
  local r=self.route
- if not r or r.paused or map~=r.mapID or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return end
+ if not r then return end
+ if self.farmSession and self.CheckFarmBreak and (self.lapClock or r.travelSample or self.farmSession.breakActive) then
+  self:CheckFarmBreak(self.farmSession)
+ end
+ if self.lapClock then self:CheckLapClock(map,x,y,GetTime()) end
+ if r.paused or self.routeEditing or map~=r.mapID or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then
+  r.travelSample=nil;return
+ end
  local p=r.stops[r.idx]
  local dist=self.RouteSolver.yardsFn(map)
  local here={x=x,y=y}
  local remaining=dist(p,here)
+ local trial=self.farmSession and self.farmSession.switchTrial
+ if remaining<=35 and trial and not trial.data.entry then self:UpdateSwitchResult(self.farmSession,nil,true) end
  local now=GetTime()
+ if r.travelSample and self.ObserveTravelLeg then self:ObserveTravelLeg(r,here,remaining,now,dist) end
  if r.arrivalLock then
   local unlock=(#r.stops==1) and 48 or 12
   if remaining<=35 and dist(here,r.arrivalLock)<unlock then return end
@@ -189,6 +208,8 @@ function ns:CheckFarmArrival(map,x,y)
   end
   return
  end
- self:RouteStep(1)
+ local arrival=self.lapClock and self:LapClockArrival(r,now)
+ self:RouteStep(1,arrival)
+ if self.BeginTravelLeg then self:BeginTravelLeg(r,p,here,now) end
  r.arrivalLock=here
 end

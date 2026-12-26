@@ -12,6 +12,10 @@ with connect(sys.argv[1]) as db:
     _, samples = mobs(db)
     eligible = {k[1] for k in samples}
     gathering = [r for r in objects(db) if r[3]!='chest']
+    blindweed = db.execute("""
+        SELECT 1 FROM loot WHERE type='object' AND id=142143 AND profession=182
+          AND item=8839 AND drops BETWEEN 1 AND opened AND quantity>=drops
+    """).fetchone()
     translations = defaultdict(set)
     for i,en,fr,kind,*_ in gathering:
         if en and fr:
@@ -19,6 +23,8 @@ with connect(sys.argv[1]) as db:
     for i,en,fr,kind,z,x,y in gathering:
         choices = translations[fr,kind]
         label = en or (next(iter(choices)) if len(choices)==1 else fr) or 'Object #'+str(i)
+        if i==142143 and kind=='herb' and not en and not fr and blindweed:
+            label='Blindweed'
         if i in meta and meta[i] != (label,kind):
             raise ValueError('Ambiguous gathering kind for object %d' % i)
         meta[i] = label,kind

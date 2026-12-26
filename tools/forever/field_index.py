@@ -29,10 +29,23 @@ def extra_chests(c):
 def generate(db, stage, version, digest):
     if not re.fullmatch(r'[0-9]{1,9}|unknown',version) or not re.fullmatch('[a-f0-9]{64}',digest):
         raise ValueError("Invalid pack metadata")
+    # Only use a known node material of the same profession. Ignore incidental drops.
+    nodes=pathlib.Path(__file__).with_name('Nodes.lua').read_text(encoding='utf-8')
+    catalog={(182 if kind=='herb' else 186,int(item)) for kind,item in
+             re.findall(r'^\["[^"]+"\]=\{"(herb|ore)",\d+,(\d+),',nodes,re.M) if int(item)>0}
+    materials=collections.defaultdict(set)
     entries = {}
     extra = collections.defaultdict(set)
     with connect(db) as c:
         points, samples = mobs(c)
+        for obj,prof,item in c.execute("""
+            SELECT l.id,l.profession,l.item FROM loot l JOIN items i ON i.id=l.item
+            WHERE l.type='object' AND l.profession IN (182,186)
+              AND l.drops BETWEEN 1 AND l.opened AND l.quantity>=l.drops
+              AND coalesce(i.class,-1)<>12 AND coalesce(i.bind,0)<>4 AND coalesce(i.starts_quest,0)=0
+        """):
+            if (prof,item) in catalog:
+                materials[obj].add(integer(item))
         rares = sorted(integer(i) for i, in c.execute(
             "SELECT id FROM npcs WHERE classification IN ('rare','rareelite')") if i in points)
         for i,en,fr,kind,z,x,y in objects(c):
@@ -54,13 +67,27 @@ def generate(db, stage, version, digest):
         if not name or len(name.encode())>120 or any(ord(c)<32 or c=='|' for c in name):
             raise ValueError('Invalid field label')
         entries[integer(int(i))]=name
-    lines=['-- Forever community observations, CC BY 4.0. See DEV44-46.txt.',
+    yields={}
+    by_name={}
+    for obj,name in entries.items():
+        matches=materials.get(obj)
+        if not matches or len(matches)!=1:
+            continue
+        item=next(iter(matches))
+        if by_name.setdefault(name,item)!=item:
+            raise ValueError("Conflicting material IDs for "+name)
+        yields[obj]=item
+    lines=['-- Forever community observations, CC BY 4.0. See ForeverCommunityNotice.txt.',
            'local ns=FantasyGlassSpotter','if not ns then return end',
            'ns.fieldIndex={version="'+version+'",digest="'+digest+'",',
            'rare={'+','.join('[%d]=true'%n for n in rares)+'},objects={']
     for i,name in sorted(entries.items()):
         lines.append('[%d]=%s,'%(i,json.dumps(name,ensure_ascii=False)))
-    lines += ['}}']
+    lines += ['},materials={'+','.join('[%d]=%d'%(i,yields[i]) for i in sorted(yields))+'}}',
+              'for id,item in pairs(ns.fieldIndex.materials) do',
+              ' local node=ns.nodes[ns.fieldIndex.objects[id]]',
+              ' if node and node[3]==0 then node[3]=item end',
+              'end']
     if extra:
         lines += ['local maps='+lua_maps(extra),
                   'ns.foreverNodes["Battered Chest"]=maps',
@@ -78,6 +105,6 @@ def generate(db, stage, version, digest):
     target=stage/'FieldIndex.lua'
     target.write_text('\n'.join(lines)+'\n',encoding='utf-8')
     audit=dict(version=version,database=digest,mapped_mobs=len(points),links=len(samples),rare_ids=rares,
-               object_ids=len(entries),extra_chest_points=sum(map(len,extra.values())),
+               object_ids=len(entries),material_links=len(yields),extra_chest_points=sum(map(len,extra.values())),
                source_position_flags=issues[:500],truncated=len(issues)>500)
     (stage/'FieldReview.json').write_text(json.dumps(audit,indent=2,allow_nan=False)+'\n',encoding='utf-8')

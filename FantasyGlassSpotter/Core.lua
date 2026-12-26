@@ -34,27 +34,24 @@ ns.clean = clean
 function ns.ValidID(v) return type(v)=="number" and v>=1 and v<=2147483647 and v%1==0 end
 function ns.ValidCoordinate(v) return type(v)=="number" and v>=0 and v<=1 end
 
--- shared limits and checks for the saved route library
-ns.RouteLimits={routes=50,stops=400,name=80}
--- a usable route name: trimmed, 1 to 80 bytes, no pipes or control characters
+-- Both editors, checkpoints and the FGSR1 codec use the same route limits.
+ns.RouteLimits = { stops = 400, routes = 50, name = 80 }
+ns.RouteNameKey = _G.strlower or string.lower
 function ns.RouteName(value)
- if type(value)~='string' then return end
- local name=value:match('^%s*(.-)%s*$')
- if name=='' or #name>ns.RouteLimits.name or name:find('[|%c]') then return end
- return name
+ if type(value)~="string" or value:find("[|%c]") then return end
+ local name=value:match("^%s*(.-)%s*$")
+ if name~="" and #name<=ns.RouteLimits.name then return name end
 end
--- names match without regard to case
-function ns.RouteNameKey(name) return type(name)=='string' and name:lower() or nil end
--- 1 to 400 stops, each with valid map coordinates
+
 function ns.ValidRouteStops(stops)
- if type(stops)~='table' then return false end
- local n=#stops
- if n<1 or n>ns.RouteLimits.stops then return false end
- for i=1,n do
-  local p=stops[i]
-  if type(p)~='table' or not ns.ValidCoordinate(p.x) or not ns.ValidCoordinate(p.y) then return false end
+ if type(stops)~="table" or #stops<1 or #stops>ns.RouteLimits.stops then return false end
+ local count=0
+ for i,p in pairs(stops) do
+  if type(i)~="number" or i%1~=0 or i<1 or i>#stops or type(p)~="table" or
+   not ns.ValidCoordinate(p.x) or not ns.ValidCoordinate(p.y) then return false end
+  count=count+1
  end
- return true
+ return count==#stops
 end
 
 local defaults = {
@@ -502,9 +499,9 @@ function ns:MapsFor(npcID)
 	return out
 end
 
-local dbPointCache = {}
+local dbPointCache,pointSlots,pointCursor = {},{},0
 local function bundledPoints(b, npcID, mapID)
-	local key = npcID * 100000 + mapID
+	local key = b[7][mapID] -- the immutable source list identifies this spawn set
 	local list = dbPointCache[key]
 	if not list then
 		list = {}
@@ -514,7 +511,11 @@ local function bundledPoints(b, npcID, mapID)
 				list[#list + 1] = { x = flat[i] / 100, y = flat[i + 1] / 100, db = true }
 			end
 		end
-		dbPointCache[key] = list
+		pointCursor=pointCursor%256+1
+  local old=pointSlots[pointCursor]
+  if old then dbPointCache[old]=nil end
+  pointSlots[pointCursor]=key
+  dbPointCache[key]=list
 	end
 	return list
 end
@@ -803,13 +804,13 @@ function ns:ItemName(itemID)
 	local it = self.items and self.items[itemID]
 	local name = (self.itemNames and self.itemNames[itemID]) or (it and it[1]) or nil
 	if name then return name end
- if self.foreverItemNames and self.foreverItemNames[itemID] then return self.foreverItemNames[itemID] end
+	-- the game's own (translated) name first; the community pack's name only while the game hasn't loaded it
 	if C_Item and C_Item.GetItemNameByID then
 		local ok, n = pcall(C_Item.GetItemNameByID, itemID)
 		if ok and type(n) == "string" and n ~= "" then return n end
 		if C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
 	end
-	return nil
+	return self.foreverItemNames and self.foreverItemNames[itemID] or nil
 end
 
 function ns:FindItems(query, limit)
@@ -843,8 +844,8 @@ end
 -- how often a mob drops an item, from what players looted (the WoW Forever data pack):
 -- chance (0-1), drops, kills; nil when nobody counted it
 function ns:DropRate(itemID, npcID)
-	if not self:EnsureData() or not self.dropRates then return nil end
-	if not self.rateIndex then
+	if not self:EnsureData() or not (self.foreverLoot or self.dropRates) then return nil end
+	if not self.foreverLoot and not self.rateIndex then
 		local idx = {}
 		for item, list in pairs(self.dropRates) do
 			local t = {}
@@ -853,7 +854,8 @@ function ns:DropRate(itemID, npcID)
 		end
 		self.rateIndex = idx
 	end
-	local r = self.rateIndex[itemID] and self.rateIndex[itemID][npcID]
+	local rates = self.foreverLoot or self.rateIndex
+	local r = rates[itemID] and rates[itemID][npcID]
 	local drops, kills = r and r[1] or 0, r and r[2] or 0
 	-- plus what you looted yourself, and what other Spotter players counted (each player once)
 	local own = self.db and self.db.drops and self.db.drops[npcID]
@@ -871,16 +873,22 @@ end
 -- what skinning a mob gives, from what players skinned (the WoW Forever data pack), most likely
 -- first: { { itemID, chance, skinned }, ... }
 function ns:SkinsOf(npcID)
-	if not self:EnsureData() or not self.skinRates then return {} end
+	if not self:EnsureData() or not (self.foreverSkinning or self.skinRates) then return {} end
 	if not self.skinIndex then
 		local idx = {}
-		for item, list in pairs(self.skinRates) do
-			for i = 1, #list - 2, 3 do
-				if list[i + 2] > 0 then
-					local t = idx[list[i]] or {}
-					idx[list[i]] = t
-					t[#t + 1] = { item, list[i + 1] / list[i + 2], list[i + 2] }
-				end
+		local function add(id, item, drops, total)
+			if total <= 0 then return end
+			local rows = idx[id] or {}
+			idx[id] = rows
+			rows[#rows + 1] = { item, drops / total, total }
+		end
+		if self.foreverSkinning then
+			for item, list in pairs(self.foreverSkinning) do
+				for id, sample in pairs(list) do add(id, item, sample[1], sample[2]) end
+			end
+		else
+			for item, list in pairs(self.skinRates) do
+				for i = 1, #list - 2, 3 do add(list[i], item, list[i+1], list[i+2]) end
 			end
 		end
 		for _, t in pairs(idx) do
