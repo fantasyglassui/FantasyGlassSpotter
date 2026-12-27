@@ -5,45 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fantasy Glass Spotter: WoW: Forever spawns, drops, herbs and ore</title>
 <meta name="description" content="Where mobs spawn on WoW: Forever, what they drop and how often, and where herbs, ore and chests are. The data from the Fantasy Glass Spotter add-on.">
+<meta name="theme-color" content="#1b262c">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/instrument-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="map/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="#">
-    <img src="icon.svg" alt="" width="34" height="34">
-    <span><b>Fantasy Glass</b> Spotter</span>
+<a class="skip" href="#panel">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="#" aria-label="Fantasy Glass Spotter home">
+    <img src="icon.svg" alt="" width="30" height="30">
+    <span>Spotter</span>
   </a>
-  <div class="search">
-    <input id="q" type="search" placeholder="Search mobs, items, herbs, ore, zones..." autocomplete="off" spellcheck="false" aria-label="Search">
-  </div>
-  <nav>
-    <a href="#map">World map</a>
-    <a href="#send">Send your data</a>
-    <a href="#zones">Zones</a>
-    <a href="#nodes">Herbs &amp; ore</a>
-    <a href="https://www.curseforge.com/projects/1882649" rel="noopener">Get the add-on</a>
+  <label class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
+    <input id="q" type="search" placeholder="Search mobs, items, herbs and zones" autocomplete="off" spellcheck="false" aria-label="Search">
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <nav aria-label="Sections">
+    <a href="#zones" data-nav="zones">Zones</a>
+    <a href="#nodes" data-nav="nodes">Herbs and ore</a>
+    <a href="#send" data-nav="send">Send your data</a>
   </nav>
+  <a class="get" href="https://www.curseforge.com/projects/1882649" rel="noopener">Get the add-on</a>
 </header>
-<main id="view" aria-live="polite">
-  <p class="loading">Loading the data...</p>
-</main>
-<footer>
-  <p>
-    Spawn, patrol, loot and name data: <a href="https://github.com/Questie/QuestieDB" rel="noopener">QuestieDB</a> (GPLv3), Classic data converted to WoW: Forever maps.
-    Forever creatures, spots and drop chances: <a href="https://wowaddons.gg/data" rel="noopener">WoW Forever Community Data Pack</a> by WowAddons and its contributors,
-    <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> (<a href="ForeverPackLicense.txt">notice</a>).
-  </p>
-  <p>
-    Made by DustyMouse. <a href="https://github.com/fantasyglassui/FantasyGlassSpotter" rel="noopener">Source on GitHub</a>.
-    World map: the <a href="https://fantasyglassui.com/map/" rel="noopener">Fantasy Glass UI map</a>, from <a href="https://openmap.world/" rel="noopener">OpenMap</a>'s zone art
-    (<a href="map/LICENSE-OpenMap.txt">MIT</a>; painted pieces between zones by Santiago Reyes, used with permission), drawn with
-    <a href="https://leafletjs.com/" rel="noopener">Leaflet</a> (<a href="map/leaflet/LICENSE.txt">BSD 2-clause</a>), all served from this site.
-    Map art &copy; Blizzard Entertainment. Not made or endorsed by Blizzard Entertainment.
-    <span id="built"></span>
-  </p>
-</footer>
+<div class="stage">
+  <div id="map" class="map" role="region" aria-label="World map"></div>
+  <aside id="panel" class="panel" tabindex="-1" aria-live="polite">
+    <div id="view"><p class="loading">Loading the data...</p></div>
+    <footer class="credits">
+      <p>
+        Spawn, patrol, loot and name data: <a href="https://github.com/Questie/QuestieDB" rel="noopener">QuestieDB</a> (GPLv3), Classic data converted to WoW: Forever maps.
+        Forever creatures, spots and drop chances: <a href="https://wowaddons.gg/data" rel="noopener">WoW Forever Community Data Pack</a> by WowAddons and its contributors,
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> (<a href="ForeverPackLicense.txt">notice</a>).
+      </p>
+      <p>
+        Made by DustyMouse. <a href="https://github.com/fantasyglassui/FantasyGlassSpotter" rel="noopener">Source on GitHub</a>.
+        World map: the <a href="https://fantasyglassui.com/map/" rel="noopener">Fantasy Glass UI map</a>, from <a href="https://openmap.world/" rel="noopener">OpenMap</a>'s zone art
+        (<a href="map/LICENSE-OpenMap.txt">MIT</a>; painted pieces between zones by Santiago Reyes, used with permission), drawn with
+        <a href="https://leafletjs.com/" rel="noopener">Leaflet</a> (<a href="map/leaflet/LICENSE.txt">BSD 2-clause</a>), all served from this site.
+        Fonts: Fraunces and Instrument Sans (<a href="fonts/Fraunces-OFL.txt">OFL</a>, <a href="fonts/InstrumentSans-OFL.txt">OFL</a>).
+        Map art &copy; Blizzard Entertainment. Not made or endorsed by Blizzard Entertainment.
+        <span id="built"></span>
+      </p>
+    </footer>
+  </aside>
+</div>
 <script src="map/leaflet/leaflet.js"></script>
 <script src="app.js"></script>
 </body>

@@ -1,7 +1,7 @@
 // Builds the Spotter companion website (a static site for GitHub Pages) from the add-on's data.
 // Usage: node tools/build_site.js [outDir]   (default: _site)
 // It runs the data add-on's Lua files in a Lua VM (fengari), writes the tables as JSON next to the
-// pages in site/, and copies the fonts. Nothing here is part of the add-on.
+// pages in site/ (which carries its own fonts). Nothing here is part of the add-on.
 const fs = require('fs');
 const path = require('path');
 const { lua, lauxlib, lualib, to_luastring } = require('fengari');
@@ -71,24 +71,44 @@ function json(expr) {
 
 run(ENCODER, 'encoder');
 run('FantasyGlassSpotter = {}', 'ns');
-for (const f of ['Spawns.lua', 'Routes.lua', 'Loot.lua', 'Nodes.lua', 'Forever.lua', 'Community.lua']) {
+for (const f of ['Spawns.lua', 'Routes.lua', 'Loot.lua', 'Nodes.lua', 'Forever.lua', 'Community.lua', 'ForeverCommunity.lua', 'ForeverGathering.lua', 'ForeverContainers.lua']) {
   run(fs.readFileSync(path.join(dataDir, f), 'utf8'), f);
 }
 // the mobs, without the client-only fields (friendly-to)
 run(`
 local ns = FantasyGlassSpotter
-site = { mobs = {}, routes = ns.routes or {}, items = {}, nodes = ns.nodes or {}, drops = ns.dropRates or {}, skins = ns.skinRates or {},
-  respawn = ns.communityRespawn or {}, pack = ns.foreverPack or {} }
+-- drop and skinning chances as flat npc, drops, kills triples per item: the community pack's tables
+-- (v36 and later: [item][npc] = { drops, kills, units }) or, for older packs, its flat lists
+local function flat(byItem, old)
+  if not byItem then return old or {} end
+  local out = {}
+  for item, byNpc in pairs(byItem) do
+    local list = {}
+    local npcs = {}
+    for npc in pairs(byNpc) do npcs[#npcs + 1] = npc end
+    table.sort(npcs)
+    for _, npc in ipairs(npcs) do
+      local r = byNpc[npc]
+      if r[2] and r[2] > 0 then list[#list + 1] = npc; list[#list + 1] = r[1] or 0; list[#list + 1] = r[2] end
+    end
+    if #list > 0 then out[item] = list end
+  end
+  return out
+end
+site = { mobs = {}, routes = ns.routes or {}, items = {}, nodes = ns.nodes or {}, drops = flat(ns.foreverLoot, ns.dropRates),
+  skins = flat(ns.foreverSkinning, ns.skinRates), respawn = ns.communityRespawn or {}, pack = ns.foreverPack or {} }
 for id, b in pairs(ns.bundled) do
   if next(b[7]) then site.mobs[id] = { b[1], b[2], b[3], b[4] or 0, b[6] or false, b[7] } end
 end
+-- items: the bundled name, else the community pack's (names only the game knows stay out)
+local packNames = ns.foreverItemNames or {}
 for id, it in pairs(ns.items or {}) do
-  if it[1] then site.items[id] = it end
+  local name = it[1] or packNames[id]
+  if name then site.items[id] = { name, it[2] or {} } end
 end
 `, 'collect');
 
 fs.mkdirSync(path.join(out, 'data'), { recursive: true });
-fs.mkdirSync(path.join(out, 'fonts'), { recursive: true });
 const files = {
   'mobs.json': json('site.mobs'),
   'routes.json': json('site.routes'),
@@ -104,9 +124,6 @@ fs.writeFileSync(path.join(out, 'data', 'meta.json'), JSON.stringify({
   built: new Date().toISOString().slice(0, 10),
 }));
 fs.cpSync(path.join(root, 'site'), out, { recursive: true }); // pages, and map/ (tiles, Leaflet, zone boxes)
-for (const f of ['Cinzel-SemiBold.ttf', 'Inter-Regular.ttf', 'Inter-Medium.ttf', 'Inter-SemiBold.ttf', 'SpaceGrotesk-SemiBold.ttf', 'JetBrainsMono-Medium.ttf', 'Cinzel-OFL.txt', 'Inter-OFL.txt', 'SpaceGrotesk-OFL.txt', 'JetBrainsMono-OFL.txt']) {
-  fs.copyFileSync(path.join(root, 'FantasyGlassSpotter', 'Media', 'Fonts', f), path.join(out, 'fonts', f));
-}
 fs.copyFileSync(path.join(root, 'media', 'icon.svg'), path.join(out, 'icon.svg'));
 fs.copyFileSync(path.join(dataDir, 'ForeverPackLicense.txt'), path.join(out, 'ForeverPackLicense.txt'));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
