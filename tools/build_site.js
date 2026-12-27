@@ -124,6 +124,11 @@ fs.writeFileSync(path.join(out, 'data', 'meta.json'), JSON.stringify({
   built: new Date().toISOString().slice(0, 10),
 }));
 fs.cpSync(path.join(root, 'site'), out, { recursive: true }); // pages, and map/ (tiles, Leaflet, zone boxes)
+// stamp the page's own files with this build, so browsers fetch the new ones after each update
+const stamp = (process.env.GITHUB_SHA || String(Date.now())).slice(0, 10);
+const indexFile = path.join(out, 'index.html');
+fs.writeFileSync(indexFile, fs.readFileSync(indexFile, 'utf8')
+  .replace('href="style.css"', `href="style.css?v=${stamp}"`).replace('src="app.js"', `src="app.js?v=${stamp}"`));
 fs.copyFileSync(path.join(root, 'media', 'icon.svg'), path.join(out, 'icon.svg'));
 fs.copyFileSync(path.join(dataDir, 'ForeverPackLicense.txt'), path.join(out, 'ForeverPackLicense.txt'));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
