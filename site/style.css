@@ -62,7 +62,7 @@ a:hover { text-decoration: underline; }
 .search input::-webkit-search-cancel-button { filter: invert(0.7); }
 .search kbd { font: 500 12px var(--sans); color: var(--mist); border: 1px solid var(--chart); border-radius: 5px; padding: 1px 6px; }
 nav { display: flex; gap: 4px; margin-left: auto; }
-nav a { color: var(--mist); padding: 7px 11px; border-radius: 8px; font-weight: 500; }
+nav a { color: var(--mist); padding: 7px 11px; border-radius: 8px; font-weight: 500; white-space: nowrap; }
 nav a:hover { color: var(--fog); text-decoration: none; background: rgba(61, 85, 96, 0.35); }
 nav a[aria-current="page"] { color: var(--fog); background: rgba(61, 85, 96, 0.5); }
 .get {
@@ -184,6 +184,9 @@ textarea:focus { outline: none; border-color: var(--brass); box-shadow: 0 0 0 3p
 }
 .zone-label span:hover { color: var(--brass); }
 .zone-label.on span { color: var(--brass); }
+
+@media (max-width: 1180px) { .bar { gap: 14px; } nav a { padding: 7px 8px; } .search { min-width: 200px; } .get { padding: 9px 13px; } }
+.get { white-space: nowrap; }
 
 /* narrow screens: the map on top, the panel below it */
 @media (max-width: 860px) {
