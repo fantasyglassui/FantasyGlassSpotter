@@ -77,8 +77,11 @@ click("Run again");assert(has("Different") and has("Review needed"))
 GetBuildInfo=function()error("unavailable")end
 click("Run again");assert(has("Unknown"))
 GetBuildInfo=build
--- kills come from the direct kill event only; the combat log row was removed
-n.farmPartyKillAvailable=false;n.farmLootEventAvailable=false
+n.farmPartyKillAvailable=false
+COMBATLOG_OBJECT_TYPE_NPC=2048
+C_CombatLog={GetCurrentEventInfo=function()error("probe must not read combat")end}
+click("Run again");assert(has("No usable event source") and has("Review needed"))
+C_CombatLog=nil;n.farmLootEventAvailable=false
 click("Run again");assert(has("No usable event source") and has("Review needed"))
 n.farmPartyKillAvailable=true;n.farmLootEventAvailable=true
 local map=C_Map

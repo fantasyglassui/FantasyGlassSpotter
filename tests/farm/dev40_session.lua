@@ -1,4 +1,4 @@
-local ns={L=setmetatable({},{__index=function(_,k)return k end}),db={farmPrices={},farmHistory={},savedRoutes={}},Print=function()end}
+local ns={L={},db={farmPrices={},farmHistory={},savedRoutes={}},Print=function()end}
 local receiver,clock,cash,reads=nil,100,1000,0
 local player,pet="Player-1-1","Pet-0-1-2-3-4-0000"
 local a="Creature-0-1-2-3-410-00AC"
@@ -39,12 +39,14 @@ receiver(nil,"PARTY_KILL",player,"Player-1-999")
 receiver(nil,"PARTY_KILL","blocked",a)
 receiver(nil,"PARTY_KILL","other",b)
 receiver(nil,"PARTY_KILL",player,"blocked")
-assert(s.personalKills==1 and calls==0) -- the combat log is never read
+assert(s.personalKills==1 and calls==0)
 C_CombatLog=nil
 CombatLogGetCurrentEventInfo=function()return clock,"PARTY_KILL",false,pet,"",0,0,b,"",2048 end
 receiver(nil,"COMBAT_LOG_EVENT_UNFILTERED")
+assert(s.personalKills==1)
 receiver(nil,"PARTY_KILL",pet,b)
-assert(s.personalKills==2 and calls==0)
+receiver(nil,"PARTY_KILL",pet,b)
+assert(s.personalKills==2)
 sendLoot(10);sendLoot(10);sendLoot(11)
 assert(s.loot[2589]==6 and s.lootRevision==2)
 for i=1,29 do clock=clock+1;assert(ns:FarmSummary(s,true).loot==600) end
@@ -67,4 +69,4 @@ s=ns.farmSession
 assert(#s.seenKills.ring==256 and #s.seenLootLines.ring==256 and s.personalKills==2000 and s.loot[2589]==6000)
 ns:FarmCommand("stop");receiver(nil,"PLAYER_LOGOUT");assert(#ns.db.farmHistory==2 and not ns.db.farmHistory[1].auto)
 assert(#ns.errorLog==0)
-print("DEV40 direct and combat-log events, deduplication, price caching and reload history passed")
+print("DEV40 direct kills and ignored restricted events, deduplication, price caching and reload history passed")

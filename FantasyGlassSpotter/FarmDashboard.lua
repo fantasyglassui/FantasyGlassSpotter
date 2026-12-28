@@ -173,7 +173,7 @@ function ns:ToggleFarmDashboard(target,arg)
    local r=self.route or self.db.farmResume
    local routeLabel=r and string.format("%s   /   %s   /   %d of %d",
     self.route and (r.paused and "Paused" or "Route") or "Resume",self.GetMapName(r.mapID),r.idx,#r.stops)
-   indicator:SetText(routeLabel or ((self.farmPartyKillAvailable or self.farmCombatEventAvailable) and "Kill events" or "No combat events")
+   indicator:SetText(routeLabel or (self.farmPartyKillAvailable and "Kill events" or "No kill events")
     .."   /   "..(self.farmLootEventAvailable and "Loot" or "No loot events").."   /   "..string.format("%.1f%% fee",self:FarmAuctionFee()))
   end
   ui.updateHeader=header

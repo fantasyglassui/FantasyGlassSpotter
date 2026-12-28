@@ -17,7 +17,8 @@ local function repeated(s,field,key)
  return false
 end
 
--- PARTY_KILL can repeat for the same target; count each corpse once.
+-- Count a readable creature identity only once, even on repeated PARTY_KILL.
+
 function ns:RecordFarmCombat(subevent,source,dest,flags,direct)
  local s=self.farmSession
  if not s or readable(subevent)~="PARTY_KILL" then return end
@@ -173,8 +174,10 @@ local function register(event)
  local ok,result=pcall(f.RegisterEvent,f,event); return ok and result~=false
 end
 ns.farmLootEventAvailable=register("CHAT_MSG_LOOT")
+-- Forever restricts combat-log registration itself. A pcall cannot suppress
+-- the client warning. Use the direct event only, even when a reader exists.
 ns.farmPartyKillAvailable=register("PARTY_KILL")
-register("PLAYER_LOGOUT")
+
 register("PLAYER_FLAGS_CHANGED")
 register("PLAYER_DEAD")
 register("PLAYER_ALIVE")

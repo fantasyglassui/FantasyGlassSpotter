@@ -71,3 +71,33 @@ for _,action in ipairs({"start","resume"}) do
 end
 cmd("check");cmd("compat");cmd("live");clean(n)
 print("4.0 release identity, stale build detection, partial installs, local mode and saved consent passed")
+
+-- Hotfix 1. Count attempts at the API boundary so pcall cannot mask regressions.
+for _,mode in ipairs({"normal","legacy","disabled","no-direct-kills"}) do
+ local calls=0
+ local function read() calls=calls+1;error("Restricted") end
+ C_CombatLog={GetCurrentEventInfo=read}
+ CombatLogGetCurrentEventInfo=read
+ FantasyGlassSpotterDB=nil;FantasyGlassSpotterFarmDB=nil
+ local n,cmd,emit,advance=boot("../",mode)
+ assert(n.testRestrictedAttempts==0 and n:ReportText():find("4.0.0 Reforged",1,true))
+ local direct=mode~="no-direct-kills"
+ assert(n.farmPartyKillAvailable==direct)
+ assert(n:ClientCompatibility().rows[5].status==(direct and "Registered" or "Unavailable"))
+ cmd("farm start")
+ local a,b="Creature-0-1-2-3-6-AC","Creature-0-1-2-3-6-AD"
+ local unit=UnitGUID
+ UnitGUID=function(u)if u=="pet" then return "Pet-1-2" end;return unit(u)end
+ emit("PARTY_KILL","Player-1-2",a)
+ emit("PARTY_KILL","Player-1-1",a)
+ emit("PARTY_KILL","Player-1-1",a)
+ emit("PARTY_KILL","Pet-1-2",b)
+ assert((n.farmSession.personalKills or 0)==(direct and 2 or 0))
+ emit("CHAT_MSG_LOOT","You receive |Hitem:2589|h[Linen]|hx3.")
+ assert(n.farmSession.loot[2589]==3)
+ cmd("farm stop");advance(60);logout(n,emit)
+ local again=boot("../",mode)
+ assert(again.testRestrictedAttempts==0 and n.testRestrictedAttempts==0 and calls==0)
+ clean(again)
+end
+print("HF1 first login and reload, no protected registration, direct player and pet kills, duplicates, absent event and loot passed")

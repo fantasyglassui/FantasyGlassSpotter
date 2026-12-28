@@ -121,8 +121,8 @@ function ns:ClientCompatibility()
   self.farmLootEventAvailable and "Check a personal drop in Farm" or "Loot totals may be incomplete",
   not self.farmLootEventAvailable and "The loot chat event is unavailable. Test a known personal drop before relying on the session value." or nil)
  -- kills come from the direct kill event only; add-ons can't use the combat log here
- local direct=self.farmPartyKillAvailable
- if not self.ReadUnitGUID or not self.ReadUnitGUID("player") then direct=false end
+ local direct=self.farmPartyKillAvailable and self.ReadUnitGUID and self.ReadUnitGUID("player")
+
  add("Kill events",direct and "Registered" or "Unavailable",
   direct and "Direct kills" or "No usable event source",
   not direct and "Kill counters may be incomplete. Test a personal kill in Farm before using kill rates." or nil)

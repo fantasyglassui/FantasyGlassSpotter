@@ -22,6 +22,13 @@ requires the full installation ZIP. The README covers full installs.
 4. To roll back, quit WoW and restore both folders and the saved variables
    from the same backup.
 
+HOTFIX 1   /   LOGIN
+
+This update uses the direct PARTY_KILL event for Forever. No combat
+log registration is attempted, even when direct kill events are missing.
+Use /fgs diag to check for 4.0 Reforged HF1. Verify login and /reload,
+then check one personal kill and a loot pickup on the actual client.
+
 FINAL RELEASE
 
 The runtime matches the full installation. The installation check catches

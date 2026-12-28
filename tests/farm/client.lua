@@ -7,6 +7,7 @@ for k in pairs(_G) do
 end
 local ns={}
 local frames,log={},{}
+ns.testRestrictedAttempts=0
 local function noop()end
 local widget={}
 widget.__index=widget
@@ -50,6 +51,11 @@ function widget:Hide()self:SetShown(false)end
 function widget:ClearFocus()end
 function widget:HasFocus()return false end
 function widget:RegisterEvent(e)
+ if e=="COMBAT_LOG_EVENT_UNFILTERED" or e=="COMBAT_LOG_EVENT" or e=="COMBAT_LOG_APPLY_FILTER_SETTINGS" or e=="COMBAT_LOG_REFILTER_ENTRIES" or e=="UNIT_PING_PIN_ADDED" or e=="UNIT_PING_PIN_REMOVED" then
+  ns.testRestrictedAttempts=ns.testRestrictedAttempts+1
+  error("Restricted Forever registration "..e)
+ end
+ if mode=="no-direct-kills" and e=="PARTY_KILL" then return false end
  if mode=="rc2-limited" and e=="PLAYER_REGEN_ENABLED" then error("Unsupported event "..e) end
  if mode=="rc-limited" then
   if e=="PLAYER_TARGET_CHANGED" or e=="LOOT_CLOSED" or e=="UI_SCALE_CHANGED" or e=="DISPLAY_SIZE_CHANGED" then

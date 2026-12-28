@@ -113,15 +113,19 @@ UnitGUID=function(u)if u=="target" then return mob end;return guid(u)end
 FantasyGlassSpotter_TrackTarget();assert(n.db.tracked[6])
 FantasyGlassSpotter_WatchTarget();assert(n.db.watchlist[6])
 UnitGUID=guid
--- Kills come from the direct kill event only. The combat log is never read.
-local reads=0
-C_CombatLog={GetCurrentEventInfo=function()reads=reads+1;error("must not read combat")end}
-CombatLogGetCurrentEventInfo=function()reads=reads+1;error("must not read combat")end
+-- Even clients with combat log reader stubs must never be probed.
+local attempts=0
+local function forbidden()attempts=attempts+1;error("Unexpected combat reader")end
+C_CombatLog={GetCurrentEventInfo=forbidden}
+CombatLogGetCurrentEventInfo=forbidden
 cmd("farm start")
 local s=n.farmSession
 for i=1,20 do emit("COMBAT_LOG_EVENT_UNFILTERED") end
 emit("PARTY_KILL","Player-1-1",mob)
-assert(s.personalKills==1 and reads==0)
-C_CombatLog=nil;CombatLogGetCurrentEventInfo=nil
+emit("PARTY_KILL","Player-1-1",mob)
+assert(s.personalKills==1 and attempts==0 and n.testRestrictedAttempts==0)
+advance(16)
+emit("PARTY_KILL","Player-1-1","Creature-0-1-2-3-6-AD")
+assert(s.personalKills==2 and attempts==0)
 cmd("farm stop");clean(n)
-print("RC3 gold idle and panel restore, safe data recovery, unit access and direct kill counting passed")
+print("RC3 gold idle and panel restore, safe data recovery, unit access and direct kills passed")

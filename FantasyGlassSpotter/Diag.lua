@@ -43,6 +43,7 @@ function ns:DiagnosticLines()
 	end
 	add("AetherGuide link", ns.aetherGuideLinked and "yes" or "no")
 	add("Farming modules", "4.0.0 Reforged")
+
  local enabled=self.db.settings.bundled
  local loaded=enabled and self:EnsureData()
  local ok,ready=pcall(self.FieldReady,self)
