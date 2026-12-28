@@ -272,7 +272,7 @@ ns.RouteSolver = { cluster = cluster, solve = solve, loopLength = loopLength, be
 local NOT_FARMABLE = { [1459] = true, [1460] = true, [1461] = true }
 local function farmable(mapID)
 	if NOT_FARMABLE[mapID] then return false end
-	local info = C_Map.GetMapInfo(mapID)
+	local info = ns.MapInfo(mapID)
 	-- only open-world zones (Enum.UIMapType.Zone = 3) when the client says what a map is
 	if info and info.mapType and info.mapType ~= 3 then return false end
 	return true
@@ -285,7 +285,7 @@ local function pickMap(pointsByMap, kind)
 	end
 	local cur = ns.PlayerMapPos()
 	local here = cur and pointsByMap[cur] and #pointsByMap[cur] or 0
-	if here > 0 and (kind == "mob" or here >= math.max(5, (bestN or 0) * 0.25)) then return cur end
+	if here > 0 and farmable(cur) and (kind == "mob" or here >= math.max(5, (bestN or 0) * 0.25)) then return cur end
 	return best
 end
 
@@ -423,8 +423,9 @@ function ns:RouteWaypoint(quiet)
 	local map,x,y=self.PlayerMapPos()
 	R.offMap=map~=R.mapID or not self.ValidCoordinate(x) or not self.ValidCoordinate(y)
 	if R.offMap then return end
-	(self.FarmWaypoint or self.WaypointAt)(self,R.mapID, stop.x, stop.y, string.format("%s %d/%d", R.label, R.idx, #R.stops), quiet, not R.pinClaimed)
+	local ok=(self.FarmWaypoint or self.WaypointAt)(self,R.mapID, stop.x, stop.y, string.format("%s %d/%d", R.label, R.idx, #R.stops), quiet, not R.pinClaimed)
 	R.pinClaimed = true
+	return ok
 end
 
 function ns:RouteStep(delta,arrival)
@@ -452,27 +453,29 @@ end
 -- for one, or clears the waypoint as you near it): after a fight or loot, and whenever it's gone,
 -- put the route's waypoint back
 local function waypointLost()
-	if TomTom and TomTom.AddWaypoint then return false end
-	if not (C_Map and C_Map.HasUserWaypoint and C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint) then return false end
-	return not C_Map.HasUserWaypoint() or not C_SuperTrack.IsSuperTrackingUserWaypoint()
+ if ns.WaypointProvider(true)~="built-in" then return false end
+ local read=C_Map.HasUserWaypoint or C_Map.GetUserWaypoint
+ local ok,pin=pcall(read)
+ if not ok then return false end
+ if not pin then return true end
+ if not ns.farmPin or ns.farmPin.provider or not C_SuperTrack then return false end
+ local success,tracked=pcall(C_SuperTrack.IsSuperTrackingUserWaypoint)
+ return success and tracked==false
 end
 
 function ns:RestoreRouteWaypoint()
 	if not self.route or self.route.paused or self.route.terrainShown or (InCombatLockdown and InCombatLockdown()) then return false end
-	if waypointLost() then
-		self:RouteWaypoint(true)
-		return true
-	end
+	if waypointLost() then return self:RouteWaypoint(true)==true end
 	return false
 end
 
 local regain = CreateFrame("Frame")
-regain:RegisterEvent("PLAYER_REGEN_ENABLED")
-regain:RegisterEvent("LOOT_CLOSED")
+ns.OptionalEvent(regain,"PLAYER_REGEN_ENABLED")
+ns.OptionalEvent(regain,"LOOT_CLOSED")
 regain:SetScript("OnEvent", function()
 	if not ns.route then return end
 	-- a moment later, once the game has finished switching its arrow
-	C_Timer.After(0.5, function()
+	ns.After(0.5, function()
 		local ok, err = pcall(ns.RestoreRouteWaypoint, ns)
 		if not ok then ns:LogError("route waypoint", err) end
 	end)
@@ -510,7 +513,9 @@ watcher:SetScript("OnUpdate", function(_, elapsed)
   local ok,exists=pcall(C_Map.HasUserWaypoint)
   if ok and not exists then pcall(ns.RestoreRouteWaypoint,ns) end
  end
-	ns:CheckFarmArrival(ns.PlayerMapPos())
+	local map,px,py=ns.PlayerMapPos()
+ if ns.TrackerRange then ns:TrackerRange(map,px,py) end
+ ns:CheckFarmArrival(map,px,py)
  if ns.lapClock and GetTime()>=(ns.lapClock.nextBar or 0) then
   ns.lapClock.nextBar=GetTime()+1
   ns:UpdateLapBar()
@@ -525,140 +530,234 @@ end)
 -- Route bar: a small glass panel while a route is running
 ---------------------------------------------------------------------------
 local bar
+local function trackerProgress()
+ if not bar or not bar.meter then return end
+ local r=ns.route
+ local v
+ if bar.active and ns.farmSession then
+  local p=ns:FarmProfile()
+  local s=ns.farmSession
+  if p.coach and p.coach.key then
+   local sum=0
+   for _,g in ipairs(p.coach.items) do sum=sum+math.min(1,ns.CoachHave(s,g.id)/g.qty) end
+   v=sum/#p.coach.items
+  elseif p.goal then v=math.min(1,(s.loot[p.goal] or 0)/p.count) end
+ end
+ if not v and r then v=(r.idx-1)/#r.stops end
+ if bar.fraction~=v then
+  bar.fraction=v
+  bar.track:SetShown(v~=nil)
+  bar.meter:SetShown(v~=nil and v>0)
+  if v and v>0 then bar.meter:SetWidth(math.max(1,422*v)) end
+ end
+end
+-- One draggable frame for route-only, live session and free farming states.
+-- Folding changes this frame only. The existing Tracker setting still controls
+-- whether personal session details appear at all.
+local function writeLabel(t,value)
+ if t:GetText()~=value then t:SetText(value) end
+end
+local function fitBar()
+ if not bar or not ns.db then return end
+ local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+ if w>0 and h>0 then
+  local scale=math.min(ns.db.settings.windowScale or 1,w/466,h/(bar:GetHeight()+16))
+  if scale~=bar.uiScale then bar.uiScale=scale;bar:SetScale(scale) end
+ end
+end
+function ns:FitFarmTracker() fitBar() end
 local function buildBar()
-	local T = ns.Theme
-	bar = CreateFrame("Frame", "FantasyGlassSpotterRouteBar", UIParent)
-	bar:SetSize(430, 104)
-	bar:SetPoint("TOP", UIParent, "TOP", 0, -120)
-	bar:SetFrameStrata("MEDIUM")
-	bar:SetMovable(true)
-	bar:EnableMouse(true)
-	bar:SetClampedToScreen(true)
-	bar:RegisterForDrag("LeftButton")
-	bar:SetScript("OnDragStart", bar.StartMoving)
-	bar:SetScript("OnDragStop", bar.StopMovingOrSizing)
-	T.Glass(bar, "window")
-	local icon = T.Icon(bar, "route", 16, "text")
-	icon:SetPoint("TOPLEFT", 14, -12)
-	bar.title = T.Section(bar, 12)
-	bar.title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
-	bar.title:SetWidth(300)
-	bar.title:SetJustifyH("LEFT")
-	bar.title:SetWordWrap(false)
-	local stop = T.Button(bar, "x", 24, 24, "icon")
-	stop:SetPoint("TOPRIGHT", -8, -8)
-	stop:SetScript("OnClick", function() ns:StopRoute() end)
-	stop:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:AddLine(L["Stop"], 1, 1, 1)
-		GameTooltip:Show()
-	end)
-	stop:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	bar.info = T.Text(bar, 12, "dim")
-	bar.info:SetPoint("TOPLEFT", 14, -36)
-	bar.info:SetPoint("RIGHT", -14, 0)
-	bar.info:SetJustifyH("LEFT")
-	bar.info:SetWordWrap(false)
-	bar.advice = T.Text(bar, 11, "faint")
-	bar.advice:SetPoint("TOPLEFT", bar.info, "BOTTOMLEFT", 0, -3)
-	bar.advice:SetPoint("RIGHT", -14, 0)
-	bar.advice:SetJustifyH("LEFT")
-	bar.advice:SetWordWrap(false)
-	local nextB = T.Button(bar, L["Next >"]:gsub("%s*>%s*$", ""), 74, 26, "primary", "chev")
-	nextB:SetPoint("BOTTOMRIGHT", -12, 10)
-	nextB:SetScript("OnClick", function() ns:RouteStep(1) end)
-	local prevB = T.Button(bar, L["< Prev"]:gsub("^%s*<%s*", ""), 74, 26, nil, "chevl")
-	prevB:SetPoint("RIGHT", nextB, "LEFT", -6, 0)
-	prevB:SetScript("OnClick", function() ns:RouteStep(-1) end)
-	local more = T.Button(bar, L["Route..."], 82, 26, nil, "more")
-	more:SetPoint("RIGHT", prevB, "LEFT", -6, 0)
-	more:SetScript("OnClick", function() ns:RouteMenu() end)
-	bar.stopText = T.Text(bar, 11, "num-money")
-	bar.stopText:SetPoint("BOTTOMLEFT", 14, 16)
-	bar.pause=T.Button(bar,L["Pause"],69,26)
- bar.pause:SetPoint("RIGHT",more,"LEFT",-6,0)
- bar.pause:SetScript("OnClick",function()
+ local T=ns.Theme
+ bar=CreateFrame("Frame","FantasyGlassSpotterRouteBar",UIParent)
+ bar:SetSize(450,148);bar:SetPoint("TOP",UIParent,"TOP",0,-120)
+ bar:SetFrameStrata("MEDIUM");bar:SetMovable(true);bar:EnableMouse(true)
+ bar:SetClampedToScreen(true);bar:RegisterForDrag("LeftButton")
+ bar:SetScript("OnDragStart",function(b)if not ns.db.settings.trackerLocked then b:StartMoving() end end)
+ bar:SetScript("OnDragStop",bar.StopMovingOrSizing)
+ ns.OptionalEvent(bar,"DISPLAY_SIZE_CHANGED");ns.OptionalEvent(bar,"UI_SCALE_CHANGED")
+ bar:SetScript("OnEvent",fitBar)
+ T.Glass(bar,"window")
+ local lines={}
+ local function label(x,y,w,size,role,side)
+  local t=T.Text(bar,size,role)
+  t:SetPoint("TOPLEFT",x,-y);t:SetWidth(w);t:SetWordWrap(false)
+  t:SetJustifyH(side or "LEFT")
+  lines[#lines+1]=t
+  return T.FitLine(nil,t,math.max(10,size-3))
+ end
+ local handlers={}
+ local function button(title,x,y,w,fn,style,icon)
+  local b=T.Button(bar,title,w,25,style,icon)
+  handlers[b]=fn
+  b.trackerX=x;b:SetPoint("TOPLEFT",x,-y);b:SetScript("OnClick",fn)
+  return b
+ end
+ local icon=T.Icon(bar,"route",16,"accent")
+ icon:SetPoint("TOPLEFT",14,-13)
+ bar.title=label(37,12,157,14,"strong")
+ bar.pin=label(198,13,96,12,"num-money","RIGHT")
+ bar.fold=button("Fold",301,8,57,function()
+  ns.db.settings.trackerFolded=not bar.folded;ns:RefreshFarmTracker()
+ end,"ghost")
+ button("Dashboard",362,8,79,function() ns:ToggleFarmDashboard("Farm") end,"ghost")
+ bar.stopText=label(14,38,119,12,"num")
+ bar.range=label(137,38,111,12,"num-money")
+ bar.summary=label(249,38,187,12,"num","RIGHT")
+ bar.track=bar:CreateTexture(nil,"BACKGROUND",nil,1)
+ bar.track:SetPoint("TOPLEFT",14,-58);bar.track:SetSize(422,4);T.Fill(bar.track,"border",.24)
+ bar.meter=bar:CreateTexture(nil,"ARTWORK")
+ bar.meter:SetPoint("LEFT",bar.track,"LEFT");bar.meter:SetHeight(4);T.Fill(bar.meter,"accent",1)
+ bar.track:Hide();bar.meter:Hide()
+ bar.info=label(14,71,422,12,"medium")
+ bar.advice=label(14,89,422,11,"dim")
+ bar.run=label(14,109,239,12,"strong")
+ bar.hint=label(259,109,177,12,"accent","RIGHT")
+ bar.stats=label(14,129,422,11,"dim")
+ T.LineTips(bar,lines)
+ local function move(delta)
+  local r=ns.route
+  if r and #r.stops>1 and not (ns.lapClock or ns.routeEditing or r.paused) then ns:RouteStep(delta) end
+ end
+ local prev=button(L["< Prev"]:gsub("^%s*<%s*",""),14,150,78,function()move(-1)end,nil,"chevl")
+ local nextB=button(L["Next >"]:gsub("%s*>%s*$",""),98,150,86,function()move(1)end,"primary","chev")
+ bar.pause=button("Pause",190,150,78,function()
   if ns.route and ns.route.paused then ns:ResumeFarmRoute() else ns:PauseFarmRoute() end
  end)
- bar.run=T.Text(bar,11,"dim")
- bar.run:SetWidth(404);bar.run:SetJustifyH("LEFT");bar.run:SetWordWrap(false)
- bar.routeControls={icon,stop,bar.info,bar.advice,nextB,prevB,more,bar.stopText,bar.pause}
- if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(bar, "fgspotter:route", L["Spotter: farming route"]) end
-	bar:Hide()
+ local more=button(L["Route..."],274,150,89,function()ns:RouteMenu()end,nil,"more")
+ local stop=button(L["Stop"],369,150,67,function()ns:StopRoute()end,"ghost")
+ stop:HookScript("OnEnter",function(b)
+  if not GameTooltip then return end
+  GameTooltip:SetOwner(b,"ANCHOR_TOP");GameTooltip:SetText("Stop route")
+  GameTooltip:AddLine("The farming session keeps running.",.76,.88,.82,true);GameTooltip:Show()
+ end)
+ stop:HookScript("OnLeave",function()if GameTooltip then GameTooltip:Hide() end end)
+ bar.routeControls={prev,nextB,bar.pause,more,stop}
+ -- An arrival, a new route or a timer transition can occur between press
+ -- and release. Never apply the old click to a different destination.
+ for _,control in ipairs(bar.routeControls) do
+  local click=handlers[control]
+  local route,point,index,serial,paused,timer,editing
+  local function clear()
+   route,point,timer=nil,nil,nil
+  end
+  control:HookScript("OnMouseDown",function()
+   route=ns.route
+   if route then
+    index,serial,paused=route.idx,route.lapSerial,route.paused
+    point,timer,editing=route.stops[index],ns.lapClock,ns.routeEditing
+   end
+  end)
+  control:HookScript("OnHide",clear)
+  control:SetScript("OnClick",function(b,...)
+   local stale=route and (route~=ns.route or route.idx~=index or route.stops[index]~=point
+    or route.lapSerial~=serial or route.paused~=paused or ns.lapClock~=timer or ns.routeEditing~=editing)
+   clear()
+   if stale or not ns.route or not b:IsEnabled() then return end
+   return click(b,...)
+  end)
+ end
+ if ns.FGUIRegisterPanel then ns.FGUIRegisterPanel(bar,"fgspotter:route",L["Spotter: farming route"]) end
+ bar:Hide()
 end
 
+local function reflow(standalone,active)
+ if bar.standalone==standalone and bar.active==active and bar.folded==bar.lastFold then return end
+ local open=not bar.folded
+ bar.standalone,bar.active,bar.lastFold=standalone,active,bar.folded
+ bar:SetSize(450,not open and 74 or standalone and 116 or active and 187 or 146)
+ bar.title:SetWidth(standalone and 255 or 157);ns.Theme.Refit(bar.title)
+ bar.pin:SetShown(not standalone)
+ bar.info:SetShown(open and not standalone);bar.advice:SetShown(open and not standalone)
+ writeLabel(bar.fold,open and "Fold" or "Expand")
+ for _,b in ipairs(bar.routeControls) do
+  local x=b.trackerX
+  b:SetShown(open and not standalone)
+  b:ClearAllPoints();b:SetPoint("TOPLEFT",x,active and -150 or -109)
+ end
+ local function field(t,x,y)
+  t:SetShown(active and open);t:ClearAllPoints()
+  t:SetPoint("TOPLEFT",x,standalone and -y+38 or -y)
+ end
+ field(bar.run,14,109);field(bar.hint,259,109);field(bar.stats,14,129)
+ fitBar()
+end
+function ns:TrackerRange(map,x,y)
+ local r=self.route
+ if not bar or not r or not self.FarmDestination then return end
+ local pt=r.stops[r.idx]
+ if bar.target==pt and bar.step==r.lapSerial and bar.positionMap==map and bar.px==x and bar.py==y
+    and bar.editing==self.routeEditing and bar.paused==r.paused and bar.rangeUntil>GetTime() then return end
+ local d=self:FarmDestination(r,map,x,y)
+ bar.target,bar.step,bar.positionMap,bar.px,bar.py=pt,r.lapSerial,map,x,y
+ bar.editing,bar.paused,bar.rangeUntil=self.routeEditing,r.paused,GetTime()+5
+ writeLabel(bar.pin,d.pin);writeLabel(bar.range,d.range)
+end
 function ns:RefreshFarmTracker()
  if not self.FarmProfile or not self.Theme or not self.Theme.Glass then return end
- local s=self.farmSession
- local enabled=s and self:FarmProfile().compact
- if not enabled and not self.route then if bar then bar:Hide() end;return end
+ local s,r,p=self.farmSession,self.route,self:FarmProfile()
+ local enabled=not not (s and p.compact)
+ if not enabled and not r then if bar then bar:Hide() end;return end
  if not bar then buildBar() end
- if not bar.run then return end
- local standalone=not self.route
- if bar.standalone~=standalone or bar.active~=enabled then
-  bar.standalone=standalone;bar.active=enabled
-  for _,b in ipairs(bar.routeControls) do b:SetShown(not standalone) end
-  bar:SetSize(450,standalone and 52 or (enabled and 126 or 104))
-  bar.run:SetShown(not not enabled)
-  bar.run:ClearAllPoints();bar.run:SetPoint("TOPLEFT",10,standalone and -31 or -69)
- end
- if UIParent and UIParent.GetWidth and UIParent:GetWidth()>0 then
-  bar:SetScale(math.min(self.db.settings.windowScale or 1,UIParent:GetWidth()/466))
- end
+ bar.folded=ns.db.settings.trackerFolded==true
+ reflow(not r,enabled)
  if enabled then
   local q=self:FarmSummary(s,true)
-  local p=self:FarmProfile()
-  local stats=string.format(L["%.1f min   /   %d kills   /   %.2fg/h est.   /   %d unpriced"],q.elapsed/60,q.kills,q.auctionNetHourly/10000,q.unknown)
-  if standalone then bar.title:SetWidth(394);bar.title:SetText(stats) else bar.title:SetWidth(300) end
-  if p.coach and p.coach.key then
-   local left=math.max(0,p.coach.minutes*60-self.CoachElapsed(s))
-   local a=s.coach and s.coach.paces and self:CoachLive(p.coach,s)
-   local done,worst,id,gap=0,0
-   for _,target in ipairs(p.coach.items) do
-    local need=target.qty-self.CoachHave(s,target.id)
-    if need<=0 then done=done+1
-    elseif a and left>0 then
-     local missing=need-(a.paces[target.id] or 0)*left/3600
-     if missing/need>worst then worst,id,gap=missing/need,target.id,missing end
-    end
-   end
-   local hint=done==#p.coach.items and "Complete" or left==0 and "Time up"
-    or s.coachTrip and "Traveling" or not self.db.settings.record and "Recording off"
-    or not a and "Awaiting pace" or not id and "On pace"
-    or string.format("%s  %s",self.CoachGapText(gap,0,left),self:ItemName(id) or id)
-   if s.zoneRun and self.CoachRunHint and left>0 and self.db.settings.record then
-    hint=self:CoachRunHint(p.coach,s)
-   end
-   bar.run:SetText(string.format("Coach   %d/%d   %s left   %.2fg/h   %s",done,#p.coach.items,ns.FormatDuration(left),q.auctionNetHourly/10000,hint))
-  elseif p.goal then
-   local progress=string.format("%s   %s",self:ItemName(p.goal) or (L["Item "]..p.goal),self:FarmGoalStatus())
-   bar.run:SetText(standalone and progress or string.format(L["%d kills   %.2fg/h   /   %s"],q.kills,q.auctionNetHourly/10000,progress))
-  else bar.run:SetText(standalone and L["Farming session   /   Set an item target in Review > Goals"] or stats) end
+  local goals,done,left=self:RunTargets(s)
+  local m=self:LiveRun(s,q,goals,done,left)
+  if not r then
+   writeLabel(bar.stopText,q.kills.." kills")
+   writeLabel(bar.range,q.unknown.." unpriced")
+  end
+  local item=m.item and (m.quantity.."  "..m.item) or done>0 and "All targets complete" or "Free farming"
+  writeLabel(bar.title,bar.folded and #goals>0 and item or r and r.label or "Live session")
+  local rate=q.priced>0 and m.rate.."/h" or q.unknown>0 and "Unpriced" or "No loot"
+  writeLabel(bar.summary,m.time..(left and " left" or " live").."   /   "..rate)
+  writeLabel(bar.run,item)
+  writeLabel(bar.hint,m.zoneHint or (#goals==0 and "Set targets in Plan" or m.hint))
+  local stats=string.format("%s est. after fees   /   %d items   /   %d unpriced   /   %d kills",m.total,m.units,q.unknown,q.kills)
+  if #goals>1 then stats=done.."/"..#goals.." ready   /   "..stats end
+  writeLabel(bar.stats,stats)
+ else
+  writeLabel(bar.title,r.label)
+  writeLabel(bar.summary,self.GetMapName(r.mapID))
  end
+ trackerProgress()
  bar:Show()
 end
 
 function ns:UpdateLapBar()
- if bar and self.lapClock then bar.info:SetText((self:LapClockPace())) end
+ if bar and self.lapClock then writeLabel(bar.info,(self:LapClockPace())) end
 end
 function ns:UpdateRouteBar()
-	local R = self.route
-	if not bar or not R then return end
-	bar.title:SetText(L["Farming: "] .. R.label)
-	bar.info:SetText(self.lapClock and self:LapClockPace() or string.format(L["%s  -  %d stops  -  %s"], self.GetMapName(R.mapID), #R.stops, self:RouteTimeText()))
-	bar.pause:SetText(R.paused and L["Resume"] or L["Pause"])
-	local hint=R.paused and L["Paused. Resume at this stop or rejoin at the nearest one."]
-		or R.offMap and L["Guidance will resume when you return to this map."]
-		or R.stalled and L["No recent progress. Rejoin the nearest stop or use Next."]
-	if not hint then hint=R.recoveryMessage end
+ local R=self.route
+ if not bar or not R then return end
+ if not (bar.folded and bar.active) then writeLabel(bar.title,R.label) end
+ self:TrackerRange(self.PlayerMapPos())
+ trackerProgress()
+ writeLabel(bar.info,self.lapClock and self:LapClockPace() or string.format(L["%s  -  %d stops  -  %s"],self.GetMapName(R.mapID),#R.stops,self:RouteTimeText()))
+ writeLabel(bar.pause,R.paused and L["Resume"] or L["Pause"])
+ local manual=#R.stops>1 and not (R.paused or self.lapClock or self.routeEditing)
+ if bar.manual~=manual then
+  bar.manual=manual
+  bar.routeControls[1]:SetEnabled(manual);bar.routeControls[2]:SetEnabled(manual)
+ end
+ local hint=R.paused and L["Paused. Resume at this stop or rejoin at the nearest one."]
+    or R.offMap and L["Guidance will resume when you return to this map."]
+    or R.stalled and L["No recent progress. Rejoin the nearest stop or use Next."]
+    or R.recoveryMessage
  if not hint and R.npc and self.PointStatus then
-		local p=R.stops[R.idx]
-		local text,down=self:PointStatus(R.npc,R.mapID,p.x,p.y)
-		if down then hint=text..L["  /  Next to skip"] end
-	end
-	bar.advice:SetText(self.routeEditing and L["Editing: drag stops on the world map, shift-click removes, alt-click adds."] or hint or (#R.stops==1 and "Single location. The waypoint stays here.") or self:RouteAdvice() or (self.db.settings.routeAutoAdvance and L["The waypoint moves on when you reach each stop."] or L["Use Next to move the waypoint."]))
-	bar.stopText:SetText(string.format(L["Stop %d / %d%s"], R.idx, #R.stops, R.laps and R.laps > 0 and (L["  (lap "] .. (R.laps + 1) .. ")") or ""))
+  local p=R.stops[R.idx]
+  local text,down=self:PointStatus(R.npc,R.mapID,p.x,p.y)
+  if down then hint=text..L["  /  Next to skip"] end
+ end
+ writeLabel(bar.advice,self.routeEditing and L["Editing: drag stops on the world map, shift-click removes, alt-click adds."] or
+  (self.lapClock and "Timing. To step manually, use /fgs coach laps stop first.") or hint or
+  (#R.stops==1 and "Single location. The waypoint stays here.") or
+  self:RouteAdvice() or
+  (self.db.settings.routeAutoAdvance and L["The waypoint moves on when you reach each stop."] or L["Use Next to move the waypoint."]))
+ writeLabel(bar.stopText,string.format(L["Stop %d / %d%s"], R.idx, #R.stops, R.laps and R.laps > 0 and (L["  (lap "] .. (R.laps + 1) .. ")") or ""))
 end
+
 
 function ns:ShowRouteBar()
 	if not bar then buildBar() end
@@ -668,6 +767,7 @@ function ns:ShowRouteBar()
 end
 
 function ns:HideRouteBar()
+ if bar then bar.target=nil end
  if self.farmSession and self.FarmProfile then return self:RefreshFarmTracker() end
  if bar then bar:Hide() end
 end

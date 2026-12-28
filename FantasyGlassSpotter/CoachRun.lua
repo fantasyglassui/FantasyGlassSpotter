@@ -18,7 +18,7 @@ local function first(c,s,run)
 end
 
 -- Validate checkpoints in two passes. Login must not force-load the Data addon.
--- Only map and item IDs survive the copy. Validate against v36 on explicit resume.
+-- Only map and item IDs survive the copy. Validate against v39 on explicit resume.
 local function mapped(self,mode,map,id)
  if mode=="Gather" then
   for label,maps in pairs(self.foreverNodes) do

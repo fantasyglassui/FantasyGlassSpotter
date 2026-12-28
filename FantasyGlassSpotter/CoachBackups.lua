@@ -52,7 +52,7 @@ function ns:CoachBackups(knownOnly)
    possible=possible+1
    local names={}
    for j,step in ipairs(steps) do names[j]=zone(step.map) end
-   row.rowAction="Review"
+   row.rowAction="Preview"
    row.label="Skip "..zone(leg.map)
    row.sub=table.concat(names," > ")
    row.info={"Tracked   "..summary(base),"Backup   "..summary(trip)}
@@ -118,7 +118,7 @@ function ns:MakeCoachBackups(ui,v,edited,back,openFarm)
    if r.possible then ns:ShowCoachRevision(r.map,strict)
    else openFarm(r.index) end
   end
-  ui:list(rows,msg,"Review",review,show)
+  ui:list(rows,msg,"Preview",review,show)
   if #rows==0 then ui:detail("Zone backups","No comparison available",{msg,"Back returns to your checklist."}) end
  end
  known=v:button("Known only",532,84,function() strict=not strict;v:refresh() end,true)

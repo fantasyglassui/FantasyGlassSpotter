@@ -25,7 +25,7 @@ function ns:DiagnosticLines()
 		return string.format("channel %d, sent %d, received %d, ignored %d, confirmed %d", N.channelID, N.stats.sent, N.stats.received, N.stats.ignored, N.stats.spotsConfirmed)
 	end)())
 	add("Auction House scan", (function()
-		if not (C_AuctionHouse and C_AuctionHouse.ReplicateItems) then return "NOT available" end
+		if not (self.CanReadListings and self.CanReadListings()) then return "NOT available" end
 		local t, listings, items = ns:MarketScanInfo()
 		return t and string.format("yes, last %s ago (%d listings, %d items)", ns.FormatDuration(time() - t), listings, items) or "yes, not scanned yet"
 	end)())
@@ -34,10 +34,19 @@ function ns:DiagnosticLines()
 		return string.format("%s, %d items, %ds%s", g.running and "running" or "paused", #g.items, math.floor(g.seconds), g.rate and (", " .. ns.MoneyText(g.rate, true) .. "/h") or "")
 	end)())
 	add("Saved data", ns.SavedSummary and ns:SavedSummary() or "?")
+	add("Wallet readable",yes(self.ReadWallet and self.ReadWallet()~=nil))
+	local missing={}
+	for event in pairs(self.missingEvents or {}) do missing[#missing+1]=event end
+	if #missing>0 then
+		table.sort(missing)
+		add("Unavailable optional events",table.concat(missing,", "))
+	end
 	add("AetherGuide link", ns.aetherGuideLinked and "yes" or "no")
-	add("Farming modules", "3.2.0")
- local loaded=self:EnsureData()
- local fieldOK=loaded and self.FieldReady and self:FieldReady()
+	add("Farming modules", "4.0.0 Reforged")
+ local enabled=self.db.settings.bundled
+ local loaded=enabled and self:EnsureData()
+ local ok,ready=pcall(self.FieldReady,self)
+ local fieldOK=loaded and ok and ready
  add("Field index", fieldOK and ("v"..self.fieldIndex.version.." / "..self.fieldIndex.digest:sub(1,12)) or (loaded and "incomplete data folder" or "unavailable"))
  add("Field locations recorded this login", self.fieldRecorded or 0)
  add("Loot window event registered",yes(self.farmWindowAvailable))
@@ -58,8 +67,9 @@ function ns:DiagnosticLines()
  if self.PerformanceLines then for _,line in ipairs(self:PerformanceLines()) do lines[#lines+1]=line end end
 	add("Locale", GetLocale and GetLocale() or "?")
 	add("Spawn database loaded", yes(loaded))
- if not loaded and self.dataFailure then add("Data load status", self.dataFailure) end
-	if self.bundled then
+ if not enabled then add("Data load status","off in settings")
+ elseif not loaded and self.dataFailure then add("Data load status", self.dataFailure) end
+	if loaded and self.bundled then
 		local ok,a=pcall(self.FieldCheck,self,true)
 		if ok and a then
 			add("Forever mobs / positions / loot and skinning links / node positions",string.format("%d / %d / %d / %d",a.mapped,a.mobs,a.loot+a.skins,a.nodes))
@@ -80,16 +90,23 @@ function ns:DiagnosticLines()
 	add("Zone map art (preview)",yes(mapID and artOK and type(art)=="table" and #art>0))
 	add("Line drawing (routes)", yes(UIParent.CreateLine ~= nil))
 	add("Secret-value checks", yes(_G.issecretvalue ~= nil))
-	add("Rare markers (vignettes)", yes(C_VignetteInfo and C_VignetteInfo.GetVignettes))
+	add("Rare markers (vignettes)", yes(self.HasMarkerAPI and self.HasMarkerAPI()))
 	add("Addon messages (sharing)", yes((C_ChatInfo and C_ChatInfo.SendAddonMessage) or _G.SendAddonMessage))
-	add("Waypoints", (type(TomTom)=="table" and type(TomTom.AddWaypoint)=="function" and "TomTom") or ((C_Map and type(C_Map.SetUserWaypoint)=="function" and "built-in") or "NONE"))
+	add("Waypoints", (self.WaypointProvider and self.WaypointProvider(false)) or "NONE")
+	add("Route pin management", (self.WaypointProvider and self.WaypointProvider(true)) or "tracker only")
+	add("Profession ranks",yes(type(GetProfessions)=="function" and type(GetProfessionInfo)=="function"))
+	add("Settings scope", self.UsesCharacterSettings and self:UsesCharacterSettings() and "character" or "account")
+	if self.AddonMetadata then
+		add("Main build",self.AddonMetadata("FantasyGlassSpotter","X-Build") or "unknown")
+		add("Data build",self.AddonMetadata("FantasyGlassSpotter_Data","X-Build") or "unknown")
+	end
 	local OM = _G.OpenMapAPI
 	add("OpenMap", type(OM)=="table" and ("version " .. tostring(OM.version) .. ", stitched map " .. (self.OpenMap.Stitched() and "on" or "off")) or "not loaded")
-	local guid = self.clean(UnitGUID("target"))
+	local guid = self.ReadUnitGUID("target")
 	if self.NpcIDFromGUID(guid) then
 		local _, age = self.SpawnTimeFromGUID(guid)
 		add("Target spawn age (from GUID)", age and self.FormatDuration(age) or "NOT readable")
-		add("Target dead check", tostring(self.clean(UnitIsDead("target"))))
+		add("Target dead check", tostring(UnitIsDead and self.clean(UnitIsDead("target"))))
 	end
 	local mobs, tracked, nodes = 0, 0, 0
 	for _ in pairs(self.db.mobs) do mobs = mobs + 1 end
@@ -102,9 +119,16 @@ function ns:DiagnosticLines()
 	return lines
 end
 
+-- Keep the report accessible when an optional module cannot be queried.
+local function safeLines(self)
+ local ok,lines=pcall(self.DiagnosticLines,self)
+ if ok and type(lines)=="table" then return lines end
+ return {"Fantasy Glass Spotter "..tostring(self.version).."  /  "..tostring(self.ReforgedBuild),
+  "Diagnostic section unavailable. Run /fgs check.",tostring(lines)}
+end
 function ns:RunDiagnostics()
 	self:Print(ns.Hex("accent") .. L["--- Fantasy Glass Spotter diagnostics ---|r"])
-	for _, line in ipairs(self:DiagnosticLines()) do
+	for _, line in ipairs(safeLines(self)) do
 		self:Print((line:gsub(": NO$", ": " .. ns.Hex("bad") .. "NO|r"):gsub(": NOT ", ": " .. ns.Hex("bad") .. "NOT|r ")))
 	end
 	if #self.errorLog > 0 then
@@ -116,7 +140,7 @@ end
 -- The full text for a bug report
 function ns:ReportText()
 	local out = { "Fantasy Glass Spotter problem report", "" }
-	for _, line in ipairs(self:DiagnosticLines()) do out[#out + 1] = line end
+	for _, line in ipairs(safeLines(self)) do out[#out + 1] = line end
 	out[#out + 1] = ""
 	if #self.errorLog == 0 then
 		out[#out + 1] = "Errors caught by the add-on: none"
@@ -216,9 +240,10 @@ local function build()
 
 	win:SetScript("OnShow", refresh)
 	win:Hide()
+ T.FitDialog(win)
 end
 
-function ns:ToggleReport()
+function ns:ToggleReport(open)
 	if not win then build() end
-	win:SetShown(not win:IsShown())
+	win:SetShown(open==true or not win:IsShown())
 end

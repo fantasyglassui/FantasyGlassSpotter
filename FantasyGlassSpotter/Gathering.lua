@@ -51,7 +51,11 @@ function ns:NodeSkillText(name)
 	return KIND_SKILL[d[1]] .. " " .. d[2]
 end
 
-local cache = {}
+-- In-memory invalidation for the visible gathering browser only.
+function ns:GatherChanged()
+ self.gatherRevision=(self.gatherRevision or 0)+1
+end
+local cache,slots,cursor = {},{},0
 local grids = {}
 -- spots you (or other Spotter players) gathered where the database has none: [name][mapID] = { {x,y,n,t,mine,others} }
 local function recorded(name, mapID)
@@ -64,13 +68,17 @@ function ns:NodePoints(name, mapID)
 	local rec = recorded(name, mapID)
 	if not d or (not d[4][mapID] and not rec) then return {} end
 	local key = name .. "@" .. mapID
-	local list = cache[key]
+	local list = cache[key] and cache[key].list
 	if not list then
 		list = {}
 		local flat = d[4][mapID] or {}
 		for i = 1, #flat - 1, 2 do list[#list + 1] = { x = flat[i] / 100, y = flat[i + 1] / 100, node = name } end
 		for _, p in ipairs(rec or {}) do list[#list + 1] = { x = p.x, y = p.y, node = name, rec = p } end
-		cache[key] = list
+		cursor=cursor%256+1
+  local evicted=slots[cursor]
+  if evicted and cache[evicted.key]==evicted then cache[evicted.key]=nil end
+  local entry={key=key,list=list}
+  slots[cursor],cache[key]=entry,entry
 	end
 	return list
 end
@@ -113,6 +121,7 @@ function ns:AddNodeSpot(name, mapID, x, y, opts)
 			if not opts.others then p.n = (p.n or 1) + 1; p.mine = true end
 			if opts.others then p.others = true end
 			p.t = time()
+			self:GatherChanged()
 			return p, false
 		end
 	end
@@ -122,6 +131,7 @@ function ns:AddNodeSpot(name, mapID, x, y, opts)
 	list[#list + 1] = p
 	cache[name .. "@" .. mapID] = nil
 	grids[mapID] = nil
+	self:GatherChanged()
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.MarkMinimapDirty then self:MarkMinimapDirty() end
 	return p, true
@@ -161,9 +171,11 @@ end
 
 -- every node spot on a map in 100-yard cells, so "what's near me" doesn't scan the whole zone
 local CELL = 100
-function ns:NodesNear(mapID, px, py, radius)
+function ns:NodesNear(mapID, px, py, radius,buffer)
+ local out=buffer or {}
+ if buffer then wipe(out) end
 	local w, h = self.MapYards(mapID)
-	if not w or not self.nodes then return {} end
+	if not w or not self.nodes then return out end
 	local g = grids[mapID]
 	if not g then
 		g = {}
@@ -177,9 +189,8 @@ function ns:NodesNear(mapID, px, py, radius)
 				end
 			end
 		end
-		grids[mapID] = g
+		grids={[mapID]=g}
 	end
-	local out = {}
 	local cx0, cx1 = math.floor((px * w - radius) / CELL), math.floor((px * w + radius) / CELL)
 	local cy0, cy1 = math.floor((py * h - radius) / CELL), math.floor((py * h + radius) / CELL)
 	for cx = cx0, cx1 do
@@ -208,12 +219,14 @@ end
 function ns:NodeShown(name) return self.db.settings.nodes[name] and true or false end
 
 function ns:SetNodeShown(name, on)
+	self:GatherChanged()
 	self.db.settings.nodes[name] = on and true or nil
 	self:Notify()
 end
 
 -- kind: "herb", "ore", "chest", or "none"
 function ns:ShowNodeKind(kind)
+	self:GatherChanged()
 	if kind == "none" then
 		wipe(self.db.settings.nodes)
 	else
@@ -250,35 +263,42 @@ local SAMPLES = 20
 
 -- how long a node type takes to come back: learned from the shortest gaps between picks of the
 -- same spot (yours and other Spotter players'), else 15 minutes
-function ns:NodeRespawn(name)
+function ns:NodeRespawnEvidence(name)
 	local list = self.db.nodeRespawn[name]
 	if not list or #list < 3 then
 		-- what other Spotter players learned (the middle of their times), then the community data, then 15 minutes
 		local net = self.db.net and self.db.net.nodeRespawn and self.db.net.nodeRespawn[name]
-		if net then
+		if type(net)=="table" then
 			local vals = {}
-			for _, v in pairs(net) do vals[#vals + 1] = v[1] end
+			for _, v in pairs(net) do
+				if type(v)=="table" and type(v[1])=="number" and v[1]>0 and v[1]<math.huge then vals[#vals+1]=v[1] end
+			end
 			if #vals > 0 then
 				table.sort(vals)
-				return math.max(LEARN_MIN, math.min(LEARN_MAX, vals[math.floor((#vals + 1) / 2)])), true
+				return math.max(LEARN_MIN, math.min(LEARN_MAX, vals[math.floor((#vals + 1) / 2)])), true, "Peer median", #vals
 			end
 		end
 		local c = self.communityNodeRespawn and self.communityNodeRespawn[name]
-		if c then return math.max(LEARN_MIN, math.min(LEARN_MAX, c)), true end
-		return PICK_BACK, false
+		if c then return math.max(LEARN_MIN, math.min(LEARN_MAX, c)), true, "Community" end
+		return PICK_BACK, false, "Default"
 	end
 	local s = {}
 	for i, v in ipairs(list) do s[i] = v end
 	table.sort(s)
 	local v = s[math.max(1, math.floor(#s * 0.25 + 0.5))]
-	return math.max(LEARN_MIN, math.min(LEARN_MAX, v)), true
+	return math.max(LEARN_MIN, math.min(LEARN_MAX, v)), true, "Pick intervals", #s
+end
+
+function ns:NodeRespawn(name)
+ local seconds,learned=self:NodeRespawnEvidence(name)
+ return seconds,learned
 end
 
 local function learn(name, key)
 	local db = ns.db
 	local last = db.pickedLast[key]
 	local now = time()
-	if last and now - last >= 3 * 60 and now - last <= REMEMBER then
+	if type(last)=="number" and now - last >= 3 * 60 and now - last <= REMEMBER then
 		local list = db.nodeRespawn[name] or {}
 		db.nodeRespawn[name] = list
 		list[#list + 1] = now - last
@@ -313,8 +333,14 @@ local function pickKey(name, mapID, x, y)
 	return name .. "|" .. mapID .. "|" .. math.floor(x * 10000 + 0.5) .. ":" .. math.floor(y * 10000 + 0.5)
 end
 
+function ns:GatherPickedAt(name, mapID, x, y)
+ local t=self.db.picked[pickKey(name,mapID,x,y)]
+ if type(t)=="number" and t>=0 and t<=time() then return t end
+end
+
 function ns:IsPicked(name, mapID, x, y)
-	local t = self.db.picked[pickKey(name, mapID, x, y)]
+	if not next(self.db.picked) then return false end
+ local t=self:GatherPickedAt(name,mapID,x,y)
 	return t and time() - t < (self:NodeRespawn(name)) or false
 end
 
@@ -323,10 +349,11 @@ function ns:PickSpot(name, mapID, p, fromOthers)
 	local key = pickKey(name, mapID, p.x, p.y)
 	learn(name, key) -- anyone's pick shows the node was back: the gap between two picks of a spot is a respawn time
 	self.db.picked[key] = time()
+	self:GatherChanged()
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.MarkMinimapDirty then self:MarkMinimapDirty() end
 	local back = self:NodeRespawn(name)
-	C_Timer.After(back + 1, function()
+	ns.After(back + 1, function()
 		if ns.MarkMapDirty then ns:MarkMapDirty() end
 		if ns.MarkMinimapDirty then ns:MarkMinimapDirty() end
 	end)
@@ -423,28 +450,31 @@ end
 function ns:PrunePicked()
 	local now = time()
 	for k, t in pairs(self.db.picked) do
-		if now - t >= LEARN_MAX then self.db.picked[k] = nil end
+		if type(t)~="number" or not (t<=now and now-t<LEARN_MAX) then self.db.picked[k]=nil end
 	end
 	for k, t in pairs(self.db.pickedLast) do
-		if now - t >= REMEMBER then self.db.pickedLast[k] = nil end
+		if type(t)~="number" or not (t<=now and now-t<REMEMBER) then self.db.pickedLast[k]=nil end
 	end
 end
 
 ---------------------------------------------------------------------------
 -- Your gathering skill: herbs and ore above it can be left off the maps
 ---------------------------------------------------------------------------
-local SKILL_LINE = { herb = 182, ore = 186 }
--- your Herbalism or Mining skill (nil: you don't have it, or the game won't say)
+local SKILL_LINE = { herb = 182, ore = 186, skin = 393 }
+local function professionRank(i,line)
+ if not ns.clean(i) then return end
+ local valid, _, _, level, _, _, _, id = pcall(GetProfessionInfo, i)
+ level = ns.clean(level)
+ if valid and ns.clean(id)==line and type(level)=="number" and level>=0 and level<1e6 then return level end
+end
+-- Gathering rank, or nil if the character lacks it or the client cannot report it.
 function ns:GatherSkill(kind)
 	local line = SKILL_LINE[kind]
 	if not line or not (GetProfessions and GetProfessionInfo) then return nil end
 	local ok, a, b = pcall(GetProfessions)
 	if not ok then return nil end
-	for _, i in ipairs({ a, b }) do
-		local r = { pcall(GetProfessionInfo, i) }
-		if r[1] and r[8] == line then return r[4] end
-	end
-	return nil
+	-- A character can have an empty first slot. Do not stop there.
+	return professionRank(a,line) or professionRank(b,line) or nil
 end
 
 -- can you gather this node type? (true when the game doesn't say)
@@ -472,8 +502,8 @@ function ns:NodeShownNow(name)
 end
 
 local pickEv = CreateFrame("Frame")
-pickEv:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
-pickEv:RegisterEvent("LOOT_READY")
+ns.OptionalEvent(pickEv,"UNIT_SPELLCAST_SUCCEEDED")
+ns.OptionalEvent(pickEv,"LOOT_READY")
 local lastGatherCast = 0
 pickEv:SetScript("OnEvent", function(_, event, unit, _, spellID)
 	if not ns.db then return end

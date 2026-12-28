@@ -27,6 +27,8 @@ local function newObj()
   local st = { shown = true, text = "", checked = false, w = 140, h = 140, scripts = {} }
   local o = {}
   setmetatable(o, { __index = function(t, k)
+    -- like a real frame: methods (capitalised) exist, plain fields are empty
+    if type(k) ~= "string" or not k:match("^%u") then return nil end
     return function(self, ...) return self end
   end })
   o.SetText = function(self, t) st.text = t; return self end
@@ -52,10 +54,11 @@ local function newObj()
   o.GetZoom = function() return 0 end
   o.SetScript = function(self, k, fn) st.scripts[k] = fn end
   o.GetScript = function(_, k) return st.scripts[k] end
-  o.HookScript = function(self, k, fn) st.scripts[k] = fn end
+  o.HookScript = function(self, k, fn) local old = st.scripts[k]; st.scripts[k] = old and function(...) old(...); return fn(...) end or fn end -- runs after the handler already set, like the game
   o.Click = function(self, button) if st.scripts.OnClick then st.scripts.OnClick(self, button or "LeftButton") end end
   o.Fire = function(self, k, ...) if st.scripts[k] then return st.scripts[k](self, ...) end end
   o.GetStringWidth = function() return 50 end
+  o.GetUnboundedStringWidth = function() return 50 end
   local val, lo, hi = 0, 0, 0
   o.SetValue = function(_, v) val = v end
   o.GetValue = function() return val end
@@ -84,6 +87,7 @@ IsShiftKeyDown = function() return SHIFT end; InCombatLockdown = function() retu
 GetCursorPosition = function() return 10, 10 end; GetCVar = function() return "0" end; IsIndoors = function() return false end
 local timers = {}
 C_Timer = { After = function(_, fn) timers[#timers+1] = fn end }
+GetTime = function() return NOW end
 UIParent = nil
 GameTooltip = newObj()
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) print("  chat> "..m) end }
@@ -174,7 +178,7 @@ local function hexGUID(npc, spawnT) return string.format("Creature-0-1-0-1-%d-00
 
 -- with Fantasy Glass UI: Spotter keeps its own Frosted HUD look until the player chooses the theme
 local T = ns.Theme
-check(math.abs(T.P.accent[1] - 0.353) < 1e-3 and T.FONT:find("Inter%-Regular"), "Frosted HUD by default, even with Fantasy Glass UI")
+check(math.abs(T.P.accent[1] - 0.55) < 1e-3 and T.FONT:find("Inter%-Regular"), "Frosted HUD by default, even with Fantasy Glass UI")
 ns.db.settings.fguiTheme = true
 T.Refresh(); T.Repaint()
 check(math.abs(T.P.accent[1] - 0.80) < 1e-6 and math.abs(T.P.accent[3] - 1.0) < 1e-6, "accent taken from Fantasy Glass UI's theme")

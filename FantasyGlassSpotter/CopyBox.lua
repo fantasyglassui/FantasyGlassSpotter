@@ -71,12 +71,12 @@ function ns:ShowCopyText(title, text, hintText)
 end
 
 -- ask for text to paste; fn(text) returns true when it was taken
-function ns:AskPaste(title, hintText, fn)
+function ns:AskPaste(title, hintText, fn, caption)
 	if not win then build() end
 	current, onPaste = "", fn
 	win.title:SetText(title)
 	hint:SetText(hintText)
-	action:SetText(L["Import"])
+	action:SetText(caption or L["Import"])
 	box:SetText("")
 	win:Show()
 	box:SetFocus()

@@ -14,7 +14,16 @@ local QUIET = 1.5             -- seconds without new data before the listings ar
 local TREND_GAP = 3 * 3600    -- a scan this much older is kept to compare prices with
 
 local ahOpen = false
-local scan                    -- the scan in progress: { asked, waiting }
+local scan
+local updates
+local function valid(v)
+ return type(v)=="number" and v>=0 and v<1e12
+end
+function ns.CanReadListings()
+ local api=C_AuctionHouse
+ return updates and type(api)=="table" and type(api.ReplicateItems)=="function"
+  and type(api.GetNumReplicateItems)=="function" and type(api.GetReplicateItemInfo)=="function"
+end
 
 local function key()
 	local realm = GetRealmName and GetRealmName() or "?"
@@ -27,16 +36,15 @@ local function store()
 	local m = ns.db.market
 	local k = key()
 	if type(m[k]) ~= "table" then m[k] = { prices = {}, t = 0 } end
-	return m[k]
+	local s=m[k]
+	if not valid(s.t) then s.t=0 end
+	if not valid(s.asked) or s.asked>time() then s.asked=nil end
+	return s
 end
 
 -- what a vendor pays for one (copper), if the game knows the item yet
 function ns:VendorPrice(itemID)
-	if not (itemID and C_Item and C_Item.GetItemInfo) then return nil end
-	local r = { pcall(C_Item.GetItemInfo, itemID) }
-	local price = r[1] and r[12]
-	if type(price) == "number" and price > 0 then return price end
-	return nil
+	return self.VendorQuote(itemID)
 end
 
 -- one item's price (copper each), where it came from ("ah" or "vendor"), and the scan's age in
@@ -45,8 +53,8 @@ function ns:MarketPrice(itemID)
 	if not (itemID and self.db) then return nil end
 	if self.db.settings.priceSource ~= "vendor" then
 		local s = self.db.market[key()]
-		local p = s and s.prices and s.prices[itemID]
-		if p and p > 0 then return p, "ah", s.t > 0 and (time() - s.t) or nil end
+		local p = type(s)=="table" and type(s.prices)=="table" and s.prices[itemID]
+		if valid(p) and p > 0 then return p, "ah", valid(s.t) and s.t > 0 and (time() - s.t) or nil end
 	end
 	local v = self:VendorPrice(itemID)
 	if v then return v, "vendor" end
@@ -56,9 +64,10 @@ end
 -- how an item's price moved since the scan before: change (0.12 = up 12%), seconds between the scans
 function ns:PriceTrend(itemID)
 	local s = self.db and self.db.market[key()]
-	local now, before = s and s.prices and s.prices[itemID], s and s.prev and s.prev[itemID]
-	if not (now and before and before > 0) then return nil end
-	return (now - before) / before, (s.t or 0) - (s.prevT or 0)
+	if type(s)~="table" or type(s.prices)~="table" or type(s.prev)~="table" then return end
+	local now,before=s.prices[itemID],s.prev[itemID]
+	if not (valid(now) and valid(before) and before>0 and valid(s.t) and valid(s.prevT)) then return end
+	return (now-before)/before,s.t-s.prevT
 end
 
 -- "up 12%" / "down 8%" / "steady", coloured
@@ -74,8 +83,8 @@ end
 -- the last scan on this realm and faction: time, listings read, items priced (nil if none)
 function ns:MarketScanInfo()
 	local s = self.db and self.db.market[key()]
-	if not (s and s.t and s.t > 0) then return nil end
-	return s.t, s.listings or 0, s.items or 0
+	if not (type(s)=="table" and valid(s.t) and s.t>0) then return nil end
+	return s.t,valid(s.listings) and math.floor(s.listings) or 0,valid(s.items) and math.floor(s.items) or 0
 end
 
 function ns:AuctionHouseOpen() return ahOpen end
@@ -164,69 +173,101 @@ local function finish(units, listings)
 	end
 	scan = nil
 	if items == 0 then
-		s.asked = nil
+		ns.UpdateScanButton()
 		ns:Print(L["The Auction House sent no listings. Try again in a few minutes."])
 		return
 	end
 	-- the previous scan's prices stay for comparing (once a scan is at least 3 hours old), so prices
 	-- show whether they've gone up or down
-	if s.t and s.t > 0 and time() - s.t >= TREND_GAP and s.prices then
+	if s.t and s.t > 0 and time() - s.t >= TREND_GAP and type(s.prices)=="table" then
 		local prev = {}
 		for id, p in pairs(s.prices) do if prices[id] then prev[id] = p end end
 		s.prev, s.prevT = prev, s.t
 	end
 	s.prices, s.t, s.listings, s.items = prices, time(), listings, items
+	ns.farmPriceRevision=(ns.farmPriceRevision or 0)+1
+	if ns.ForgetFarmSpots then ns:ForgetFarmSpots() end
+	ns.UpdateScanButton()
 	ns:Print(string.format(L["Auction House scanned: %d listings, prices for %d items."], listings, items))
 	if ns.UpdateGoldPanel then ns:UpdateGoldPanel() end
-	if ns.UpdateScanButton then ns.UpdateScanButton() end
 end
 
-local function readListings()
-	if not scan then return end
-	local n = C_AuctionHouse.GetNumReplicateItems() or 0
-	local units, i = {}, 0      -- the game numbers these listings from 0
-	local function step()
-		local stop = math.min(n, i + CHUNK)
-		while i < stop do
-			local r = { C_AuctionHouse.GetReplicateItemInfo(i) }
-			local count, buyout, itemID = r[3], r[10], r[17]
-			if itemID and type(buyout) == "number" and buyout > 0 and type(count) == "number" and count > 0 then
-				local list = units[itemID]
-				if not list then list = {}; units[itemID] = list end
-				list[#list + 1] = buyout / count
-				list[#list + 1] = count
-			end
-			i = i + 1
-		end
-		if i < n then C_Timer.After(0, step) else finish(units, n) end
-	end
-	step()
+-- Every callback belongs to a single scan. Never publish partial listings
+-- after a close, a timeout, a client error or a change of market.
+local function cancel(job,msg)
+ if not job or scan~=job then return end
+ scan=nil
+ ns.UpdateScanButton()
+ if msg then ns:Print(msg) end
+end
+local failed="Auction scan interrupted. Previous prices are unchanged."
+local function stage(job,fn)
+ if scan~=job then return end
+ if not ahOpen or job.api~=C_AuctionHouse or job.key~=key() or not ns.CanReadListings() then
+  return cancel(job,failed)
+ end
+ local ok=pcall(fn,job)
+ if not ok then cancel(job,failed) end
+end
+local function readListings(job)
+ local n=job.api.GetNumReplicateItems()
+ if not valid(n) or n%1~=0 then return cancel(job,failed) end
+ local units,i={},0
+ local function step()
+  local stop=math.min(n,i+CHUNK)
+  while i<stop do
+   local _,_,count,_,_,_,_,_,_,buyout,_,_,_,_,_,_,id=job.api.GetReplicateItemInfo(i)
+   if ns.ValidID(ns.clean(id)) and valid(ns.clean(count)) and count>0 and count%1==0
+    and valid(ns.clean(buyout)) and buyout>0 then
+    local list=units[id]
+    if not list then list={};units[id]=list end
+    list[#list+1]=buyout/count
+    list[#list+1]=count
+   end
+   i=i+1
+  end
+  if job~=scan then return end
+  if i<n then ns.After(0,function()stage(job,step)end) else finish(units,n) end
+ end
+ step()
+end
+local function received(job)
+ job.last=GetTime()
+ if job.waiting then return end
+ job.waiting=true
+ local function check()
+  if scan~=job then return end
+  if GetTime()-job.last<QUIET then ns.After(QUIET,check);return end
+  job.reading=true
+  stage(job,readListings)
+ end
+ ns.After(QUIET,check)
 end
 
 function ns:ScanAuctionHouse()
-	if not (C_AuctionHouse and C_AuctionHouse.ReplicateItems) then
-		self:Print(L["This client doesn't let add-ons scan the Auction House."])
-		return
-	end
-	if not ahOpen then
-		self:Print(L["Open the Auction House first, then scan."])
-		return
-	end
-	if scan then
-		self:Print(L["Already scanning the Auction House..."])
-		return
-	end
-	local s = store()
-	local wait = s.asked and (s.asked + SCAN_EVERY - time()) or 0
-	if wait > 0 then
-		self:Print(string.format(L["The game allows one full Auction House scan every 15 minutes: try again in %s."], ns.FormatDuration(wait)))
-		return
-	end
-	s.asked = time()
-	scan = { asked = GetTime() }
-	self:Print(L["Scanning the Auction House... (the game may pause for a moment)"])
-	C_AuctionHouse.ReplicateItems()
-	if ns.UpdateScanButton then ns.UpdateScanButton() end
+ if not ns.CanReadListings() then return self:Print(L["This client doesn't let add-ons scan the Auction House."]) end
+ if not ahOpen then return self:Print(L["Open the Auction House first, then scan."]) end
+ if scan then return self:Print(L["Already scanning the Auction House..."]) end
+ local s=store()
+ local wait=s.asked and (s.asked+SCAN_EVERY-time()) or 0
+ if wait>0 then
+  return self:Print(string.format(L["The game allows one full Auction House scan every 15 minutes: try again in %s."],ns.FormatDuration(wait)))
+ end
+ local job={api=C_AuctionHouse,key=key()}
+ scan=job
+ local old=s.asked
+ s.asked=time()
+ self:Print(L["Scanning the Auction House... (the game may pause for a moment)"])
+ local ok,accepted=pcall(job.api.ReplicateItems)
+ if not ok or accepted==false then
+  if scan==job then s.asked=old;cancel(job,failed) end
+  return
+ end
+ ns.UpdateScanButton()
+ -- Keep the server cooldown on accepted requests, even without a reply.
+ ns.After(45,function()
+  if scan==job and not job.reading then cancel(job,"Auction scan timed out. Previous prices are unchanged.") end
+ end)
 end
 
 -- a button on the Auction House window
@@ -260,40 +301,25 @@ function ns.UpdateScanButton()
 end
 
 local f = CreateFrame("Frame")
-f:RegisterEvent("AUCTION_HOUSE_SHOW")
-f:RegisterEvent("AUCTION_HOUSE_CLOSED")
-f:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
+local function listen(event)return ns.OptionalEvent(f,event) end
+updates=listen("AUCTION_HOUSE_SHOW") and listen("AUCTION_HOUSE_CLOSED") and listen("REPLICATE_ITEM_LIST_UPDATE")
 f:SetScript("OnEvent", function(_, event)
 	if not ns.db then return end
 	local ok, err = pcall(function()
 		if event == "AUCTION_HOUSE_SHOW" then
 			ahOpen = true
-			placeButton()
+			if ns.CanReadListings() then placeButton() end
 			ns.UpdateScanButton()
 			local s = store()
-			if ns.db.settings.autoScan and (not s.t or time() - s.t > 3600) and not scan
+			if ns.CanReadListings() and ns.db.settings.autoScan and (not s.t or time() - s.t > 3600) and not scan
 				and (not s.asked or time() - s.asked >= SCAN_EVERY) then
 				ns:ScanAuctionHouse()
 			end
 		elseif event == "AUCTION_HOUSE_CLOSED" then
 			ahOpen = false
-			if scan and not scan.reading then
-				scan = nil
-				ns.UpdateScanButton()
-			end
+			cancel(scan)
 		elseif event == "REPLICATE_ITEM_LIST_UPDATE" and scan and not scan.reading then
-			-- the listings arrive in parts: read them once they stop coming
-			scan.last = GetTime()
-			if not scan.waiting then
-				scan.waiting = true
-				local function check()
-					if not scan then return end
-					if GetTime() - scan.last < QUIET then C_Timer.After(QUIET, check); return end
-					scan.reading = true
-					readListings()
-				end
-				C_Timer.After(QUIET, check)
-			end
+			received(scan)
 		end
 	end)
 	if not ok then ns:LogError("market " .. event, err) end

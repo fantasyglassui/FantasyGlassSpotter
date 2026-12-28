@@ -43,7 +43,7 @@ local function status(id)
 		if est then
 			local left = est - since
 			if left > 0 then return 1, hex("accent") .. L["Back in ~"] .. ns.FormatDuration(left) .. "|r", left end
-			return 2, hex("live") .. L["Should be up|r "] .. hex("faint") .. L["(killed "] .. ns.FormatDuration(since) .. L[" ago)|r"], since
+			return 2, hex("warn") .. "Check spawn|r " .. hex("faint") .. L["(killed "] .. ns.FormatDuration(since) .. L[" ago)|r"], since
 		end
 		return 3, hex("bad") .. L["Killed "] .. ns.FormatDuration(since) .. L[" ago|r"], since
 	end
@@ -151,12 +151,12 @@ local function build()
 end
 
 -- the short status on the panel: "up now", "~3m", "should be up", in its colour
-local SHORT_ROLE = { [0] = "good", [1] = "warn", [2] = "good", [3] = "bad", [4] = "live", [5] = "faint" }
+local SHORT_ROLE = { [0] = "good", [1] = "warn", [2] = "warn", [3] = "bad", [4] = "live", [5] = "faint" }
 local function shortStatus(rank, secs)
 	local text
 	if rank == 0 then text = L["up now"]
 	elseif rank == 1 then text = "~" .. ns.FormatDuration(secs)
-	elseif rank == 2 then text = L["should be up"]
+	elseif rank == 2 then text = "Check spawn"
 	elseif rank == 3 then text = string.format(L["killed %s ago"], ns.FormatDuration(secs))
 	elseif rank == 4 then text = string.format(L["seen %s ago"], ns.FormatDuration(secs))
 	else text = "\226\128\148" end

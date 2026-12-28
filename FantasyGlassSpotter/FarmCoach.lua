@@ -378,10 +378,10 @@ function ns:CoachCompare()
  local c,s=p.coach,self.farmSession
  local done,lines,ids,left=self:CoachProgress()
  local stat={left=left,done=done,lines=lines,remaining=#ids}
- if not c.key then return {},stat,L["Enter item IDs and quantities, e.g. 2589x40. Choose Plan."] end
- if not self.db.settings.bundled or not self:EnsureData() or not self:FieldReady() then return {},stat,L["Enable matching community data to compare."] end
- if #ids==0 then return {},stat,L["Shopping list complete. Your session continues."] end
- if left<=0 then return {},stat,L["Time budget reached. Stop the session or extend your plan."] end
+ if not c.key then return {},stat,"Enter item IDs and quantities, e.g. 2589x40. Choose Set plan." end
+ if not self.db.settings.bundled or not self:EnsureData() or not self:FieldReady() then return {},stat,"Enable matching community data to compare." end
+ if #ids==0 then return {},stat,"Shopping list complete. Your session continues." end
+ if left<=0 then return {},stat,"Time budget reached. Stop the session or extend your plan." end
  local here,x,y=self.PlayerMapPos()
  local w,h
  if here then w,h=self.MapYards(here) end
@@ -501,12 +501,17 @@ function ns:StartCoachSource(r,pts)
  end
  return true,"Route started. Session progress kept."
 end
-function ns:CoachSwitch(key,expectedOrigin)
- if expectedOrigin and expectedOrigin~=self.PlayerMapPos() then return false,L["Zone changed. Compare again."] end
+function ns:CoachSwitch(key,expectedOrigin,preview)
+ if expectedOrigin and expectedOrigin~=self.PlayerMapPos() then return false,"Zone changed. Compare again." end
  local rows=self:CoachCompare()
  for _,r in ipairs(rows) do
   if r.key==key then
-   if r.active then return false,L["Already on this route."] end
+   if r.active then return false,"Already on this route." end
+   if preview and (r.tripType~=preview.tripType or (r.travel~=nil)~=(preview.travel~=nil)
+      or r.travel and math.abs(r.travel-preview.travel)>5 or
+      r.tripType~="Direct" and (r.travel~=preview.travel or r.cost~=preview.cost)) then
+    return false,"Travel changed. Check the refreshed trip and preview again."
+   end
    local pts=self:CoachPoints(r)
    if #pts==0 or (r.travel and r.travel>=select(4,self:CoachProgress())) then return false,"No usable stops within the time budget." end
    return self:StartCoachSource(r,pts)

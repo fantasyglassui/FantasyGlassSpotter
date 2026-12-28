@@ -115,5 +115,5 @@ function ns:ClearExternalSpawns() wipe(cache) end
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function()
-	C_Timer.After(20, function() wipe(cache); ns:Notify() end)
+	ns.After(20, function() wipe(cache); ns:Notify() end)
 end)

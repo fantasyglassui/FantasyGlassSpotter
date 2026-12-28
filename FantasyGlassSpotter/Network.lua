@@ -50,20 +50,25 @@ local function hideChannel()
 	end
 end
 
+local epoch=0
 local function findChannel()
+ if not ns.db.settings.network or db().blocked then return false end
 	local id = GetChannelName and GetChannelName(CHANNEL)
 	if type(id) == "number" and id > 0 then
+  if Net.channelID and Net.channelID~=id then Net.Reset() end
 		Net.channelID = id
 		hideChannel()
 		-- once in, ask for a catch-up (a little later, when the channel has settled; at most every 6 hours)
 		if not Net.askScheduled then
 			Net.askScheduled = true
-			C_Timer.After(45, function() if Net.AskCatchUp then Net.AskCatchUp() end end)
+			local token=epoch
+   ns.After(45, function() if epoch==token and Net.AskCatchUp then Net.AskCatchUp() end end)
 		end
 		return true
 	end
-	Net.channelID = nil
-	return false
+ if Net.channelID then Net.Reset() end
+ Net.channelID=nil
+ return false
 end
 
 function Net.Join()
@@ -75,11 +80,12 @@ function Net.Join()
 		local ok, err = pcall(JoinTemporaryChannel, CHANNEL)
 		if not ok then ns:LogError("network join", err) end
 	end
-	C_Timer.After(3, findChannel)
+	ns.After(3, findChannel)
 end
 
 function Net.Leave()
-	if GetChannelName and GetChannelName(CHANNEL) > 0 and LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
+ if Net.Reset then Net.Reset() end
+ if GetChannelName and (GetChannelName(CHANNEL) or 0) > 0 and LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
 	Net.channelID = nil
 end
 
@@ -93,7 +99,7 @@ end
 ---------------------------------------------------------------------------
 local queue = {}
 function Net.Send(msg)
-	if not Net.channelID then return end
+ if not ns.db.settings.network or not Net.channelID or type(msg)~="string" or #msg>255 then return end
 	if #queue >= MAX_QUEUE then table.remove(queue, 1) end
 	queue[#queue + 1] = msg
 end
@@ -102,13 +108,13 @@ local sendFrame = CreateFrame("Frame")
 local acc = 0
 sendFrame:SetScript("OnUpdate", function(_, elapsed)
 	acc = acc + elapsed
-	if acc < SEND_EVERY or #queue == 0 or not Net.channelID then return end
+	if acc < SEND_EVERY or #queue == 0 or not Net.channelID or not ns.db.settings.network then return end
 	acc = 0
 	local msg = table.remove(queue, 1)
 	local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or _G.SendAddonMessage
 	if send then
-		local ok = pcall(send, ns.Share.PREFIX, msg, "CHANNEL", Net.channelID)
-		if ok then Net.stats.sent = Net.stats.sent + 1 end
+  local ok,result=pcall(send,ns.Share.PREFIX,msg,"CHANNEL",Net.channelID)
+  if ok and (result==nil or result==true or result==0) then Net.stats.sent=Net.stats.sent+1 end
 	end
 end)
 
@@ -191,6 +197,7 @@ local function receiveNodeRespawn(who, name, secs, count)
 	n.nodeRespawn = n.nodeRespawn or {}
 	n.nodeRespawn[name] = n.nodeRespawn[name] or {}
 	n.nodeRespawn[name][who] = { secs, math.min(count, 20), time() }
+	ns:GatherChanged()
 end
 
 local function receivePick(enc, mapID, x, y)
@@ -352,6 +359,26 @@ end
 -- answer goes on the channel instead, addressed to them (T|name|...) and shorter, so the channel stays usable
 local SYNC_CHANNEL_MAX = 40
 local syncMode, syncClaimed
+-- Invalidate delayed callbacks as well as the live send queues. No
+-- observations, estimates or previously completed sync records are erased.
+local stoppedAt
+function Net.StopReceiving()
+ stoppedAt=time()
+ Net.syncFrom=nil
+ for i=#queue,1,-1 do if queue[i]:sub(1,2)=="Q|" then table.remove(queue,i) end end
+end
+function Net.Reset()
+ epoch=epoch+1
+ Net.StopReceiving()
+ wipe(queue);wipe(syncQueue);wipe(claimed)
+ Net.askScheduled,Net.joinAfterCombat=nil,nil
+ syncTo,syncMode,syncClaimed=nil,nil,false
+end
+function Net.SyncStatus()
+ local f=Net.syncFrom
+ if f and time()>f.untilT then Net.syncFrom=nil;f=nil end
+ return f and f.got,syncTo and #syncQueue
+end
 local function startChannelMode()
 	syncMode = "channel"
 	while #syncQueue > SYNC_CHANNEL_MAX - 1 do table.remove(syncQueue, #syncQueue - 1) end -- keep SE last
@@ -359,7 +386,7 @@ end
 
 local syncFrame = CreateFrame("Frame")
 syncFrame:SetScript("OnUpdate", function(_, elapsed)
-	if not syncTo then return end
+	if not syncTo or not ns.db.settings.network or not Net.channelID then return end
 	syncAcc = syncAcc + elapsed
 	local every = syncMode == "channel" and SEND_EVERY + 0.5 or SYNC_SEND_EVERY
 	if syncAcc < every then return end
@@ -504,16 +531,20 @@ local function knownCount()
 end
 
 function Net.AskCatchUp(force)
-	local n = db()
-	if not Net.channelID then return false end
+ if not ns.db.settings.network or not ns.db.settings.acceptShared or not Net.channelID then return false end
+ local n = db()
 	if not force and n.syncAsked and time() - n.syncAsked < SYNC_EVERY then return false end
-	n.syncAsked = time()
+	local token=epoch
+ stoppedAt=nil
+ Net.syncFrom=nil
+ n.syncAsked = time()
 	Net.Send(string.format("Q|%d|%s", knownCount(), tostring(ns.version or "")))
 	-- nobody answered (nobody online, or they couldn't reach us): ask again in 15 minutes, twice at most
 	local asked = n.syncAsked
-	C_Timer.After(15 * 60, function()
+	ns.After(15 * 60, function()
 		local m = db()
-		if m.syncAsked ~= asked or (m.syncDone and m.syncDone >= asked) or Net.syncFrom then return end
+  Net.SyncStatus()
+		if token~=epoch or stoppedAt or m.syncAsked ~= asked or (m.syncDone and m.syncDone >= asked) or Net.syncFrom then return end
 		m.syncRetries = (m.syncRetries or 0) + 1
 		if m.syncRetries > 2 then m.syncRetries = 0; return end
 		Net.AskCatchUp(true)
@@ -522,7 +553,8 @@ function Net.AskCatchUp(force)
 end
 
 local function answer(asker, theirCount)
-	local n = db()
+ if not ns.db.settings.network or not Net.channelID then return end
+ local n = db()
 	if syncTo or (n.syncAnswered and time() - n.syncAnswered < ANSWER_EVERY) then return end
 	if claimed[asker] and time() - claimed[asker] < 120 then return end
 	if knownCount() <= (theirCount or 0) then return end
@@ -534,24 +566,26 @@ end
 
 -- whispers from the player answering our catch-up (Share.lua passes them on)
 function Net.OnSync(text, sender)
-	if not ns.db.settings.network or not ns.db.settings.acceptShared then return end
-	local who = Ambiguate and Ambiguate(sender, "short") or sender
+	if not ns.db.settings.network or not ns.db.settings.acceptShared or stoppedAt then return end
+ if type(text)~="string" or #text>255 or not (text=="SE" or text:match("^S[1-8]|")) then return end
+ local who = Ambiguate and Ambiguate(sender, "short") or sender
 	local f = Net.syncFrom
+ if f and time()>f.untilT then Net.syncFrom=nil;f=nil end
 	-- we take one answer: from the first player who whispers after we asked, for ten minutes
 	if not f then
 		local asked = db().syncAsked
-		if not asked or time() - asked > 300 then return end
-		f = { who = who, untilT = time() + 600, got = 0 }
+		if not asked or time()-asked<0 or time()-asked>300 or (db().syncDone or 0)>=asked then return end
+		f = { who = sender, untilT = time() + 600, got = 0 }
 		Net.syncFrom = f
 	end
-	if f.who ~= who or time() > f.untilT then return end
+	if f.who ~= sender or time() > f.untilT then return end
 	f.got = f.got + 1
 	if f.got > SYNC_FROM_MAX then return end
 	Net.stats.syncReceived = (Net.stats.syncReceived or 0) + 1
 	local kind, a, b, c, d, e, g = strsplit("|", text)
 	if kind == "S1" then
 		local npcID, mapID = tonumber(a), tonumber(b)
-		if not (npcID and mapID and npcID > 0 and mapID > 0 and type(c) == "string") or not ns.IsSpotMap(mapID) then return end
+		if not (ns.ValidID(npcID) and ns.ValidID(mapID) and type(c) == "string") or not ns.IsSpotMap(mapID) then return end
 		local count = 0
 		for px, py in c:gmatch("(%d+)%.(%d+)") do
 			px, py = tonumber(px), tonumber(py)
@@ -566,17 +600,17 @@ function Net.OnSync(text, sender)
 		end
 	elseif kind == "S3" and type(a) == "string" then
 		for id, m, x, y in a:gmatch("(%d+),(%d+),(%d+),(%d+)") do
-			if tonumber(x) <= 1000 and tonumber(y) <= 1000 then receiveConfirm(who, tonumber(id), tonumber(m), tonumber(x), tonumber(y)) end
+			if ns.ValidID(tonumber(id)) and ns.ValidID(tonumber(m)) and tonumber(x) <= 1000 and tonumber(y) <= 1000 then receiveConfirm(who, tonumber(id), tonumber(m), tonumber(x), tonumber(y)) end
 		end
 	elseif kind == "S4" then
 		local npcID, looted = tonumber(a), tonumber(b)
-		if not (npcID and looted and looted > 0 and looted < 100000 and type(c) == "string") then return end
+		if not (ns.ValidID(npcID) and ns.ValidID(looted) and looted < 100000 and type(c) == "string") then return end
 		local n = db()
 		n.drops = n.drops or {}
 		local items = {}
 		for item, cnt in c:gmatch("(%d+)%.(%d+)") do
 			item, cnt = tonumber(item), tonumber(cnt)
-			if cnt <= looted then items[item] = cnt end
+			if ns.ValidID(item) and cnt <= looted then items[item] = cnt end
 		end
 		n.drops[npcID] = n.drops[npcID] or {}
 		n.drops[npcID][who] = { k = looted, i = items, t = time() }
@@ -585,7 +619,7 @@ function Net.OnSync(text, sender)
 		n.levels = n.levels or {}
 		for id, lo, hi in a:gmatch("(%d+),(%d+),(%d+)") do
 			id, lo, hi = tonumber(id), tonumber(lo), tonumber(hi)
-			if lo >= 1 and hi >= lo and hi <= 63 then n.levels[id] = { lo, hi, time() } end
+			if ns.ValidID(id) and lo >= 1 and hi >= lo and hi <= 63 then n.levels[id] = { lo, hi, time() } end
 		end
 	elseif kind == "S6" then
 		local mapID = tonumber(b)
@@ -602,12 +636,12 @@ function Net.OnSync(text, sender)
 	elseif kind == "S7" and type(a) == "string" then
 		for name, secs, cnt in a:gmatch("([^,;]+),(%d+),(%d+)") do
 			name = name:gsub("_", " ")
-			if #name <= 60 then receiveNodeRespawn(who, name, tonumber(secs), tonumber(cnt)) end
+			if #name <= 60 and ns:NodeData(name) then receiveNodeRespawn(who, name, tonumber(secs), tonumber(cnt)) end
 		end
 	elseif kind == "S8" and type(a) == "string" then
 		for name, m, x, y in a:gmatch("([^,;]+),(%d+),(%d+),(%d+)") do
 			name = name:gsub("_", " ")
-			if #name <= 60 and tonumber(x) < 1000 and tonumber(y) < 1000 then receiveNodeConfirm(who, name, tonumber(m), tonumber(x), tonumber(y)) end
+			if #name <= 60 and ns.ValidID(tonumber(m)) and ns:NodeData(name) and tonumber(x) < 1000 and tonumber(y) < 1000 then receiveNodeConfirm(who, name, tonumber(m), tonumber(x), tonumber(y)) end
 		end
 	elseif kind == "SE" then
 		Net.syncFrom = nil
@@ -618,7 +652,10 @@ end
 
 -- called by Share.lua for every add-on message from the network channel
 function Net.OnMessage(text, sender)
-	if not ns.db.settings.network then return end
+ if not ns.db.settings.network or type(text)~="string" or #text>255 then return end
+ -- The receive switch covers pickups, kill timers and confirmations too.
+ -- Continue to answer requests when the player opted into sending only.
+ if not ns.db.settings.acceptShared and not (text:match("^Q|") or text:match("^QA|")) then return end
 	if not allow(sender) then Net.stats.ignored = Net.stats.ignored + 1; return end
 	Net.stats.received = Net.stats.received + 1
 	local kind, a, b, c, d, e, f, g, h = strsplit("|", text)
@@ -636,7 +673,8 @@ function Net.OnMessage(text, sender)
 		-- the full name (with the realm), so the whispers reach players from other realms too
 		local their = tonumber(a) or 0
 		-- wait a moment (somebody else may answer first), then answer if nobody has
-		C_Timer.After(1 + math.random() * 7, function() answer(sender, their) end)
+		local token=epoch
+  ns.After(1 + math.random() * 7, function() if token==epoch then answer(sender, their) end end)
 		return
 	elseif kind == "QA" then
 		if type(a) == "string" and a ~= "" then claimed[a] = time() end
@@ -661,7 +699,7 @@ function Net.OnMessage(text, sender)
 		return
 	end
 	local npcID = tonumber(a)
-	if not npcID or npcID <= 0 or npcID > 10000000 then return end
+	if not ns.ValidID(npcID) or npcID > 10000000 then return end
 	local who = Ambiguate and Ambiguate(sender, "short") or sender
 	if kind == "P" then
 		local mapID = tonumber(b)
@@ -710,10 +748,10 @@ end
 ---------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
-ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-ev:RegisterEvent("CHANNEL_UI_UPDATE")
-ev:RegisterEvent("ADDON_ACTION_FORBIDDEN")
-ev:RegisterEvent("ADDON_ACTION_BLOCKED")
+ns.OptionalEvent(ev,"PLAYER_REGEN_ENABLED")
+ns.OptionalEvent(ev,"CHANNEL_UI_UPDATE")
+ns.OptionalEvent(ev,"ADDON_ACTION_FORBIDDEN")
+ns.OptionalEvent(ev,"ADDON_ACTION_BLOCKED")
 ev:SetScript("OnEvent", function(_, event, a1, a2)
 	if event == "PLAYER_LOGIN" then
 		-- Forever's way (ChatFrameUtil), with the older global as a fallback
@@ -724,7 +762,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
 			end
 		end
 		-- a little after login, so the game's own channels (General, Trade...) keep their numbers
-		C_Timer.After(10, Net.Join)
+		ns.After(10, Net.Join)
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if Net.joinAfterCombat then Net.joinAfterCombat = false; Net.Join() end
 	elseif event == "CHANNEL_UI_UPDATE" then
@@ -734,6 +772,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
 		if fn:find("Channel", 1, true) or fn:find("AddonMessage", 1, true) then
 			db().blocked = fn
 			ns.db.settings.network = false
+   Net.Reset()
 			Net.channelID = nil
 			ns:LogError("network", "the game refused " .. fn .. "; the Spotter network is now off")
 		end
@@ -741,11 +780,16 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
 end)
 
 -- the Settings switch
+local wasEnabled,wasReceiving
 ns:OnChange(function()
-	if not ns.db then return end
+ if not ns.db then return end
+ local s=ns.db.settings
+ if wasEnabled and not s.network and not Net.channelID then Net.Reset() end
+ if wasReceiving and not s.acceptShared then Net.StopReceiving() end
+ wasEnabled,wasReceiving=s.network,s.acceptShared
 	if ns.db.settings.network and not Net.channelID and not Net.joining and not db().blocked then
 		Net.joining = true
-		C_Timer.After(1, function() Net.joining = false; Net.Join() end)
+		ns.After(1, function() Net.joining = false; Net.Join() end)
 	elseif not ns.db.settings.network and Net.channelID then
 		Net.Leave()
 	end

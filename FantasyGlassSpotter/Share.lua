@@ -50,7 +50,7 @@ function Share.Export(which)
 end
 
 -- returns mobs, newPoints or nil, error
-local function importWork(code, checkpoint)
+local function importWork(code, checkpoint, preview)
 	if type(code) ~= "string" or #code > 1000000 then return nil, L["Invalid or oversized import (1 MB limit)."] end
 	code = code:gsub("%s+", "")
 	if code:sub(1, #OLD_PREFIX) == OLD_PREFIX then code = CODE_PREFIX .. code:sub(#OLD_PREFIX + 1) end
@@ -58,16 +58,29 @@ local function importWork(code, checkpoint)
 	local mobs, newPts, bad, respawnAdded = 0, 0, 0, 0
  local seen = {}
  local budget=2000
- ns.db.sharedRespawn=ns.db.sharedRespawn or {}
+ -- Use the same bounds, token budget and duplicate rules for preview.
+ -- Only candidate counts can be predicted before spatial merging.
+ local shared=ns.db.sharedRespawn or {}
+ if preview then
+  local copy={}
+  for id,values in pairs(shared) do
+   local list={}
+   for i,v in ipairs(values) do list[i]=v end
+   copy[id]=list
+  end
+  shared=copy
+ else ns.db.sharedRespawn=shared end
+ local room=500
+ for _ in pairs(shared) do room=room-1 end
 			for block in code:sub(#CODE_PREFIX + 1):gmatch("[^;]+") do
             if budget<=0 then break end
             budget=budget-1; if checkpoint then checkpoint() end
 			if block:sub(1, 1) == "R" then
 				local id, list = block:match("^R(%d+)=([%d,]+)$")
 				id = tonumber(id)
-				if ns.ValidID(id) and budget>0 and (ns.db.sharedRespawn[id] or (function() local n=0; for _ in pairs(ns.db.sharedRespawn) do n=n+1 end; return n<500 end)()) then
+				if ns.ValidID(id) and budget>0 and (shared[id] or room>0) then
                     budget=budget-1; if checkpoint then checkpoint() end
-					local samples = ns.db.sharedRespawn[id] or {}
+					local samples = shared[id] or {}
 					for v in list:gmatch("%d+") do
                         if budget<=0 or #samples>=20 then break end
                         budget=budget-1; if checkpoint then checkpoint() end
@@ -77,7 +90,8 @@ local function importWork(code, checkpoint)
  if not exists then samples[#samples+1]=v; respawnAdded=respawnAdded+1 end
  end
 					end
-					ns.db.sharedRespawn[id] = samples
+					if not shared[id] then room=room-1 end
+     shared[id] = samples
 				end
 			else
 				local id, name, rest = block:match("^(%d+)=([^~]*)~(.+)$")
@@ -103,7 +117,7 @@ local function importWork(code, checkpoint)
  local duplicate=seen[key]
  for _,p in ipairs(existing) do if math.abs(p.x-px/1000)<=0.00051 and math.abs(p.y-py/1000)<=0.00051 then duplicate=true; break end end
  seen[key]=true
- if not duplicate and ns:AddSighting(id, mapID, px / 1000, py / 1000, { name = name, weight = 1, fromOthers = true }) then
+ if not duplicate and (preview and ns.IsSpotMap(mapID) or not preview and ns:AddSighting(id, mapID, px / 1000, py / 1000, { name = name, weight = 1, fromOthers = true })) then
 										newPts = newPts + 1
 									end
 								else
@@ -133,14 +147,14 @@ function Share.CancelImport()
  Share.job.cancelled=true
  return true
 end
-function Share.ImportAsync(code, done)
+function Share.ImportAsync(code, done, preview)
  if Share.job then return false, L["An import is already running."] end
  if type(done)~="function" then return false, "Invalid completion callback" end
  if not C_Timer or not C_Timer.After then return false, "Timer API unavailable" end
- local job={}; Share.job=job
+ local job={preview=preview}; Share.job=job
  local count=0
  local co=coroutine.create(function()
-  return importWork(code,function() count=count+1; if count>=40 then count=0; coroutine.yield() end end)
+  return importWork(code,function() count=count+1; if count>=40 then count=0; coroutine.yield() end end,preview)
  end)
  local function finish(...)
   if Share.job~=job then return end
@@ -148,11 +162,12 @@ function Share.ImportAsync(code, done)
  end
  local function step()
   if Share.job~=job then return end
-  if job.cancelled then finish(nil,L["Import cancelled. What was already added is kept."]); return end
+  if job.cancelled then finish(nil,preview and "Preview cancelled." or "Import cancelled. Applied records retained."); return end
   local ok,a,b,c,d,e
-  local safe,err=pcall(function() ns:Batch(function() ok,a,b,c,d,e=coroutine.resume(co) end) end)
-  if not safe or not ok then finish(nil,L["Import failed. What was already added is kept."]); return end
-  if coroutine.status(co)=="dead" then finish(a,b,c,d,e) else local scheduled=pcall(C_Timer.After,0.01,step); if not scheduled then finish(nil,L["Import failed. What was already added is kept."]) end end
+  local function resume()ok,a,b,c,d,e=coroutine.resume(co)end
+  local safe=pcall(function() if preview then resume() else ns:Batch(resume) end end)
+  if not safe or not ok then finish(nil,preview and "Preview failed." or "Import failed. Applied records retained."); return end
+  if coroutine.status(co)=="dead" then finish(a,b,c,d,e) else local scheduled=pcall(C_Timer.After,0.01,step); if not scheduled then finish(nil,preview and "Preview scheduling failed." or "Import scheduling failed. Applied records retained.") end end
  end
  local scheduled=pcall(C_Timer.After,0,step)
  if not scheduled then Share.job=nil; return false,L["Import failed. What was already added is kept."] end
@@ -173,8 +188,7 @@ local function buildWindow()
 	help:SetPoint("TOPLEFT", 16, -62)
 	help:SetPoint("RIGHT", -16, 0)
 	help:SetJustifyH("LEFT")
-	help:SetText(L["Export makes a code with your sightings: press Ctrl+C to copy it and send it to a friend."]
-		.. L[" To import, paste a friend's code below (Ctrl+V) and press Import. Their points merge with yours."])
+	help:SetText("Copy recorded positions and respawn samples with Ctrl+C. Exports can include shared sightings. Paste a code and preview it before merging.")
 	help:SetJustifyV("TOP")
 
 	local box = CreateFrame("Frame", nil, win)
@@ -213,7 +227,7 @@ local function buildWindow()
 
 	local function export(which)
 		local code, n = Share.Export(which)
-		if n == 0 then
+		if n == 0 and code=="FGS1" then
 			eb:SetText("")
 			status:SetText(which == "tracked" and L["None of your tracked mobs have recorded sightings yet."] or L["You haven't recorded any sightings yet."])
 			return
@@ -229,25 +243,41 @@ local function buildWindow()
 	local b2 = T.Button(win, L["Export everything"], 140, 26)
 	b2:SetPoint("LEFT", b1, "RIGHT", 8, 0)
 	b2:SetScript("OnClick", function() export("all") end)
-	local b3 = T.Button(win, L["Import"], 110, 26, "primary")
-	b3:SetPoint("BOTTOMRIGHT", -14, 14)
-	b3:SetScript("OnClick", function()
-		if Share.job then Share.CancelImport(); return end
-        b3:SetText(L["Cancel"])
-        status:SetText(L["Importing..."])
-        local started,err=Share.ImportAsync(eb:GetText(),function(mobs,newPts,bad,respawnAdded,limited)
-        b3:SetText(L["Import"])
-		if not mobs then
-			status:SetText(ns.Hex("bad") .. newPts .. "|r")
-		else
-			status:SetText(string.format(L["Imported %d mob%s, %d new spawn point%s%s."], mobs, mobs == 1 and "" or "s",
-				newPts, newPts == 1 and "" or "s", (bad and bad > 0) and (" (" .. bad .. L[" unreadable parts skipped)"]) or ""))
-			if respawnAdded and respawnAdded>0 then status:SetText(status:GetText() .. string.format(L[" Respawn times: %d"], respawnAdded)) end
-	  if limited then status:SetText(L["Import limit reached. Split large codes into smaller ones."]) else eb:SetText("") end
-		end
-        end)
-        if not started then b3:SetText(L["Import"]); status:SetText(err) end
-	end)
+ local reviewed
+ local b3=T.Button(win,"Preview",110,26,"primary")
+ b3:SetPoint("BOTTOMRIGHT",-14,14)
+ local function reset()
+  reviewed=nil
+  if not Share.job then b3:SetText("Preview") end
+ end
+ eb:HookScript("OnTextChanged",function() reset();status:SetText("") end)
+ win:HookScript("OnHide",function()
+  if Share.job and Share.job.preview then Share.CancelImport() end
+  reset();eb:ClearFocus()
+ end)
+ b3:SetScript("OnClick",function()
+  if Share.job then Share.CancelImport();return end
+  local code=eb:GetText()
+  local preview=code~=reviewed
+  reviewed=nil
+  b3:SetText("Cancel");status:SetText(preview and "Checking code..." or "Merging...")
+  local started,err=Share.ImportAsync(code,function(mobs,points,bad,samples,limited)
+   reset()
+   if not mobs then status:SetText(points);return end
+   if preview then
+    if not win:IsShown() or code~=eb:GetText() then return end
+    if points==0 and samples==0 then status:SetText("No new candidates. Check for duplicates or unreadable records.");return end
+    reviewed=code;b3:SetText("Merge")
+    status:SetText(string.format("%d candidate pins, %d samples, %d invalid%s. Nearby pins may merge.",
+     points,samples,bad,limited and " (limit reached)" or ""))
+   else
+    if not limited and eb:GetText()==code then eb:SetText("") end
+    status:SetText(string.format("Added %d pins and %d samples. %d invalid%s",points,samples,bad,
+     limited and ". Limit reached. Split the code." or "."))
+   end
+  end,preview)
+  if not started then reset();status:SetText(err) end
+ end)
 	local b4 = T.Button(win, L["Clear"], 70, 26, "ghost")
 	b4:SetPoint("RIGHT", b3, "LEFT", -8, 0)
 	b4:SetScript("OnClick", function() eb:SetText(""); status:SetText("") end)
@@ -284,6 +314,16 @@ function Share.AllowRate(sender, now)
  total=total+1; perSender[sender]=(perSender[sender] or 0)+1; return true
 end
 local registered = false
+function Share.Ready() return registered end
+function Share.GroupChannel()
+ if IsInRaid and IsInRaid() then return "RAID" end
+ if IsInGroup and IsInGroup() then return "PARTY" end
+end
+function Share.DropQueue(channel)
+ for i=#queue,1,-1 do
+  if not channel or queue[i][1]==channel then table.remove(queue,i) end
+ end
+end
 
 local function channels()
 	local out = {}
@@ -306,11 +346,12 @@ end
 
 -- to your party or raid only (camping a rare)
 function Share.SendGroup(msg)
-	if not registered then return end
-	local ch = (IsInRaid and IsInRaid() and "RAID") or (IsInGroup and IsInGroup() and "PARTY")
-	if not ch then return end
+ if not registered or not ns.db.settings.shareParty or type(msg)~="string" or #msg>255 then return false end
+ local ch=Share.GroupChannel()
+ if not ch then return false end
 	if #queue >= 40 then table.remove(queue, 1) end
 	queue[#queue + 1] = { ch, msg, GetTime() }
+ return true
 end
 
 -- send at most ~2 messages a second
@@ -331,11 +372,11 @@ end)
 if sender.RegisterEvent then
  pcall(sender.RegisterEvent,sender,"GROUP_ROSTER_UPDATE")
  pcall(sender.RegisterEvent,sender,"PLAYER_GUILD_UPDATE")
- -- drop only messages for a group or guild you are no longer in
  sender:SetScript("OnEvent",function(_,event)
-  if event~="GROUP_ROSTER_UPDATE" and event~="PLAYER_GUILD_UPDATE" then return end
+  -- drop only messages for a group or guild you are no longer in
   local open={}; for _,ch in ipairs(channels()) do open[ch]=true end
   for i=#queue,1,-1 do if not open[queue[i][1]] then table.remove(queue,i) end end
+  if ns.GroupRosterChanged then ns:GroupRosterChanged(event) end
  end)
 end
 local function coord(v) return math.floor(v * 1000 + 0.5) end
@@ -392,15 +433,22 @@ local function onMessage(text, channel, sender)
  local settings = ns.db.settings
  if not ((channel == "PARTY" or channel == "RAID") and settings.shareParty or channel == "GUILD" and settings.shareGuild) then return end
  if not settings.acceptShared then return end
- if not Share.AllowRate(sender,GetTime()) or not allowIncoming(sender,text,GetTime()) then return end
+ if not Share.AllowRate(sender,GetTime()) then return end
+ -- Camp changes are state updates. A stop followed by another start
+ -- must work even within the duplicate window for ordinary sightings.
+ if text:sub(1,2)~="C|" and not allowIncoming(channel..":"..sender,text,GetTime()) then return end
+ if text:sub(1,3)=="F1|" then
+  if channel~="GUILD" and ns.GroupBeacon then ns:GroupBeacon(sender,channel,text) end
+  return
+ end
 	local kind, a, b, c, d, e, f, extra = strsplit("|", text)
  if extra or not (a and a:match("^%d+$") and b and b:match("^%d+$") and c and c:match("^%d+$") and d and d:match("^%d+$")) then return end
  if kind=="A" then
-  if not f or #f>120 or not e or #e>24 then return end
+  if not f or #f>120 or not e or #e>24 or not ns.IsSpotMap(tonumber(b)) then return end
  elseif kind=="C" then
   if b~="0" or c~="0" or d~="0" or not ns.ValidID(tonumber(a)) then return end
   if f or (e~="0" and e~="1") then return end
-  if channel~="GUILD" and ns.CampMessage then ns:CampMessage(Ambiguate and Ambiguate(sender,"short") or sender,tonumber(a),e=="1") end
+  if channel~="GUILD" and ns.CampMessage then ns:CampMessage(sender,tonumber(a),e=="1") end
   return
  elseif kind=="K" then
   if f or not e or not e:match("^%d+$") then return end
@@ -421,6 +469,7 @@ local function onMessage(text, channel, sender)
 		local info = ns:MobInfo(npcID)
 		local mobName = (info and info.name) or name or (L["NPC "] .. npcID)
 		local rare = ns:IsRareClass(class) or (info and ns:IsRareClass(info.class))
+  if ns.GroupReport then ns:GroupReport("Sighting",sender,channel,mapID,x,y,npcID) end
 		if ns.db.tracked[npcID] then
 			local key = "shared:" .. npcID .. ":" .. math.floor(GetTime() / 120)
 			ns:Alert(key, npcID, string.format(L["%s spotted %s in %s (%.1f, %.1f)"], who, mobName, ns.GetMapName(mapID), x * 100, y * 100),
@@ -430,13 +479,15 @@ local function onMessage(text, channel, sender)
 			ns:RareSeen(npcID, mobName, mapID, x, y, nil, "party:" .. who)
 		end
  elseif kind=="K" and ns.RecordKill then
-  ns:RecordKill(npcID,mapID,x,y,tonumber(e),nil,true)
+  if ns:RecordKill(npcID,mapID,x,y,tonumber(e),nil,true) and ns.GroupReport then
+   ns:GroupReport("Kill",sender,channel,mapID,x,y,npcID,tonumber(e))
+  end
  end
 end
 
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
-f:RegisterEvent("CHAT_MSG_ADDON")
+ns.OptionalEvent(f,"CHAT_MSG_ADDON")
 f:SetScript("OnEvent", function(_, event, prefix, text, channel, sender)
 	if event == "PLAYER_LOGIN" then
 		local reg = C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or _G.RegisterAddonMessagePrefix

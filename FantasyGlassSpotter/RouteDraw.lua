@@ -44,12 +44,22 @@ end
 -- Pools of Line objects on one parent frame: a dark "halo" layer under a colored "core" layer
 function Lines.New(parent, layer)
 	local o = { parent = parent, pools = { {}, {} }, used = { 0, 0 } }
-	function o:Begin()
-		for k = 1, 2 do
-			for i = 1, self.used[k] do self.pools[k][i]:Hide() end
-			self.used[k] = 0
-		end
-	end
+ -- World map redraws can keep active lines in place. Small preview
+ -- windows still use Begin() alone to clear their entire pool.
+ local previous={0,0}
+ function o:Begin(retain)
+  for k=1,2 do
+   previous[k]=math.max(previous[k],self.used[k])
+   self.used[k]=0
+  end
+  if not retain then self:Finish() end
+ end
+ function o:Finish()
+  for k=1,2 do
+   for i=self.used[k]+1,previous[k] do self.pools[k][i]:Hide() end
+   previous[k]=self.used[k]
+  end
+ end
 	-- k: 1 halo, 2 core. x/y are pixel offsets from rel's TOPLEFT (y negative = down)
 	function o:Add(k, rel, x1, y1, x2, y2, r, g, b, a, thickness)
 		if not self.parent.CreateLine then return end
@@ -59,12 +69,18 @@ function Lines.New(parent, layer)
 			l = self.parent:CreateLine(nil, layer or "ARTWORK", nil, k == 1 and 1 or 3)
 			self.pools[k][self.used[k]] = l
 		end
-		l:ClearAllPoints()
-		l:SetStartPoint("TOPLEFT", rel, x1, y1)
-		l:SetEndPoint("TOPLEFT", rel, x2, y2)
-		l:SetThickness(thickness or 2)
-		l:SetColorTexture(r, g, b, a or 0.8)
-		l:Show()
+  if l.fgsRel~=rel or l.fgsX1~=x1 or l.fgsX2~=x2 or l.fgsY1~=y1 or l.fgsY2~=y2 then
+   l:ClearAllPoints()
+   l:SetStartPoint("TOPLEFT",rel,x1,y1)
+   l:SetEndPoint("TOPLEFT",rel,x2,y2)
+   l.fgsRel,l.fgsX1,l.fgsY1,l.fgsX2,l.fgsY2=rel,x1,y1,x2,y2
+  end
+  if l.fgsWidth~=(thickness or 2) then l:SetThickness(thickness or 2); l.fgsWidth=thickness or 2 end
+  if l.fgsR~=r or l.fgsG~=g or l.fgsB~=b or l.fgsA~=a then
+   l:SetColorTexture(r,g,b,a or 0.8)
+   l.fgsR,l.fgsG,l.fgsB,l.fgsA=r,g,b,a
+  end
+  if self.used[k]>previous[k] then l:Show() end
 	end
 	return o
 end

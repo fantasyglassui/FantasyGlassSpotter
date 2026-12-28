@@ -1,4 +1,4 @@
--- Use the full client harness, real v36 routes and synthetic loot events.
+-- Use the full client harness, real v39 routes and synthetic loot events.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,_,frames=boot("../")
 local map=1425
@@ -63,7 +63,7 @@ assert(skip.trip.seconds==180 and skip.trip.cost==400 and skip.costSaved==100)
 assert(skip.secondsSaved==base.seconds-180 and skip.steps[1].map==1444)
 cmd("coach backups")
 click("Known only")
-click("Review")
+click("Preview")
 assert(button("Restore") and button("Apply") and s.zoneRun==old)
 click("Apply")
 assert(s.zoneRun.legs[1].map==1444 and s.zoneUndo==old and s==n.farmSession and not n.route)
@@ -74,7 +74,7 @@ click("View");assert(button("Switch") and not n.route)
 -- Reviewing a stale result opens a fresh preview. Never auto-apply a change.
 cmd("coach backups")
 loot(8839,5)
-click("Review")
+click("Preview")
 assert(button("Apply") and s.zoneRun.legs[1].map==1425)
 click("Back")
 rows,msg,base=n:CoachBackups()
@@ -90,7 +90,7 @@ s.start=GetTime()-1800;assert(#n:CoachBackups()==0);s.start=t
 cmd("coach backups");cmd("farm stop");tick()
 assert(not button("Known only") and not n.farmSession and not n.route)
 clean(n)
--- Every item in each v36 source mode, grouped into deterministic lists.
+-- Every item in each v39 source mode, grouped into deterministic lists.
 local count,legs,possible,blocked=0,0,0,0
 local catalog={}
 for _,v in pairs(n.fieldIndex.materials) do catalog[v]=true end
@@ -134,6 +134,6 @@ for _,mode in ipairs({"Loot","Skin","Gather"}) do
   cmd("farm stop");count=count+1
  end
 end
-assert(count==230 and possible>0 and blocked>0 and legs==possible+blocked)
+assert(count==237 and possible>0 and blocked>0 and legs==possible+blocked)
 clean(n)
 print("DEV09 backups passed",count,"plans",legs,"omissions",possible,"alternatives",blocked,"blocked")

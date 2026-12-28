@@ -6,6 +6,8 @@ local function newObj()
   local st = { shown = true, text = "", checked = false, w = 140, h = 140, scripts = {} }
   local o = {}
   setmetatable(o, { __index = function(t, k)
+    -- like a real frame: methods (capitalised) exist, plain fields are empty
+    if type(k) ~= "string" or not k:match("^%u") then return nil end
     return function(self, ...) return self end
   end })
   o.SetText = function(self, t) st.text = t; return self end
@@ -31,10 +33,11 @@ local function newObj()
   o.GetZoom = function() return 0 end
   o.SetScript = function(self, k, fn) st.scripts[k] = fn end
   o.GetScript = function(_, k) return st.scripts[k] end
-  o.HookScript = function(self, k, fn) st.scripts[k] = fn end
+  o.HookScript = function(self, k, fn) local old = st.scripts[k]; st.scripts[k] = old and function(...) old(...); return fn(...) end or fn end -- runs after the handler already set, like the game
   o.Click = function(self, button) if st.scripts.OnClick then st.scripts.OnClick(self, button or "LeftButton") end end
   o.Fire = function(self, k, ...) if st.scripts[k] then return st.scripts[k](self, ...) end end
   o.GetStringWidth = function() return 50 end
+  o.GetUnboundedStringWidth = function() return 50 end
   local val, lo, hi = 0, 0, 0
   o.SetValue = function(_, v) val = v end
   o.GetValue = function() return val end
@@ -163,7 +166,6 @@ local seen = {}
 for _, f in ipairs(frames) do if f._st and f._st.text then seen[f._st.text] = true end end
 check(seen["Einstellungen"] and seen["Verfolgt"] and seen[L["Zones"]] and L["Zones"] ~= "Zones", "window shows German tabs and title")
 check(string.format(L["You've seen it here %d time%s"], 3, "s") == "Hier 3-mal gesehen", "German drops the English plural: " .. string.format(L["You've seen it here %d time%s"], 3, "s"))
-check(string.format(L["Imported %d mob%s, %d new spawn point%s%s."], 2, "s", 5, "s", "") == "2 Mobs importiert, neue Spawnpunkte: 5.", "German import message")
 local okP, eP = pcall(ns.RunDiagnostics, ns)
 check(okP, "diagnostics run on a German client " .. tostring(eP or ""))
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

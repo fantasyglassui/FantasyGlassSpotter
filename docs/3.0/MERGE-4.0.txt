@@ -1,0 +1,930 @@
+Fantasy Glass Spotter 4.0 Reforged   /   Final developer merge
+WoW: Forever   /   Interface 16001   /   Community v39
+
+APPLY THE CUMULATIVE MERGE
+
+Use this archive once over a complete 3.0 DEV49 or 3.1 DEV22 project,
+any 4.0 DEV01 through DEV14 project, or RC1 through RC3. A clean install
+requires the full installation ZIP. The README covers full installs.
+
+1. Back up both addon folders and any local edits. For a developer
+   project, extract directly into Source. Merge FantasyGlassSpotter and
+   FantasyGlassSpotter_Data in place and overwrite matching files.
+   Keep all other files. Use the developer checks below on this tree.
+2. For an existing game installation, first close WoW and back up your
+   account and character SavedVariables. Merge both folders directly
+   into Interface/AddOns, overwriting matching files including both TOCs.
+   Keep the existing folders and leave WTF in place. Player installations
+   omit some historical developer files needed for source verification.
+3. Start WoW and enable both addons. Run /fgs check. Expect 4.0 / Reforged
+   for both addons, 45 functions and Community Data v39 verified.
+   With bundled data enabled, /fgs selftest should report 127/127.
+4. To roll back, quit WoW and restore both folders and the saved variables
+   from the same backup.
+
+FINAL RELEASE
+
+The runtime matches the full installation. The installation check catches
+five more missing functions and mixed builds. Starting or resuming the
+gold timer shows its panel immediately. Saved variable names and v39
+records remain unchanged from RC3. The tests use simulated clients.
+
+GET STARTED
+
+Open /fgs or /fgs farmui. The minimap button and Spotter key binding also
+open the dashboard. Use Browse for the farming library, tracking,
+gathering filters, settings and prices by farm. Plan, Farm and Review
+stay visible across all farming tools. Dashboard returns to the last of
+these pages. It defaults to Farm when you start from a command.
+
+DEV14   /   BEFORE RC1
+
+Check /fgs compat for wallet access and Auction House scan support.
+The check never requests listings. If optional client events fail to
+register, the local /fgs report lists their names. Remaining tools can
+still load. Kill counting also works without the bit library when the
+client provides an NPC type flag.
+
+A session can end even when the wallet is temporarily unavailable.
+Review shows an unavailable cash change when either reading is missing.
+A measured zero remains zero. History and saved sale details keep the
+numeric cash field for older readers and mark a missing reading with
+cashUnavailable. Older builds may show zero for that case. Item counts,
+kills and estimates remain separate. Self-loot counting accepts complete
+item links and localized stack formats, including quantity first. A
+broken quantity or a second link cannot create an extra single drop.
+
+Full scans require the request, listing count, listing reader and update
+event. A rejected request can be retried immediately. Accepted requests
+keep their 15-minute cooldown, even after closing the Auction House or
+waiting 45 seconds without a reply. Failed or interrupted scans keep
+the previous prices. A completed scan refreshes live estimates. Legacy
+item information can supply vendor prices if the modern API fails.
+
+The Farm page labels its after-fee auction estimate. Compare vendor
+and auction values in Review. A bar marks the selected route, loot
+stack or profile. Hover a clipped row for the full value. The row
+remains clickable. All v39 tables and notices match DEV13.
+
+DEV13 COMPATIBILITY CHECKS
+
+Use Settings > Check install > Client checks or /fgs compat. The
+snapshot shows the client interface number, player position, route
+pin support, loot chat, kill events and rare markers. Run again after
+changing zones or enabling an optional addon. This check does not load
+community data or place waypoints. Installation check returns to the
+file build and record checks.
+
+A matching interface number alone cannot confirm live compatibility.
+Registered means the client accepted an event registration. Start a
+test session, loot one known item and verify the count and kill credit.
+Waiting means the position is unavailable now. Retry outdoors. Optional
+means a client feature is unavailable. Use tracker coordinates or saved
+sightings. Manual means the available provider cannot safely manage
+automatic pins. Those require a removable TomTom handle or a native
+pin that Spotter can inspect and remove. Check the route arrow in game.
+
+Account and character settings use the existing saved variable names.
+A new character setup starts as a copy of the account settings. When
+an existing character setup lacks a valid sharing or recording flag,
+the affected option stays off. Check Group > Sharing and Advanced >
+Recording before changing any permissions. Switching back restores
+the account values. Check the confirmation if either setup changes.
+
+DEV13 accepts legacy addon metadata and loading functions. It ignores
+unusable rare markers, tolerates unavailable map APIs and recognizes
+skinning in the second profession slot. Group and resource waypoints
+report failure when no provider can place them. Personal map pins take
+priority over automatic native route pins. The community v39 files
+and their attributions are unchanged from DEV12.
+
+DEV12 INSTALLATION AND INTERFACE
+
+Open Settings > Check install or type /fgs check. A snapshot shows the
+two build tags, Reforged functions, community records, core tests and any
+caught errors since login. The deeper scan runs when you open this check
+or choose Run again. It leaves sharing, sessions and the character's
+community update marker alone. The diagnostic report stays local.
+
+A mismatch can mean that only part of the ZIP was copied. Close WoW
+and repeat the merge with both folders. Unknown means the client did
+not expose the build tag. Use the offline file check below to confirm
+the installation. If the Data addon is unavailable, enable it on the
+character screen and restart. Local mode means bundled records are off
+in the active settings. You can continue farming with local records.
+Run /fgs selftest for module failures or /fgs diag to inspect errors.
+The runtime checks sample loaded functionality and check record counts.
+Use the offline manifest to verify the files themselves.
+
+Hover over a clipped Farm or Review title to see it in full. On the
+tracker, hover over the text area. Dragging still works when unlocked.
+The tracker rejects a click if the destination changes while you press
+the button. Resume a paused route or finish editing before using Prev
+or Next. During a timed lap, /fgs coach laps stop discards the incomplete
+lap and restores manual stepping. Completed laps remain in history.
+
+Recording settings opens the full controls when a route is running
+with recording off. Changing profile pages selects the first visible
+profile. Check its name before confirming any change. First-run and
+update panels wait for combat to end and fit smaller screens. Use
+/fgs welcome or /fgs news to open them again. Upgrading within 4.0
+keeps the existing dismissal flag.
+
+PERFORMANCE, STABILITY AND DISPLAY IN DEV11
+
+The dashboard now builds each main page on its first visit. The directory
+can open without constructing the advanced tools. Both the directory and
+advanced views are kept for reuse. Use the same commands and shortcuts as
+before. In Backup farms, choose Preview to inspect a change before Apply.
+Review in the header continues to open your session history.
+
+On Farm the green line under the live clock signals an active session.
+The current minute is the rightmost column on the chart. It has a gold
+highlight and a Now label. The total and peak count only the displayed
+interval of up to twelve minutes. The current minute can be incomplete.
+The graph updates on confirmed loot, minute rollover or recording changes.
+Turning off recording pauses the history. A changed session or route can
+require a second click after its controls refresh.
+
+Off-screen minimap arrows use occupied grid cells to reduce distance checks
+for large lists. Distances still use yard dimensions for both map axes.
+Pins clear when the player's coordinates are lost. A failed map draw clears
+that overlay and retries after one second. Other tools stay available.
+
+Measure in the game
+    /fgs performance          Open Settings > Performance
+    /fgs farmperf start       Begin manual capture
+    /fgs farmperf stop        Stop capture and print local results
+    /fgs farmperf             Print current or last results locally
+
+Choose Capture 30 sec, then use Spotter normally. The timer works with
+the dashboard closed. Stop capture ends it early. Manual captures run
+until stopped or the UI reloads. The older /fgs perf command remains
+available for the separate frame profiler. Sampling is off by default.
+
+Each row shows timed calls, average and peak milliseconds per call, and
+caught errors. A dash indicates no calls. The largest total includes the
+effect of call frequency. These timings cover specific Spotter functions.
+They do not measure frame rate or all client CPU time. Both the dashboard
+and the performance page contribute to dashboard samples. Compare similar
+runs, map zoom levels and tracked resources. Start and stop memory samples
+include both addon folders when the game provides the memory APIs. A rise
+can reflect loading the Data addon or creating a panel for the first time.
+Counters stay local for this login. Starting a new capture replaces them.
+If client timing becomes unavailable the capture stops. Farming continues.
+
+Community v39, saved-variable names and the farming history format are
+unchanged from DEV10. The merge includes the v39 files for older builds.
+
+SETTINGS AND PROFILES IN DEV10
+
+    /fgs settings           Interface, Maps, Alerts and Profiles
+    /fgs appearance         Interface
+    /fgs profiles           Saved profiles and built-in layouts
+    /fgs options            All advanced controls, including recording
+
+Interface
+Select Mint, Tide, Ember or Contrast to repaint the glass. Choosing a
+local palette turns off the external theme. With Fantasy Glass UI loaded,
+you can use its theme and notices. A /reload can be needed for window
+frames and fonts. The preview shows a sample rate, independent of your run.
+
+The preferred window scale runs from 70% to 140% in 5% steps. The dashboard,
+library and tracker each fit to the available screen. Compact library uses
+a narrow sidebar. Advanced opens at full width and keeps that preference.
+Folding the tracker leaves the destination visible. Lock tracker position
+prevents dragging. Lock timer and gold panels controls their separate frame.
+Session details uses the same character choice as Tracker on Farm. Named
+profiles leave it alone. These controls keep your route and session active.
+
+Maps and Alerts
+Inspect herb, ore and chest markers at the selected size. Turn individual
+mob and node layers on or off. Choose nodes opens gathering. The skill
+filter and your tracked resources still determine which pins are eligible.
+Choose rare alerts for all, watchlist or off and a repeat delay of 0 to 240
+minutes. Test alert uses the game's notification path. Sharing takes you
+to Group for traffic controls. Advanced offers individual alert sounds.
+
+Profiles
+Use Gathering, Rare watch, Quiet farm or Defaults as starting points.
+The first three change selected display and alert settings. Defaults
+covers the 30 profile fields. Pages of five differences show current
+and proposed values. Confirm within 20 seconds. Leaving the page cancels
+the preview. Undo restores the previous layout until the next interface
+edit, scope change or reload.
+
+To keep a setup, enter a unique name up to 32 bytes and choose Save.
+Profiles are shared across characters. Select a saved row and choose
+Update to replace it with the active settings. Delete removes that saved
+copy. Both actions require confirmation and leave active settings in place.
+The account holds up to 12 saved layouts in FantasyGlassSpotterDB.
+Profiles exclude sharing permissions, recording, session history, price
+sources, automatic scans, routes, tracked resources and character finds.
+The existing Advanced presets retain their original farming behavior.
+
+The footer switches the existing account and character settings. This
+switch includes sharing and recording. Inspect both sets of permissions
+before confirming. Your first character setup starts as a copy. Switching
+back restores the other scope. Use Group > Sharing to review permissions
+and Settings > Advanced for recording and scan preferences.
+
+COMMUNITY REFRESH IN DEV10
+
+WoW Forever Community Data Pack v39, dated 2026-12-28 for 1.60.1.71619,
+replaces the v36 farming snapshot. Community observations are from
+Solar Beam Studio (WowAddons) and Petit Oeil contributors, CC BY 4.0.
+Source https://wowaddons.gg/data
+See FantasyGlassSpotter_Data/ForeverCommunityNotice.txt and
+ForeverPackLicense.txt for provenance, filtering, checksums and terms.
+
+                                      v36        v39
+    Mapped mobs                     1,184      1,203
+    Spawn positions                 7,814      8,051
+    Loot links                      4,273      4,396
+    Skinning links                    509        514
+    Mapped rares                       26         27
+    Herb / ore pins             559 / 480  570 / 481
+    Chest pins                         64         65
+    Total node positions            1,103      1,116
+    Material links                     44         45
+
+All previous mapped NPCs, gathering object IDs, rare IDs and loot and
+skinning pairs are represented in v39. The new snapshot replaces prior
+sample totals to avoid double counting. The developer CSV v36-to-v39.csv
+compares 129 mob, three gathering and one chest coordinates that lacked
+an exact match. It shows nearest observations on the same map. A match
+does not establish that a spawn moved. Personal and shared SavedVariables
+are separate. The import excludes quest data and adds no quest features.
+Pack checks require matching versions of both addon folders.
+
+GROUP FARMING AND COMMUNITY DATA IN DEV09
+
+Open Group in the dashboard. The four views also have direct commands.
+
+    /fgs group              Reports, camps and meeting points
+    /fgs group routes       Review and exchange full routes
+    /fgs group sharing      Manage live traffic and check connectivity
+    /fgs community          Inspect the database and saved observations
+
+Reports
+Select a row to see the sender, channel, map and report age. Group only
+excludes guild reports. Here limits the list to your zone. Choose Waypoint
+to use the selected coordinates. Check sightings in game before moving.
+The feed shows up to 60 reports from the last 15 minutes. It resets at
+reload and clears the relevant entries on membership changes. Ordinary
+accepted sightings can still be saved in your existing database. A shared
+kill provides context only. It adds no personal kill, loot, respawn
+measurement or progress to your run.
+
+Meet here previews your current location. Share stop previews your current
+route destination. Check the coordinates and the party or raid channel
+before choosing Send pin within 12 seconds. Changes to the point or group
+can require a new preview. These pins carry the map ID, coordinates rounded
+to 0.1 percent, and stop number and count when applicable. They go only to
+your group. They do not send the route label or other stops. Both players
+need DEV09 or later and party sharing enabled. Recipients must allow incoming reports.
+Queued messages can expire or be dropped on a roster change. Older builds
+ignore the new F1 message. Receipt never loads a route or sets a waypoint.
+
+Camps shows watched mobs and active camps. Camp adds a watch if necessary.
+Stop camping leaves the watch in place. Your camps last for this login.
+Spotter can announce them to your party or raid when you join a group.
+Reports from other campers expire after two hours or a roster change.
+
+Routes
+Copy route selects the active circuit as an FGSR1 code. Check its label
+before copying it manually. Paste route code opens a separate preview.
+Check the zone, map, first stop and stop count. Load route replaces the
+active route and ends lap timing. The current session stays open. Discard
+leaves everything in place. A preview expires in 12 seconds. If your run
+or current route changes, paste the code again to confirm the new context.
+The older /fgs route share and /fgs route import commands remain available.
+Use Group > Routes to inspect a code before loading it.
+
+Sharing
+Party and raid, guild and the realm network have independent switches.
+Existing settings carry forward. New installations have party and realm
+sharing enabled and guild sharing disabled. Receive reports controls
+incoming live observations and catch-up data. Outgoing traffic continues
+on enabled channels, including answers to other players' requests. Switch
+off each channel to stop sending. This leaves saved records intact.
+Shared rare alerts follow your alert settings. Realm catch-up uses the
+existing channel, peer responses and pacing. When available, Request
+catch-up asks once per six hours. The existing automatic retries can still
+run if no peer answers. Turning off the realm network cancels pending
+transfers. The client can block addon messages or the realm channel.
+
+Community
+The panel checks the installed v39 layer IDs, counts and coordinates.
+Recheck refreshes these and the counts of stored mob and node positions.
+Both means a record carries personal and shared evidence. Unclassified
+means the source is unknown. Field finds remain private to this character.
+The bundled files now use v39. Use the developer checksum
+verification below for a byte-level check of the complete installation.
+
+Sightings opens /fgs share. Tracked and full exports can contain previously
+shared positions. Select Preview to check an FGS1 or legacy SPSC1 code
+without writing records. Review the candidate pin and sample counts, then
+choose Merge to apply. Existing and nearby points can reduce the number of
+new pins. Large codes are processed in slices with the existing 1 MB and
+2,000 work unit limits. Split the code if a limit is reached. Cancelling a
+preview makes no changes. Cancelling a merge retains already applied slices.
+Manual imports are independent of live sharing. Contribute opens the existing
+opt-in code generator. You decide whether to copy and send the code.
+
+GATHERING AND PROFESSIONS IN DEV08
+
+Open /fgs gather, /fgs nodes or Browse > Gathering. The default category
+follows the first reported skill in Herbalism, Mining, Skinning order.
+If no rank is available it starts on Herbs. Try these searches.
+
+    /fgs herbalism Peacebloom
+    /fgs mining 1731
+    /fgs skinning 2318
+
+Use Inspect in the Library, Node details on a node menu or Professions
+in Tools > Gather to open the selected resource. List view keeps the
+older bulk controls. Commands with arguments such as /fgs gather herbs,
+/fgs gather ore, /fgs nodes copper vein and /fgs gather none still change
+pin visibility. Bare commands now open the browser without changing pins.
+
+Finding resources
+Choose Herbs, Mining, Skinning or Chests. Search by name, zone, item link
+or ID within that category. The v39 object IDs also resolve to node names.
+Here uses the current zone. Tracked only filters by existing map selections
+or by tracked mobs for Skinning. In skill only shows known requirements
+within the reported gathering rank. A question mark indicates an unknown
+rank. The next rank comes from all known resources in that category.
+Map skill filter controls the existing map preference separately. A tracked
+resource above your reported rank stays selected even when filtered out.
+Chests may require a key or lockpicking.
+
+Locations and estimates
+The zone list includes maps with only recorded node spots. Select a
+pin or use the arrows. In compact mode choose a row and return with Back.
+Gold marks the selection. Blue marks your position. Nearest selects a
+point without an active pickup timer on your map. Waypoint checks it
+again. Faded pins in individual point view have pickup timers. Density
+shows all records. Neither mode establishes whether a node is present.
+
+Evidence distinguishes database and v39 positions from personal and
+shared records. Estimated returns follow the existing node type timer.
+Three or more intervals between picks of the same spot supply a low
+quartile estimate across spots of that type. Reports may include other
+players. With fewer intervals Spotter uses peer estimates, then community
+timing, then 15 minutes. Estimates stay between 5 and 45 minutes. The
+timer expiring means you can check the location again.
+
+Log here records your current position privately in My finds for a
+supported resource in your zone when recording is enabled. It leaves the
+selected pin and pickup history alone. Personal revisit intervals appear
+separately when available. Favorite stores the measured v39 source for
+the selected zone. Plan gather opens a draft for that material across
+measured zones. A database pin alone cannot supply a measured plan.
+Unit prices come from the existing sale estimates.
+
+Building a loop
+Choose Preview route. Single uses the selected resource. Profession
+uses its whole category in this zone. Tracked loop combines tracked
+herbs, veins and chests here. The last two modes ignore list searches.
+All three omit pins on pickup timers and nodes above a known player rank.
+Unknown requirements remain eligible and the preview flags unverified
+skill. The route solver combines nearby points and caps loops at 400 stops.
+The preview shows the proposed loop without changing tracking or the
+active route. Check the zone and confirm within 12 seconds. If the
+eligible points, skill, zone or active run change, review a new preview.
+Confirm route replaces the current route, ends active lap timing and
+opens Farm. It preserves an active session. Start a session separately
+if you want to record a new run.
+
+Skinning
+Browse measured material sources ranked by sample-adjusted yield.
+Each source is a creature and zone pair. Use the mob arrows to compare
+map pins, hit rates and sample counts. Track mob and Mob details use the
+existing spawn browser and map tracking. Plan skin opens a draft. The
+creature list does not assume a skinning requirement or a pickup timer.
+Skinning needs the matching v39 Data addon.
+
+MOB DETAILS AND RARE FARMING IN DEV07
+
+Open Browse and choose Spawns, Tracked or Rares. Library > Mob details
+opens the same browser at the chosen mob and zone. In Tools > Rare mobs,
+Inspect opens the selected community rare. Use List view for the prior
+lists, detailed map zoom, tooltips and other controls. Options opens the
+existing mob menu, including map previews and group camping where available.
+The original /fgs rares log and /fgs timers panel remain available.
+
+    /fgs spawns [name or ID]     Nearby mobs or a search across zones
+    /fgs tracked [name or ID]    Your tracked mobs
+    /fgs hunt [name or ID]       Rare farming
+
+Try /fgs spawns 475 for Kobold Tunneler or /fgs hunt 3270 for Elder
+Mystic Razorsnout. Spawns uses the existing level, elite, rare and
+friendly filters. Selecting a mob directly can open it even when the
+filters would otherwise hide it. Track and Untrack change existing map
+tracking. Watch and Unwatch change the rare watchlist. Your alert mode,
+cooldown and recording settings continue to apply. The Tracked page can
+toggle the small timer panel.
+
+Hunt shows local rares and live markers. Typing searches across zones.
+Watched shows your watchlist. The v39 filter lists the 27 community
+rares with measured locations. Recent shows the latest report per mob.
+Open Rare log for the complete sighting history. In compact mode, select
+a row for details and use Back to return. Scroll for result pages or
+Shift-scroll to change pins or drop pages. Compact details accept a
+plain wheel scroll.
+
+Pins
+The gold diamond marks the selected position. Blue marks the player
+when a position is available in the zone. Select a point on the map or
+use the zone and pin arrows. The arrows reach all pins even when a map
+shows only the first 400. The display distinguishes live markers,
+historical sightings, personal and shared points, database locations
+and other enabled sources. Personal sightings can be approximate.
+Distances are straight-line estimates and require a known map scale.
+Waypoint uses the displayed pin, including on another map. A changed
+or missing location requires you to check the selection again.
+
+Drops
+Loot and Skinning have separate lists. Select an item for the hit rate,
+sample count and known unit sale estimate. Listed means there is a drop
+reference without a measured rate. Plan loot or Plan skin opens a draft
+when this mob has a mapped v39 source for the item. Find item opens the
+farming library. Price lookup runs on selection, outside the timer tick.
+
+Timing
+Only a visible game marker earns the LIVE label. A sighting records a
+past event. A pin countdown requires a verified nearby kill within the
+last day and at least three nearby measurements. Spotter uses the
+existing local median and suppresses a countdown when the median
+absolute deviation exceeds 35 percent of the median. A passed estimate
+is a reminder to check the spawn. An overall mob estimate, a typical
+sighting window and a group report provide context. None of them starts
+a local pin countdown. The small timer panel still summarizes whole mobs.
+
+Routes
+Preview route does not move your waypoint. Area favors a short loop in
+a dense cluster. Zone considers all saved positions for the selected mob
+on this map. The existing solver merges close points and limits route size.
+Watch route uses only v39 community locations for watched rares on the
+selected map. It excludes unmapped watches, log entries and live marker
+positions. Try watching 3270 and 3398 in map 1413 to preview a circuit.
+
+Confirm within 12 seconds. Spotter rechecks the selected mob, zone,
+positions, relevant watchlist, session and route before loading the
+previewed stops. Loading replaces the active route and ends any current
+lap timing. Your existing session continues. If you have no active
+session, start one on Farm when you are ready to record loot. Cancel
+leaves the current route in place.
+
+FARMING LIBRARY IN DEV06
+
+Browse or /fgs browse opens Library. Start with /fgs browse Linen Cloth,
+or enter a name, an item link or a numeric ID in the header. Search uses
+installed names and available English aliases. You can enter words in
+either order. Exact names appear ahead of prefixes and partial matches.
+Within each match group, local results come first. Identical IDs can
+belong to different things. Loot, Skin, Gather, Mobs and By zone narrow
+the list. Try 2318 for Light Leather, 1731 for a Copper Vein object,
+or 1429 for a map. Gather also recognizes mining, herb and chest.
+
+Press Enter to search immediately. Choosing a row or using its actions
+also remembers the query in your existing list of eight recent searches.
+Recent lets you repeat a search. Use Next and Previous or the mouse wheel
+for result pages. In the compact window, select a row for its details and
+use Back to return to the list. More and Prev move between locations.
+Shift-scroll also changes locations. A wheel over compact details does
+the same without Shift.
+
+Here captures your current zone. By zone lists named maps. Select one and
+choose Explore zone to browse its resources, then narrow the category
+or enter a search. All zones clears the location filter. Your chosen area
+stays fixed if you travel. The Mobs list respects your existing friendly,
+level, rare and elite filters. Change them under Settings and Spawns.
+The zone counts summarize the area before applying those mob filters.
+
+Loot and Skin list separate methods even for the same material. Mapped
+community sources show the observed fraction of kills or skins with the
+item, the sample size and spawn pins. Within a location group, sources
+use the farming planner's sample-adjusted ranking. A Drop list entry
+only has a reference list of mobs. Use Droppers or Farm value for the
+original tools. These entries have no measured route and stay out of
+zone-filtered results. The map can show pins without client map art.
+
+Gather includes herb, ore and chest locations, skill requirements and
+map visibility controls. The map covers known node positions, including
+recorded additions. Show pins and Hide pins are explicit changes. Search,
+preview and paging leave world map tracking and running routes alone.
+Mob details opens the new spawn browser with the selected mob.
+The sidebar retains Spawns, Tracked, Rares, Zones, Gathering, Farm and
+Settings. Library reopens your search. Dashboard returns to your previous
+main page when you entered through Browse.
+
+Plan loot, Plan skin and Plan gather require a mapped community source.
+Each opens a single material at quantity one. Edit the quantity or add
+more materials in Plan. Restore draft recovers the input you left there.
+Find sources applies your edits using the existing validation and saved
+run confirmation. It searches across mapped sources for that method,
+including locations outside the area you previewed. Selecting the
+resource alone never starts or replaces a route.
+
+Search waits 160 ms after typing. The window indexes names and map
+membership on demand and expands coordinates only for the selected
+source. Paging reuses the current results. Closing the library window
+releases the index. Searches, category changes and reopening the page
+refresh the list. With bundled data disabled, personal mob sightings
+remain available. No new SavedVariables are required.
+
+FARMING TOOLS
+
+Open /fgs tools. Quick access offers eight shortcuts for the current page.
+The two recently used tools stay in memory until the UI reloads. Select
+a category to see the full group or search all 36 tools by keyword.
+
+  Find resources     Drops, gathering, favorites, rares and evidence
+  Routes and zones   Saved circuits, zone planning, splits and backups
+  Live session       Stops, pace, loot, bags, goals, heat and timers
+  Laps and timing    Travel, timed laps, decisions, forecasts and samples
+  Loot and value     Run costs, past sessions, records and pricing
+
+Try /fgs tools afk for Timing samples. Search matches all words, including
+partial words. Enter opens a sole result or an exact title. Escape clears
+the search. Use the mouse wheel or page controls for longer result lists.
+Opening a tool leaves the active session and route in place. Two related
+tools sit beside its title. Hover over Start session or Stop session for
+route status and session details.
+
+For Live stops, Zone loops, Backup farms or Revise zones, first set your
+targets and start a session. Choose Tools > Zone plan and Track run.
+Without a tracked run, these shortcuts open Zone plan with a reminder.
+The /fgs coach commands are still available. Timing commands now go
+directly to their requested view.
+
+Return to Plan from Tools to pick up a selected route or source when
+available. The list refreshes and pending confirmations expire. Edited
+targets stay as a draft until you choose Find sources. From Review, open
+Live loot during a session or Run costs for the selected completed run.
+The Set live cost button changes the active session only. Completed
+runs keep their recorded expenses. Lap yield, switch results, samples
+and prices use the wider history.
+
+Plan     /fgs plan
+Choose Loot, Skin or Gather. Enter up to five items separated by commas,
+such as 2589x40,2592x10, and a budget of 5 to 180 minutes. Find sources
+applies the targets and shows matching farms. An unambiguous item name
+also works. Preview a source and confirm it, or select a saved route and
+confirm loading its recorded order. The source preview shows observations.
+The actual circuit is calculated when you start that source.
+
+PLANNING AND COMPARISONS IN DEV04
+
+Find sources keeps Coach order by default. Click the order button to
+cycle through Shortest trip, Fastest finish and the original order.
+Missing estimates sort last. Local only uses your zone at refresh time.
+Full list requires mapped coverage for every remaining material. Reset
+removes the filters. The original ranking and switch criteria still apply.
+
+Select a row to inspect its Map. Materials lists what you still need,
+including any gaps. Community drops are units per 100 attempts. A mapped
+node indicates availability in that zone. Only your timed results can
+supply a finish estimate. When projections are unavailable, personal
+hits can appear beside community rates. For a combined farm, personal
+hits use the matched windows of its selected mobs. Results can vary.
+
+Pin holds one row in column B and selects another row for column A.
+Choose any row, even on another page, to change A. To release B, select
+the pinned row and click Unpin. Side by side also works without pinning.
+It uses the active choice if available, otherwise another matching row.
+The action button always applies to the selected row. Filtering, changing
+views or leaving Plan cancels a pending confirmation. A trip through Tools
+rebuilds the preview and restores matching selections where possible.
+Pinning and filters stay in memory and add no saved variables.
+
+List forecast gives each unfinished material equal weight and caps each
+share at the amount needed. Net targets uses the projected quantities
+of needed items, the best known sale prices after applicable fees and a
+known trip cost. It excludes unrelated loot. A dash means the estimate
+is unavailable. A faster preview alone does not authorize a switch.
+
+For another zone, choose Trip in source results to enter a one-way time
+and copper cost. Save trip uses the existing character Coach estimates.
+It applies to all farms in that destination from your current zone.
+Entering zero minutes removes the override and retains measured trips.
+An unknown fare stays blank in comparisons. Refresh after traveling,
+earning loot or changing settings. A changed trip can cancel a source
+confirmation. Preview again before starting.
+
+Saved routes preserve their first stop and order. Timed only filters
+for matching lap history at this speed with these targets and mode.
+It includes early samples. A finish needs at least three laps and three
+minutes, with drops on two or more laps per unfinished target. Saved
+route estimates add travel to stop one. Compare routes uses the live
+switch engine, including the chosen entry and enabled delay buffers.
+Use All evidence or Lap yield to check the underlying timed records.
+
+Farm     /fgs live
+
+Start a session to count personal kills and confirmed loot. When there
+is no active or saved route, the live chart shows the last 12 minutes
+of recorded item units. The rightmost minute can be incomplete. The
+loot estimate and hourly rate use priced units after auction fees.
+Unpriced units still count toward quantities. A dash means no estimate.
+
+The marker beside a target highlights the largest projected shortfall
+as a share of remaining need, or the first unfinished item when there
+is no shortfall estimate. Choose Target pace to inspect the rates or
+Live loot to check prices. Tracked zone reminders take priority over
+the pace hint. Use Plan to edit the list.
+
+MAP AND TRACKER
+
+The gold diamond marks the current destination. The hollow gold ring
+previews the following stop in the recorded order if the pins are far
+enough apart. It can change when the route adapts or skips a picked
+resource. Mint identifies earlier positions in the order, which can
+include skipped stops. The blue dot is your position. Small blue dots
+mark the straight line to the destination. Bearings are relative to
+north. The numbers are straight-line yards, independent of ground
+obstacles and terrain waypoints. Near means within 35 yards. A missing
+position or map scale suppresses the distance.
+
+Choose Focus to frame the current stop and up to two more, plus your
+position when in the same zone. Zoom adjusts up to 6x. Full map shows
+the entire circuit. Both views work without terrain textures.
+In glass mode, the world map marks the stop number and the minimap
+shows the ring when both stops fit. Route editing hides the extra map
+annotations. Plain world and minimap pins retain their original icons.
+
+Next stop advances manually. A stale click refreshes the display if
+the route changed. The dashboard disables that button while paused,
+editing or timing a lap. Use Timing to manage a running lap. Using
+the original tracker step buttons during timing ends the partial lap.
+Pause suspends guidance while the session clock keeps running.
+
+Drag the tracker to position it. Fold keeps the current destination
+and a short summary visible. Expand restores the controls. Stop on
+the tracker ends the route. Stop session on Farm ends the session.
+Tracker on Farm toggles session details while leaving route guidance
+available. The progress line tracks average completion of material
+targets or position in the circuit. Focus and Fold reset on UI reload.
+Neither adds a field to the account or character saved variables.
+
+The advice panel prioritizes finished targets, interrupted guidance,
+travel and time pressure. Comparisons use the existing eligibility tests,
+including trip estimates, timed yields and enabled forecast buffers.
+Save each circuit and complete at least three timed laps and three minutes
+per order at matching speed, with enough drops for every remaining item.
+Open Compare routes to see the evidence. Preview switch and Confirm switch
+are separate actions. Confirmation lasts eight seconds. The addon checks
+the live state again. Undo is available for up to 60 seconds before another
+route change or timer. Keeping the current circuit over a qualifying switch
+or undoing a switch quiets dashboard suggestions for ten minutes.
+
+REVIEW IN DEV05
+
+Open /fgs review for your live session or one of the last 20 character
+runs. Older and Newer change the run. Latest returns to the live session
+or most recent saved run. Switching between Overview, Loot and Profit
+keeps the same selection. Dashboard returns from a tool. Each direct
+command below opens the latest session and clears the view filters.
+
+Overview   /fgs review overview
+Toggle Items and Value to compare up to 12 one-minute intervals. Items
+counts all confirmed personal drops, including unpriced units. Value
+uses the better known sale proceeds for each stack after auction fees.
+The newest minute may be incomplete. Hovering is unnecessary. The chart
+labels are rounded and Peak shows the largest interval. Your targets
+appear at right. Without targets, the panel shows the top three stacks.
+Resuming a Coach run carries target counts and elapsed budget forward.
+Loot, kills, cash and costs cover the current session only.
+
+Loot   /fgs review loot
+Rank stacks by total value or quantity. Unpriced filters to items with
+neither a usable auction price nor a vendor offer. An explicit manual
+zero is a known price. Scroll or use the page buttons. Select a row for
+the source, auction price, fee-adjusted price, vendor offer, preferred
+price per unit and stack estimate. The percentage is the stack's share
+of known proceeds before travel costs. Edit current price opens Prices
+with that item selected. The live view shares the dashboard price cache.
+It refreshes on loot or price changes and after 30 seconds of active
+display. Closing a run takes a fresh sample. A cached market quote can
+be old. Reading a quote does not perform an auction scan.
+
+Profit   /fgs review profit
+For each item, compare the vendor offer with the auction price after
+the configured fee. Use the higher known amount. The bar summarizes
+the resulting shares of estimated proceeds. The fee applies only to
+auction stacks. Net equals those proceeds plus vendor proceeds less
+the single entered travel cost. Edit live cost accepts total copper
+for the current session. A new value replaces the previous entry.
+Negative results remain visible. Net per hour divides net by elapsed
+session hours, so very short runs can fluctuate sharply.
+
+These are sale estimates. They assume the stacks sell. Cash change
+measures wallet movement independently and can include sales, purchases
+and unrelated activity. It never contributes to estimated net. Auction
+only retains the earlier after-fee estimate used on Farm. Missing auction
+quotes can include items with a vendor price. Unpriced items lower
+coverage and make the estimate partial.
+
+All farms compares net per hour against other saved runs on this
+character. Same farm requires an identified mob route and matches both
+mob and map. Both views exclude the selected run, runs under a minute
+and runs with unpriced items. The selected run must meet the same
+duration and price requirements. The comparison divides total net by
+total hours, giving longer runs proportionate weight.
+
+History and storage
+DEV05 stores optional item details in the existing character run record.
+Prices and fees are fixed at session close. Older totals, targets and
+charts remain available wherever originally recorded. No price history
+is reconstructed. Keep recording enabled throughout a run for a full
+breakdown. Turning recording off at close, or receiving loot while it is
+off, prevents a new item breakdown from being archived.
+
+Live totals include all stacks. Each saved breakdown retains at most 32
+item types. Up to eight slots are reserved for missing prices, largest
+quantities first. The remaining slots prioritize the most valuable
+stacks. Every item contributes to totals and coverage. Each minute
+tracks up to 64 item types for the value graph. Exceeding this limit
+hides that graph while the affected minute is in the window. The item
+counts and full run totals remain available.
+
+DEVELOPER CHECKS
+
+The offline harness compiled 170 Lua files and passed 54 suites on each
+of Lua 5.1 and 5.4. It uses the real TOCs and v39 records with simulated
+game frames and events. Coverage includes the small-screen scale cap,
+route and target restoration, missing data and map art, stale clicks,
+forecast filters, undo, deduplication, review history and 400-stop redraws.
+The render suite checks retained map lines, spatial caches and idle polling.
+The DEV02 suite exercises all 36 directory links, visible control bounds,
+search without data scans, tracked zone access, multi-page run selection,
+draft protection and cancellation of pending actions.
+The DEV03 suite checks tracker sizes and folding, focus on a 400-stop
+circuit, idle redraws, clipped map tiles, loot deduplication, price
+reuse, manual steps, lap protection, rotation and missing position data.
+The DEV04 suite covers source and library filters, multi-item coverage,
+comparison across pages, saved and timed entries, travel editing,
+stale confirmations and reuse of cached results during navigation.
+The DEV05 suite covers mixed sales, missing and zero prices, expenses,
+losses, independent cash, price edits, idle reuse, paging, older runs,
+weighted comparisons, storage limits, invalid fields and logout.
+The DEV06 suite covers aliases, numeric IDs, multiple methods, scoped
+search, map previews, compact and full controls, typing and cancellation,
+selection and draft recovery, idle reuse and missing community data.
+The DEV07 suite covers local and shared evidence, moving and expired
+vignettes, selected zone waypoints, timer quality, rare route previews,
+stale confirmation, draft handoff, compact controls, idle reuse, saved
+watchlists, route restoration and operation without bundled data.
+The DEV08 suite covers sparse profession slots, skill and map filters,
+recorded-only maps, shared pickups, timing fallbacks, stale waypoints,
+mixed route previews, skinning, favorites, drafts, compact controls,
+idle reuse, reload and disabled data.
+The DEV09 suite checks the four Group views, channel preferences,
+membership changes, meeting points, camp changes, expiry, shared kill
+isolation, code previews, stale routes, sync cancellation, saved settings
+and the disabled Data addon. It uses simulated peers and messages.
+The packaged code keeps the account and character variable names intact.
+The DEV10 suite checks palette and scale updates, small window bounds,
+map pin previews, tracker fold and lock, scope isolation, stale and expired
+confirmations, profile limits, undo, reloads and missing Data. The planner
+checks include 237 plans and 739 route legs on the v39 snapshot.
+The DEV11 suite checks the first visit and repeat visits, idle chart reuse,
+timed and manual capture, failed timers, stale session actions, coordinate
+loss, interrupted draws, retries, weighted nearest points and range queries.
+It includes 182 exhaustive comparisons plus ties and malformed coordinates.
+The DEV12 suite checks mismatched build tags, missing functions, partial
+and disabled data, local mode, pack acknowledgement, scan frequency,
+display scaling, overflow tips, profile selection, timed navigation,
+expired undo actions and combat deferral.
+The DEV13 suite covers compatibility snapshots, incomplete settings,
+permission previews, legacy addon loading, lost map access, profession
+slots, bad markers, native pin ownership, missing capabilities and
+failed reports. The diagnostic panel distinguishes optional features
+from missing or mismatched addon files.
+The DEV14 suite covers missing events, NPC flags, localized and invalid
+receipts, wallet failures, zero cash, interrupted scans, cooldowns,
+live price changes, logout recovery and clipped rows on a small canvas.
+The v39 checks regenerate the four Lua tables in clean and additive modes
+and compare the samples, map points and IDs against the pinned database.
+
+The original project tools expect the compatibility paths
+tests/3.1.sha256 and tests/verify_3_1.py. Both now verify the 4.0 Reforged release.
+From the project folder after merging into Source, run
+
+    python Source/FantasyGlassSpotter/tests/verify_3_1.py
+    python Tools/test.py 51
+    python Tools/test.py 54
+
+To validate the cumulative archive without extracting it, run the next
+command from the developer project with the reviewed final source.
+Replace path-to-zip with the path to the ZIP.
+
+    python Source/FantasyGlassSpotter/tests/verify_merge.py path-to-zip
+
+The verifier compares the exact member list and file hashes with the
+final manifest and the DEV49 base. Use --baseline path-to-DEV49.json
+when the original Tools directory is elsewhere. This consistency check
+depends on your local trusted manifest and baseline.
+
+Optional benchmark from the merged FantasyGlassSpotter directory
+
+    python tests/benchmark_dev11.py 51
+    python tests/benchmark_dev11.py 54
+
+To compare earlier builds, append one or more trusted paths to complete
+FantasyGlassSpotter directories. The benchmark runs code in those folders.
+It uses clean mock clients, preloads Data, counts newly created frames,
+textures and font strings and times three trials per command. The nearest
+benchmark times 180 moving queries on a warm synthetic 25,000-point list.
+Timings depend on the host and client simulation.
+
+First-visit UI objects in the offline Lua 5.1 harness
+
+    Page                     DEV10     DEV11     DEV12
+    Farm                      1797       238       242
+    Settings                  1973       249       256
+    Plan                      1797       358       360
+    Review                    1797       392       401
+    Group                     1951       222       224
+    Tools                     1797       222       224
+    Timing samples            1797      1023      1025
+
+These are creation counts for the first command. Later visits to other
+pages still allocate their controls. No in-game FPS gain is assumed.
+
+For optional source verification, pass the original v39 ZIP as the last
+argument to tests/verify_3_1.py. It checks the archive hash before staging
+temporary files. The old verify_v36.py is for historical v36 source trees.
+
+The suite runner requires Python 3.10+ and lupa. The original unmodified
+external runner can print its old build label. Check the diagnostic,
+TOC and checksum verification for the installed version.
+
+LIVE CLIENT CHECKS STILL REQUIRED
+
+Check the three pages at small and large UI scales, with Fantasy Glass UI
+both enabled and disabled. Verify the three Plan views, long source names,
+a five-item list and the Trip fields. Check Fold, Expand, Focus, manual advancement
+and the ring at the last stop of a loop. Check keyboard focus, related links
+and the session tooltip in Tools. Verify text fit, real zone textures, world map
+zoom, minimap rotation, warped or stitched maps and editing. Check actual
+loot chat formats, route arrivals, waypoint ownership and the tracker in
+combat. Test /reload with an unfinished target and verify explicit resume.
+Check Review with a vendor-only drop, a manually priced stack and a
+missing quote. Edit the trip cost, sell loot, close the run and change
+the current price. Verify the saved breakdown remains stable on reload.
+Check Library search and keyboard focus in compact and full views.
+Try localized names, long zone names and an item link. Inspect map art,
+pin visibility and the draft handoff while a farm is running.
+Check live vignette movement and disappearance, group reports, map
+clicks on different UI scales, TomTom and native waypoints. Test the
+Watched filter with each rare alert setting. Preview a circuit during
+a timed lap, cancel, then confirm a fresh preview after the lap.
+Check profession ranks on a character with one open slot and one with
+two trades. Gather a herb, mine a vein and compare a group pickup with
+the timer in Evidence. Verify Log here, a mixed tracked loop, skinning
+sources and a real skill increase in compact and full windows.
+Check Group with two 4.0 clients. Test joining and leaving parties and
+raids, camp changes, guild filtering, meeting points and channel refusals.
+Confirm that a received pin needs a click for guidance and that changing
+a group cancels a pending send. Check realm catch-up with a willing peer.
+Inspect a pasted full route and a sightings code before applying either.
+Run /fgs farmperf start and /fgs farmperf stop on a dense gathering route.
+Offline measurements do not establish in-game frame rates.
+
+Check Settings in combat and after /reload. Confirm palette contrast and
+text fit with and without Fantasy Glass UI. Compare the sample markers
+to the world map and minimap. Check sound and taskbar alerts in the real
+client. Save two layouts, change characters and confirm the scope labels,
+profile preview, permissions, tracker visibility and compact library.
+
+For 4.0, time one active route and one quiet session. Confirm that
+closing Settings leaves the capture running and that it stops normally.
+Inspect the chart after loot and a minute rollover. Try the edge arrow
+on both sides of a zone boundary. Check that loading screens, minimap
+rotation, rapid zooming and changing tracked targets clear obsolete pins.
+
+For live testing, verify a backed-up upgrade on the target
+WoW: Forever client. Run /fgs check and the offline verifier. Sign in during
+combat, review the deferred panel, close it and reload. Try long route
+names at minimum and maximum UI scale. Hover over the tracker, drag it,
+then lock it. Confirm a timed lap, manual pause and stop, loot, review
+and route restoration across logout. Check profile paging and Advanced
+recording controls without changing sharing permissions. Recheck the
+local report after play and resolve new errors before release.
+
+For the live check, record the client build, locale and installed
+map addons. Repeat the short run with TomTom on and off. Place your
+own native pin mid-route and check that advancing and stopping leave
+it alone. Retry /fgs compat after a zone change. Compare permissions
+before and after a scope switch and /reload. Check a character with
+only the second profession slot occupied. Review /fgs report locally.
+On the target client, collect a single drop and a stack in the active
+locale. Compare loot quantities, kills and wallet change with Review
+before and after /reload. Hover and select long names at both UI scales.
+At the Auction House, verify one complete scan and an interrupted scan
+after the cooldown. Confirm the previous prices survive interruption.
+Keep the client build, results and any errors with the 4.0 test notes.
+Resolve unexpected errors and repeat the affected steps before release.

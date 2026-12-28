@@ -3,6 +3,7 @@
 local ADDON, ns = ...
 local L = ns.L
 local win
+local chips={}
 
 -- three things to try: a marker, what it is, and where a click takes you
 local ROWS = {
@@ -10,19 +11,19 @@ local ROWS = {
 		marker = function(f) ns.PinArt.Mob(f, 28, 1, "normal") end,
 		title = L["Track a mob"],
 		text = L["Search it, click the star: its spawns show on your maps with an alert when it's near."],
-		action = function() ns:ToggleWindow("search") end,
+		action = function() ns.libraryReturn="Farm";ns:OpenSpotterLibrary() end,
 	},
 	{
 		marker = function(f) ns.PinArt.Mob(f, 28, nil, "rare") end,
 		title = L["Catch rares"],
 		text = L["Spotted from their markers and your group, with timers for when they're back."],
-		action = function() ns:ToggleWindow("rares") end,
+		action = function() ns:OpenSpawnBook("rares") end,
 	},
 	{
 		marker = function(f) ns.PinArt.Node(f, "Interface\\Icons\\INV_Misc_Flower_02", "herb") end,
 		title = L["Gather and farm"],
 		text = L["Pick herbs and ore to show, and see your gold per hour."],
-		action = function() ns:ToggleWindow("gathering") end,
+		action = function() ns:OpenGatherBook() end,
 	},
 }
 
@@ -68,6 +69,7 @@ local function build()
 		x:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -3)
 		x:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 		x:SetJustifyH("LEFT")
+		x:SetWordWrap(true)
 		x:SetText(r.text)
 		-- a row grows with its text (two lines in French and German)
 		x:SetWidth(508 - 46 - 8)
@@ -87,7 +89,7 @@ local function build()
 	local ask = T.Text(win, 13, "strong")
 	ask:SetPoint("TOPLEFT", 16, y - 22)
 	ask:SetText(L["What will you use it for?"])
-	local chips, prev = {}, nil
+	local prev
 	local cw = math.floor((508 - 3 * 8) / 4)
 	for _, pr in ipairs(ns.PRESETS) do
 		local b = T.Chip(win, pr.label, cw, 28)
@@ -102,7 +104,7 @@ local function build()
 			GameTooltip:Show()
 		end)
 		b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-		b:SetSelected(ns.db.settings.preset == pr.key)
+		b.presetKey=pr.key
 		chips[#chips + 1] = b
 		prev = b
 	end
@@ -111,21 +113,47 @@ local function build()
 	hint:SetPoint("BOTTOMLEFT", 16, 18)
 	hint:SetPoint("RIGHT", -262, 0)
 	hint:SetJustifyH("LEFT")
+	hint:SetWordWrap(true)
 	hint:SetText(L["Open it any time with the minimap button or /fgs. /fgs help lists every command; /fgs welcome shows this again."])
 	local go = T.Button(win, L["Get started"], 120, 32, "primary")
 	go:SetPoint("BOTTOMRIGHT", -16, 16)
-	go:SetScript("OnClick", close)
+	go:SetScript("OnClick", function() close(); ns:ToggleFarmDashboard("Farm") end)
  local farm=T.Button(win,L["Farm planner"],103,32)
  farm:SetPoint("RIGHT",go,"LEFT",-8,0)
- farm:SetScript("OnClick",function()close();ns:ToggleFarmDashboard()end)
+ farm:SetScript("OnClick",function()close();ns:ToggleFarmDashboard("Plan")end)
 	-- closing with the x or Escape also counts as seen
-	win:HookScript("OnHide", function() ns.db.welcomed = true end)
+	win:SetHeight(math.max(528,-y+158))
 	win:Hide()
+	T.FitDialog(win)
+	win:HookScript("OnHide", function() ns.db.welcomed = true end)
 end
 
 function ns:ShowWelcome()
 	if not win then build() end
+	for _,b in ipairs(chips) do b:SetSelected(b.presetKey==ns.db.settings.preset) end
 	win:Show()
+end
+
+-- Defer once if login finishes during combat. Recheck the dismissal
+-- flags when combat ends in case the player opened the page manually.
+function ns:AfterLoginIntro(show)
+ ns.After(4,function()
+  if not InCombatLockdown or not InCombatLockdown() then return show() end
+  local wait=CreateFrame("Frame")
+  if not ns.OptionalEvent(wait,"PLAYER_REGEN_ENABLED") then
+   local function retry()
+    if InCombatLockdown and InCombatLockdown() then ns.After(2,retry)
+    else show() end
+   end
+   ns.After(2,retry)
+   return
+  end
+  wait:SetScript("OnEvent",function(f)
+   f:UnregisterEvent("PLAYER_REGEN_ENABLED")
+   f:SetScript("OnEvent",nil)
+   show()
+  end)
+ end)
 end
 
 local f = CreateFrame("Frame")
@@ -133,8 +161,8 @@ f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function()
 	if ns.db and not ns.db.welcomed then
 		-- a few seconds after login, once the screen has settled
-		C_Timer.After(4, function()
-			if not ns.db.welcomed and not InCombatLockdown() then ns:ShowWelcome() end
+		ns:AfterLoginIntro(function()
+			if not ns.db.welcomed then ns:ShowWelcome() end
 		end)
 	end
 end)

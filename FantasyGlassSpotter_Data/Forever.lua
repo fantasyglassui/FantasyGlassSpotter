@@ -1,12 +1,12 @@
 -- WoW Forever observations by WowAddons and its contributors, CC BY 4.0.
 -- See ForeverCommunityNotice.txt. All rates and observations load once from
 -- ForeverCommunity, ForeverGathering, ForeverContainers and FieldIndex.
--- Below: creatures v36's farming tables leave out (no observed loot or skinning), and
--- herb, ore and chest spots, kept from pack v33 of 2026-12-22 so they stay on your maps.
+-- Below: creatures the newer pack's farming tables leave out (no observed loot or skinning),
+-- and herb, ore and chest spots, kept from pack v33 of 2026-12-22 so they stay on your maps.
 -- Same source and licence (CC BY 4.0, WowAddons and its contributors).
 local ns=FantasyGlassSpotter
 if not (ns and ns.bundled) then return end
-ns.foreverPack={version=36,date="2026-12-25",build="1.60.1.71619"}
+ns.foreverPack={version=39,date="2026-12-28",build="1.60.1.71619"}
 ns.frenchOnly=ns.frenchOnly or {}
 
 -- [npcID] = { name, minLevel, maxLevel, rank, { [uiMapID] = { x1,y1, ... } }, frenchOnly }
@@ -88,7 +88,6 @@ local mobs = {
 [2239]={false,25,25,0,{},false},
 [2305]={false,30,30,0,{[1424]={30.8,54.2}},false},
 [2330]={false,25,25,0,{[1453]={54.3,53.8,62.3,72.3}},false},
-[2348]={false,26,27,0,{[1424]={58.8,51.6}},false},
 [2367]={false,31,31,0,{[1424]={50.4,64.3}},false},
 [2386]={false,55,55,0,{[1424]={50.5,66.1,50.6,69.3,53.8,52.4,55.7,47.8}},false},
 [2405]={false,55,55,0,{[1424]={57.3,19.8}},false},
@@ -245,7 +244,6 @@ local mobs = {
 [5797]={false,25,25,2,{[1413]={46.8,62}},false},
 [5800]={false,24,24,2,{[1413]={46.8,62}},false},
 [5852]={false,47,49,0,{[1427]={25.1,53.9,29.6,75.2,32.4,71}},false},
-[5860]={false,47,48,1,{[1427]={25.1,28.7}},false},
 [5891]={false,15,15,0,{[1426]={24.8,61.7}},false},
 [5893]={false,12,12,0,{[1432]={31.8,64.5}},false},
 [5917]={false,1,1,0,{},false},
@@ -260,9 +258,6 @@ local mobs = {
 [6137]={false,54,55,0,{[1447]={74.7,36.4}},false},
 [6169]={false,43,44,0,{},false},
 [6175]={false,8,8,0,{[1455]={22.7,60.2,27.1,70.6}},false},
-[6200]={false,51,52,0,{[1447]={57.3,21.1,58.1,22.5}},false},
-[6201]={false,51,53,0,{[1447]={57.3,21.1}},false},
-[6202]={false,52,53,0,{[1447]={57.7,20.9}},false},
 [6238]={"Grand Will",33,33,0,{[1413]={68.6,48.7}},true},
 [6240]={"Combattant de la Dispute",26,27,0,{[1413]={68.6,48.7}},true},
 [6249]={false,24,43,0,{},false},
@@ -340,7 +335,6 @@ local mobs = {
 [8888]={"Franclorn Forgewright",60,60,0,{[1428]={29.1,29.3}},false},
 [8917]={"Quarry Slave",46,48,0,{[1427]={26.9,84.5,32.8,86.3},[1428]={25.8,21.8}},false},
 [8996]={"Voidwalker Minion",10,48,0,{[1411]={51.7,9.6,53.2,7.7,54.4,8.9},[1417]={27.3,60.7},[1421]={63.1,63.6},[1425]={64.2,66.1,64.1,70.7,65.2,68.9,65.4,73.2,67.6,73},[1446]={58.9,37.3,59.1,39.2,60.4,23.5,60.7,33.1,60.6,38.7,61.8,35.2,62.8,32.8,63.4,37.5,63.6,39.8,65.7,37.1}},false},
-[9026]={"Overmaster Pyron",52,52,1,{[1427]={26.3,77.2,26.6,78.7}},false},
 [9043]={"Scarshield Grunt",53,54,1,{[1428]={32.7,25.4}},false},
 [9077]={false,60,60,0,{[1418]={3.9,48.4}},false},
 [9082]={false,55,55,0,{[1418]={5.2,55.3}},false},
@@ -545,7 +539,6 @@ local mobs = {
 [49808]={"Grenhild Darktalon",25,25,0,{[1432]={36.6,48.4}},false},
 [185334]={"Isaac Pearson",22,22,0,{[1413]={61.9,38.6}},true},
 [185335]={"Summoned Incubus",20,20,0,{[1454]={50.2,51.3}},false},
-[203138]={"Anvilrage Overseer",48,49,1,{[1427]={25.3,74.9,26.9,84.8,32.5,85.9},[1428]={25.9,22.4}},false},
 [210845]={"Jixo Fusetaré",20,20,0,{[1442]={59.2,62.4}},true},
 [211022]={"Owen Thadd",40,40,0,{[1458]={73.4,32.8}},false},
 [211952]={"Armure d’omni-diffusion",60,60,1,{[1420]={53.7,56.4}},true},
@@ -1163,3 +1156,5 @@ for name, maps in pairs(nodes) do
 		end
 	end
 end
+
+-- drop chances players measured: [itemID] = { npcID, drops, kills, npcID, drops, kills, ... }

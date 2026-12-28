@@ -51,6 +51,10 @@ end
 function ns:MakeFarmReview(ui)
  local v=ui:view("Review")
  local page="Sources"
+ function v.current()return page end
+ function v:enter(section)
+  page=section;self.sampleFocus=nil;self.previousLap=false;self.timing=nil
+ end
  function ns:ShowSwitchSamples(d) v.sampleFocus=d;page="Samples";ui:open("Review") end
  function ns:ShowSwitchForecast() page="Forecast";ui:open("Review") end
  function ns:ShowSwitchResults() v.timing=nil;page="Results";ui:open("Review") end
@@ -60,18 +64,45 @@ function ns:MakeFarmReview(ui)
  function ns:ShowFarmLap() page="Lap";ui:open("Review") end
  function ns:ShowFarmTravel() page="Travel";ui:open("Review") end
  local buttons,controls={},{}
+ -- Only show siblings of the active task. An estimate, a switch result and
+ -- a sample are distinct pages, instead of all being highlighted as Travel.
+ local tabs={}
+ local function family(items)
+  for _,t in ipairs(items) do tabs[t[1]]=items end
+ end
+ family({{"Sources","Drops"},{"Runs","Run costs"},{"Best","Best farms"},{"Market","Price history"}})
+ family({{"Circuit","Settings"},{"Goals","Item goal"},{"Travel","Travel"},{"Lap","Lap plan"},{"Splits","Splits"},{"Yield","Yield"}})
+ family({{"Switch","Decide"},{"Results","Results"},{"Forecast","Forecast"},{"Samples","Samples"}})
+ local function tabRow()
+  if ui.tool then
+   local items=tabs[page]
+   local w=math.floor(514/#items)
+   for i,b in ipairs(buttons) do
+    local t=items[i]
+    b:SetShown(t~=nil)
+    if t then
+     b:ClearAllPoints();b:SetPoint("TOPLEFT",(i-1)*w,0);b:SetWidth(w-5)
+     b.destination=t[1];b:SetText(t[2]);b:SetSelected(t[1]==page)
+    end
+   end
+  else
+   for k,b in pairs(buttons) do b:SetSelected(k==page) end
+  end
+ end
  local function field(label,x,w,n,k)
   local f=v:box(label,x,w,n,true)
   controls[f]=k
   return f
  end
  local function action(title,x,w,k,fn)
-  controls[v:button(title,x,w,fn,true)]=k
+  local b=v:button(title,x,w,fn,true)
+  controls[b]=k
+  return b
  end
- local goal=field(L["Goal ID"],0,110,10,"Goals")
- local amount=field(L["Units"],115,86,7,"Goals")
- local trip=field(L["c / 1k yd"],0,140,10,"Circuit")
- local expense=field(L["Trip cost (c)"],0,153,13,"Runs")
+ local goal=field("Goal ID",0,110,10,"Goals")
+ local amount=field("Units",115,86,7,"Goals")
+ local trip=field("c / 1k yd",0,140,10,"Circuit")
+ local expense=field(ns.MakeFarmTools and "Live trip cost (c)" or "Trip cost (c)",0,153,13,"Runs")
  local function number(f)
   local t=f:GetText()
   if t:match("^%d+$") then return tonumber(t) end
@@ -89,50 +120,38 @@ function ns:MakeFarmReview(ui)
   controls[b]="Samples"
   return b
  end
- v.tripButton=sampleButton("trip",0,97)
- v.farmButton=sampleButton("farm",101,90)
- v.autoButton=sampleButton("auto",195,57)
- action("Results",256,74,"Samples",function()ns:ShowSwitchResults()end)
- action("Decide",260,69,"Yield",function()ns:ShowYieldSwitch()end)
- action("Results",252,78,"Switch",function()ns:ShowSwitchResults()end)
- action("Timing",265,66,"Results",function()
+ v.tripButton=sampleButton("trip",0,124)
+ v.farmButton=sampleButton("farm",130,115)
+ v.autoButton=sampleButton("auto",251,77)
+ action("Decide",226,104,"Yield",function()ns:ShowYieldSwitch()end)
+ action("Timing",214,105,"Results",function()
   v.timing=not v.timing
   local row=ui.rows[ui.selected]
   if row then ui.describe(row) end
  end)
- action("Decide",0,62,"Results",function()ns:ShowYieldSwitch()end)
- action("Yield",65,54,"Results",function()ns:ShowLapYield()end)
- action("Refresh",122,66,"Results",function()v:refresh()end)
- action("Forecast",191,71,"Results",function()ns:ShowSwitchForecast()end)
- action("Decide",0,71,"Forecast",function()ns:ShowYieldSwitch()end)
- action("Results",75,74,"Forecast",function()ns:ShowSwitchResults()end)
- action("Refresh",153,74,"Forecast",function()v:refresh()end)
- local buffer=v:button("Buffer",231,101,function()
+ action("Yield",0,95,"Results",function()ns:ShowLapYield()end)
+ action("Refresh",102,105,"Results",function()v:refresh()end)
+ action("Refresh",0,115,"Forecast",function()v:refresh()end)
+ local buffer=v:button("Buffer",122,155,function()
   local p=ns:FarmProfile()
   p.switchBuffer=not p.switchBuffer
   v:refresh()
  end,true)
  controls[buffer]="Forecast"
- action("Yield",0,64,"Switch",function()ns:ShowLapYield()end)
- action("Refresh",69,74,"Switch",function()v:refresh()end)
- action("Undo switch",148,99,"Switch",function()
+ action("Yield",0,95,"Switch",function()ns:ShowLapYield()end)
+ action("Refresh",102,96,"Switch",function()v:refresh()end)
+ action("Undo switch",205,122,"Switch",function()
   local _,msg=ns:UndoYieldSwitch();v:refresh();ui:message(msg)
  end)
- action("Yield",255,73,"Splits",function()ns:ShowLapYield()end)
- action("Splits",0,72,"Yield",function()ns:ShowLapClock()end)
- action("Circuits",77,85,"Yield",function()v:refresh()end)
- action("Refresh",167,88,"Yield",function()ns:DrawLapYield(ui,v,v.yieldKey)end)
- action("Splits",262,70,"Lap",function()ns:ShowLapClock()end)
- action("Lap plan",0,86,"Splits",function()ns:ShowFarmLap()end)
- action("Live",91,68,"Splits",function()v.previousLap=false;v:refresh()end)
- action("Last lap",164,87,"Splits",function()
+ action("Circuits",0,106,"Yield",function()v:refresh()end)
+ action("Refresh",113,106,"Yield",function()ns:DrawLapYield(ui,v,v.yieldKey)end)
+ action("Live",0,99,"Splits",function()v.previousLap=false;v:refresh()end)
+ action("Last lap",106,111,"Splits",function()
   if not ns.lastTimedLap or not ns.db.settings.record then return ui:message("Complete a timed lap first.") end
   v.previousLap=true;v:refresh()
  end)
- action("Lap plan",179,87,"Travel",function()ns:ShowFarmLap()end)
- action("Travel",0,72,"Lap",function()ns:ShowFarmTravel()end)
- action("Refresh",77,85,"Lap",function()v:refresh()end)
- action("Undo lap",167,89,"Lap",function()
+ action("Refresh",0,102,"Lap",function()v:refresh()end)
+ action("Undo lap",109,117,"Lap",function()
   local _,msg=ns:UndoFarmLap();v:refresh();ui:message(msg)
  end)
  action("Refresh",0,85,"Travel",function()v:refresh()end)
@@ -149,8 +168,11 @@ function ns:MakeFarmReview(ui)
   if not ns.FarmUInt(n,1e9) then return ui:message(L["Enter 0 to 1 billion copper per 1,000 yards."]) end
   ns:FarmProfile().cost=n; v:refresh()
  end)
- action(L["Set cost"],158,105,"Runs",function()
-  if not ns.farmSession then return ui:message(L["Start a session first."]) end
+ local setCost=action(ns.MakeFarmTools and "Set live cost" or "Set cost",158,125,"Runs",function()
+  if not ns.farmSession then return ui:message("Start a session first.") end
+  if v.costSession~=ns.farmSession then
+   v:refresh();return ui:message("Session changed. Check the live cost and enter it again.")
+  end
   local n=number(expense)
   if not ns.FarmUInt(n,1e12) then return ui:message(L["Enter a total cost in copper, up to 1 trillion."]) end
   ns.farmSession.expense=n; v:refresh()
@@ -159,13 +181,14 @@ function ns:MakeFarmReview(ui)
  function v:refresh()
   local p=ns:FarmProfile()
   v.switchContext=nil
+  v.costSession=nil
   v.samplesList,v.samplesHead=nil,nil
   v.forecastList,v.forecastHead=nil,nil
   v.resultLive,v.resultHead,v.resultState=nil,nil,nil
   v.yieldKey,v.yieldState=nil,nil
   v.travelRoute,v.travelTarget=nil,nil
   v.splitClock,v.splitLast,v.splitRoute,v.splitStops=nil,nil,nil,nil
-  for k,b in pairs(buttons) do b:SetSelected(k==page or (k=="Travel" and (page=="Lap" or page=="Splits" or page=="Yield" or page=="Switch" or page=="Results" or page=="Forecast" or page=="Samples"))) end
+  tabRow()
   for f,k in pairs(controls) do f:SetShown(k==page) end
   for _,f in ipairs(self.fields) do f:ClearFocus() end
   local rows={}
@@ -187,6 +210,8 @@ function ns:MakeFarmReview(ui)
     end)
   elseif page=="Runs" then
    local active=ns.farmSession
+   v.costSession=active
+   if ui.tool then expense:SetShown(active~=nil);setCost:SetShown(active~=nil) end
    expense:SetText(active and tostring(active.expense or 0) or "")
    local function hourly(r)return (r.value-r.expense)*.36/r.elapsed end
    local seconds,total=0,0
@@ -199,14 +224,14 @@ function ns:MakeFarmReview(ui)
    end
    local function show(r)
     local s=r.s
-    ui:detail(r.label,r.sub,{fmt(L["%s estimated after costs"],r.metric),
-     r.delta and fmt(L["%+.2fg/h vs prior run"],r.delta) or L["First recorded run"],
-     fmt(L["%.3fg best sale mix"],s.value/10000),fmt(L["%.3fg travel expense"],s.expense/10000),
-     fmt(L["%d matched windows"],s.samples),fmt(L["%d unpriced units"],s.unknown),
-     L["Zone records the start only."],L["Actual cash is in Sessions."]})
+    ui:detail(r.label,r.sub,{r.metric.." estimated after costs",
+     r.delta and fmt("%+.2fg/h vs prior run",r.delta) or "First recorded run",
+     fmt("%.3fg best sale mix",s.value/10000),fmt("%.3fg travel expense",s.expense/10000),
+     s.samples.." matched windows",s.unknown.." unpriced units",
+     "Zone records the start only.","Cash is in Session history."})
    end
-   ui:list(rows,(seconds>0 and fmt(L["Weighted %.2fg/h. "],total*.36/seconds) or "")..
-    (active and L["Set this run's total travel cost in copper."] or L["Finish a session to compare sale estimates."]),L["Details"],show,show)
+   ui:list(rows,(seconds>0 and fmt("Weighted %.2fg/h. ",total*.36/seconds) or "")..
+    (active and "Cost edits apply to the live session only, in copper." or seconds>0 and "Completed runs include recorded expenses." or "Finish a session to compare sale estimates."),"Details",show,show)
   elseif page=="Best" then
    if ns:EnsureData() then rows=ns:FarmBestRuns() end
    for _,g in ipairs(rows) do
@@ -293,6 +318,7 @@ function ns:MakeFarmReview(ui)
   end
  end
  function v:tick()
+  if page=="Runs" and v.costSession~=ns.farmSession then return v:refresh() end
   if page=="Samples" then
    local list=ns:FarmProfile().results
    local h=list[1]
@@ -313,6 +339,12 @@ function ns:MakeFarmReview(ui)
   if page=="Yield" then return ns:TickLapYield(ui,v) end
   if page=="Splits" then return ns:TickLapView(ui,v) end
   if page=="Goals" and ns:FarmProfile().goal and ui.rows[1] then ui.describe(ui.rows[1]) end
+ end
+ if ns.MakeFarmTools then
+  for i=1,6 do
+   buttons[i]=v:button("",0,80,function(b)ui:tool(b.destination)end)
+  end
+  return
  end
  for i,title in ipairs({"Sources","Runs","Best","Market","Circuit","Goals","Travel"}) do
   local k=title

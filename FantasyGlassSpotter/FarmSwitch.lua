@@ -158,6 +158,9 @@ end
 function ns:ApplyYieldSwitch(row)
  local stale="Comparison changed. Refresh and review again."
  if not row or not row.eligible or GetTime()-row.ctx.at>30 then return false,stale end
+ if self.farmSession and self.farmSession.breakActive or (self.FarmBreakReason and self:FarmBreakReason()) then
+  return false,"Return from AFK or revive before switching routes."
+ end
  local rows=self:YieldSwitchRows()
  local b
  for _,v in ipairs(rows) do if v.q.key==row.q.key then b=v;break end end

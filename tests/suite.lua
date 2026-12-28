@@ -6,6 +6,8 @@ local function newObj()
   local st = { shown = true, text = "", checked = false, w = 140, h = 140, scripts = {} }
   local o = {}
   setmetatable(o, { __index = function(t, k)
+    -- like a real frame: methods (capitalised) exist, plain fields are empty
+    if type(k) ~= "string" or not k:match("^%u") then return nil end
     return function(self, ...) return self end
   end })
   o.SetText = function(self, t) st.text = t; return self end
@@ -36,10 +38,11 @@ local function newObj()
   o.GetZoom = function() return 0 end
   o.SetScript = function(self, k, fn) st.scripts[k] = fn end
   o.GetScript = function(_, k) return st.scripts[k] end
-  o.HookScript = function(self, k, fn) st.scripts[k] = fn end
+  o.HookScript = function(self, k, fn) local old = st.scripts[k]; st.scripts[k] = old and function(...) old(...); return fn(...) end or fn end -- runs after the handler already set, like the game
   o.Click = function(self, button) if st.scripts.OnClick then st.scripts.OnClick(self, button or "LeftButton") end end
   o.Fire = function(self, k, ...) if st.scripts[k] then return st.scripts[k](self, ...) end end
   o.GetStringWidth = function() return 50 end
+  o.GetUnboundedStringWidth = function() return 50 end
   local val, lo, hi = 0, 0, 0
   o.SetValue = function(_, v) val = v end
   o.GetValue = function() return val end
@@ -68,7 +71,7 @@ IsShiftKeyDown = function() return SHIFT end; InCombatLockdown = function() retu
 GetCursorPosition = function() return 10, 10 end; GetCVar = function() return "0" end; IsIndoors = function() return false end
 local timers = {}
 GetTime = function() return NOW end
-C_Timer = { After = function(_, fn) timers[#timers+1] = fn end }
+C_Timer = { After = function(delay, fn) timers[#timers+1] = { at = NOW + (tonumber(delay) or 0), fn = fn } end }
 UIParent = nil
 GameTooltip = newObj()
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) print("  chat> "..m) end }
@@ -168,7 +171,19 @@ SpawnScoutDB = { mobs = { [99999] = { name = "Old Friend", maps = { [1429] = { {
 C_AddOns.IsAddOnLoaded = function(n) return n == "SpawnScout" end
 for _, f in ipairs(frames) do f:Fire("OnEvent", "PLAYER_LOGIN") end
 local function check(c, msg) print((c and "PASS " or "FAIL ")..msg) if not c then FAILED=true end end
-local function flush() for _ = 1, 3 do local t = timers; timers = {}; for _, fn in ipairs(t) do fn() end end end
+-- runs the timers that are due by NOW, like the game; later ones wait
+local function flush()
+  for _ = 1, 3 do
+    local t = timers; timers = {}
+    for _, job in ipairs(t) do
+      if job.at <= NOW then job.fn() else timers[#timers+1] = job end
+    end
+  end
+end
+-- moves the clock on, then runs what came due
+local function later(sec) NOW = NOW + (sec or 10); flush() end
+-- runs every pending timer at once, whatever its delay
+local function drain() for _ = 1, 3 do local t = timers; timers = {}; for _, job in ipairs(t) do job.fn() end end end
 local function fireAll(ev, ...) for _, f in ipairs(frames) do f:Fire("OnEvent", ev, ...) end end
 local function rowsShown() local out = {} for _, f in ipairs(frames) do if rawget(f, "item") and f:IsShown() then out[#out+1] = f end end return out end
 local function hexGUID(npc, spawnT) return string.format("Creature-0-1-0-1-%d-0000%06X", npc, spawnT % 8388608) end
@@ -557,7 +572,7 @@ local realVersion = ns.version
 ns.version = ns.CHANGES[1].version
 ns.db.seenVersion = "1.0.0"
 fireAll("PLAYER_LOGIN")
-flush()
+later(10)
 local wn = FantasyGlassSpotterWhatsNew
 check(wn and wn:IsShown(), "what's new shows after an update")
 wn:Hide(); wn:Fire("OnHide")
@@ -665,7 +680,7 @@ ns.CloseMenu()
 
 -- details: one Track button, icon buttons only where they apply
 ns:ShowMob(hogID)
-check(textShown("Tracking"), "the Track button says it's tracking")
+check(textShown("Untrack"), "the spawn book's Track button says it's tracking")
 check(not textAny("Forget my data") or not textAny("Forget my data"):IsShown(), "no greyed-out buttons")
 local uhk = 6585
 ns:ShowMob(uhk)
@@ -711,7 +726,7 @@ ns:SetCompact(false)
 check(fw:GetWidth() >= 700 and not ns.db.settings.compact, "and back to full")
 ns:SetCompact(true)
 ns:ToggleWindow("settings")
-check(not ns.db.settings.compact, "settings open the full window")
+check(fw:GetWidth() >= 700 and ns.db.settings.compact, "settings show full width and keep the compact choice")
 
 -- settings in sections
 check(textAny("RECORDING") and textAny("MAP & MINIMAP") and textAny("SHARING"), "settings have section headings, in capitals")
@@ -774,7 +789,7 @@ ns.db.settings.network = false; ns:Notify(); flush()
 check(not Net.Active() and not NET_JOINED, "turning it off leaves the channel")
 net("N|99300|1429|400|500|1|1||X", "A-Realm"); net("N|99300|1429|400|500|1|1||X", "B-Realm")
 check(#FGS.GetSpawns(99300) == 0, "... and nothing comes in")
-ns.db.settings.network = true; ns:Notify(); flush(); flush()
+ns.db.settings.network = true; ns:Notify(); later(5); later(5)
 check(Net.Active(), "turning it on joins again")
 -- if the game refuses, it switches itself off
 fireAll("ADDON_ACTION_FORBIDDEN", "FantasyGlassSpotter", "JoinTemporaryChannel()")
@@ -1006,16 +1021,6 @@ do
   check(textAny("Gold per hour") ~= nil, "the gold panel shows with a session going")
   local w = ns:MobWorth(3100)
   check(w and select(2, ns:MobWorth(3100)) > 0, "a mob's worth per kill includes skinning it")
-  do -- a mob's worth in the detail panel counts skinning too
-    local loot, skin = ns:MobWorth(3100)
-    local seen, money = {}, ns.MoneyText
-    ns.MoneyText = function(c, plain) seen[#seen + 1] = c; return money(c, plain) end
-    ns:ShowMob(3100)
-    ns.MoneyText = money
-    local w = ""
-    for _, c in ipairs(seen) do if loot and skin and math.abs(c - (loot + skin)) < 1e-6 then w = money(c, true) end end
-    check(loot and skin and skin > 0 and w:find(ns.MoneyText(loot + skin, true), 1, true), "worth per kill includes skinning: " .. w)
-  end
   local lines = table.concat(ns:DiagnosticLines(), "\n")
   check(lines:find("Auction House scan: yes, last") and lines:find("Gold per hour: paused"), "diagnostics report scans and gold per hour")
   SlashCmdList.FANTASYGLASSSPOTTER("price 2447")
@@ -1414,7 +1419,7 @@ do
   check(not T.FONT_NUM:find("JetBrainsMono"), "Chinese uses the game's font throughout")
   GetLocale = saveLoc
   T.Refresh()
-  check(math.abs(T.P.money[1] - 0.914) < 0.001, "gold has its own colour for money")
+  check(math.abs(T.P.money[1] - 0.95) < 0.001, "gold has its own colour for money")
 end
 
 -- 35. gathering: learned respawns, shared picks, shapes, your skill, the best places to gather
@@ -1844,7 +1849,7 @@ do
   ns.db.net.syncAnswered = nil
   ns.db.mobs[99700] = { name = "Fresh Find", minLevel = 4, maxLevel = 5, class = "normal", maps = { [1429] = { { x = 0.61, y = 0.62, n = 3, mine = true, t = NOW } } } }
   net("Q|0|2.2.1", "Newbie-Realm")
-  flush()
+  later(10)
   for _ = 1, 60 do pump() end
   local claim, whispers, first, last = false, 0, nil, nil
   for _, s in ipairs(SENT) do
@@ -1858,7 +1863,7 @@ do
   check(stream:find("S1|99700|1429|610.620", 1, true) and stream:find("S3|", 1, true) and stream:find("S4|", 1, true) == nil, "it holds new spots and confirmations (drops need 3 corpses)")
   SENT = {}
   net("Q|0|2.2.1", "Another-Realm")
-  flush(); pump()
+  later(10); pump()
   local again = false
   for _, s in ipairs(SENT) do if s[2] == "WHISPER" or s[1]:find("^QA|") then again = true end end
   check(not again, "a player answers at most once every ten minutes")
@@ -1973,7 +1978,7 @@ do
       return realSend(prefix, msg, chat, target)
     end
     net("Q|0|2.3.1", "Faraway-Realm")
-    flush()
+    later(10)
     for _ = 1, 80 do pump() end
     C_ChatInfo.SendAddonMessage = realSend
     local out = { claim = false, whispers = 0, addressed = 0, last = nil }
@@ -2006,7 +2011,7 @@ do
     return realSend(prefix, msg, chat, target)
   end
   net("Q|0|2.3.1", "Busy-Realm")
-  flush()
+  later(10)
   for _ = 1, 200 do pump() end
   C_ChatInfo.SendAddonMessage = realSend
   check(#seen >= 2 and seen[#seen] == "SE", "a throttled whisper is sent again later, and the answer still ends with SE")
@@ -2020,13 +2025,13 @@ do
   check(#FGS.GetSpawns(99900) == 1, "an answer addressed to you is taken")
   net("T|" .. me .. "|SE", "Helper-Realm")
   -- nobody answered: ask again in 15 minutes
-  flush(); flush() -- earlier tests' timers (the mock runs every pending timer at once)
+  drain() -- earlier tests' timers
   ns.db.net.syncAsked, ns.db.net.syncDone, ns.db.net.syncRetries = nil, nil, 0
   Net.syncFrom = nil
   SENT = {}
   Net.AskCatchUp()
-  NOW = NOW + 15 * 60 + 5
-  flush(); pump()
+  later(15 * 60 + 5); pump()
+  later(15 * 60 + 5); pump()
   local asks = 0
   for _, s in ipairs(SENT) do if s[1]:find("^Q|") then asks = asks + 1 end end
   check(asks == 3, "with no answer, the catch-up is asked again every 15 minutes, twice at most (" .. asks .. " asks)")

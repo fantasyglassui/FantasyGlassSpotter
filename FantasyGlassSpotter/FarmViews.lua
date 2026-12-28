@@ -78,9 +78,10 @@ local function tiles(map)
  if not ids or #ids<1 or #ids>64 then return end
  return layer,ids
 end
-function ns:FarmPreview(parent)
+ns.FarmMapTiles=tiles
+function ns:FarmPreview(parent,x,y)
  local canvas=CreateFrame("Frame",nil,parent)
- canvas:SetPoint("TOPLEFT",548,-157); canvas:SetSize(258,172); canvas:SetClipsChildren(true)
+ canvas:SetPoint("TOPLEFT",x or 548,-(y or 157)); canvas:SetSize(258,172); canvas:SetClipsChildren(true)
  local bg=canvas:CreateTexture(nil,"BACKGROUND",nil,-8); bg:SetAllPoints()
  bg:SetColorTexture(.045,.066,.09,1)
  local tilePool,dots,heat,labels,plates={},{},{},{},{}
@@ -174,6 +175,7 @@ function ns:FarmPreview(parent)
     used[cell]=true
     local d=texture(dots,i,"OVERLAY")
     d:SetSize(8,8); d:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+    if points.cool and d.SetVertexColor then d:SetVertexColor(1,1,1,p.cooling and .26 or 1) end
     d:SetPoint("CENTER",canvas,"TOPLEFT",258*p.x,-172*p.y)
    end
   end
@@ -338,10 +340,16 @@ function ns:MakeFarmViews(ui)
  search:SetScript("OnEnterPressed",function() search:ClearFocus(); gather:refresh() end)
 
  if self.MixFarmRoute then
-  gather:button(L["Add to active loop"],0,190,function()
+  gather:button("Add to active loop",0,121,function()
    ui:message(ns:MixFarmRoute(ui.rows[ui.selected]))
   end,true)
  end
+ gather:button("Professions",127,87,function()
+  ns.libraryReturn=ui.home and ui.home.last or "Farm"
+  local r=ui.rows[ui.selected]
+  if r and r.node and not gather.pending then return ns:OpenGatherBook(r.node,r.map) end
+  ns:OpenGatherBook(nil,nil,search:GetText(),kind~="fish" and kind or nil)
+ end,true)
  local routes=ui:view("Routes")
  local name=routes:box(L["Saved route name"],0,199,ns.RouteLimits.name+1)
  local pending
@@ -403,14 +411,16 @@ function ns:MakeFarmViews(ui)
  end
  local sessions=ui:view("Sessions")
  local showing="History"
+ function sessions.current()return showing end
+ function sessions:enter(section) showing=section end
  local filters={}
  local function edit(r) loadPrice(r.id) end
  local function showSession(r)
   local s=r.saved
-  ui:detail(r.label,r.sub,{fmt(L["%.1f minutes"],s.elapsed/60),fmt(L["%d personal kills"],s.kills),
-   fmt(L["%.2fg cash change"],s.cash/10000),fmt(L["%.2fg priced loot after fees"],s.estimate/10000),
-   fmt(L["%.2fg per hour after fees"],s.estimate*.36/s.elapsed),fmt(L["%d unpriced units"],s.unknown),
-   L["Cash and loot are separate."],L["Start zone is for reference only."]})
+  ui:detail(r.label,r.sub,{fmt("%.1f minutes",s.elapsed/60),s.kills.." personal kills",
+   s.cashUnavailable and "Cash unavailable" or fmt("%.2fg cash change",s.cash/10000),fmt("%.2fg priced loot after fees",s.estimate/10000),
+   fmt("%.2fg per hour after fees",s.estimate*.36/s.elapsed),s.unknown.." unpriced units",
+   "Cash and loot are separate.","Start zone is for reference only."})
  end
  function sessions:refresh(keep)
   for k,b in pairs(filters) do b:SetSelected(showing==k) end
@@ -476,10 +486,10 @@ function ns:MakeFarmViews(ui)
  local function showPrice(r)
   if ns.FarmSale then
    local q=ns:FarmSale(r.id)
-   return ui:detail(r.label,r.sub,{fmt(L["%s per unit"],r.metric),L[q.source],q.freshness,
-    q.vendor and fmt(L["Vendor   %dc"],q.vendor) or L["Vendor price unavailable"],
-    q.auction and fmt(L["Auction net   %.1fc"],q.auction) or L["No auction estimate"],
-    L["Best available   "]..L[q.choice],fmt(L["Fee   %.2f%%"],ns:FarmAuctionFee()),L["Review > Market for history"]})
+   return ui:detail(r.label,r.sub,{r.metric.." per unit",q.source,q.freshness,
+    q.vendor and fmt("Vendor   %dc",q.vendor) or "Vendor price unavailable",
+    q.auction and fmt("Auction net   %.1fc",q.auction) or "No auction estimate",
+    "Best available   "..q.choice,fmt("Fee   %.2f%%",ns:FarmAuctionFee()),"Tools > Price history"})
   end
   ui:detail(r.label,r.sub,{fmt(L["%s per unit"],r.metric),L[r.source],fmt(L["Auction fee   %.2f%%"],ns:FarmAuctionFee()),
    L["Enter the value of one item"],L["in copper. 10,000 copper = 1g."],L["Remove restores cached pricing"],L["from Spotter or Auctionator."]})

@@ -17,7 +17,7 @@ end
 
 local function entries()
 	local out = {}
-	local zone = filter == "zone" and C_Map.GetBestMapForUnit("player")
+	local zone = filter == "zone" and ns.CurrentMap()
 	for _, e in ipairs(ns.db.rareLog) do
 		if filter == "all" or (filter == "zone" and e.m == zone) or (filter == "watched" and ns.db.watchlist[e.id]) then
 			out[#out + 1] = e
@@ -74,7 +74,7 @@ local function makeRow(i)
 		else
 			ns:Preview(e.id, e.m)
 			if ns.OpenMap and ns.OpenMap.Present() then
-				C_Timer.After(0.1, function() ns.OpenMap.FlyTo(e.m, { { x = e.x, y = e.y } }) end)
+				ns.After(0.1, function() ns.OpenMap.FlyTo(e.m, { { x = e.x, y = e.y } }) end)
 			end
 		end
 	end)
@@ -177,7 +177,7 @@ local pending = false
 ns:OnChange(function()
 	if not win or not win:IsShown() or pending then return end
 	pending = true
-	C_Timer.After(0.5, function() pending = false; update() end)
+	ns.After(0.5, function() pending = false; update() end)
 end)
 
 -- keep the "x ago" times and LIVE tags fresh

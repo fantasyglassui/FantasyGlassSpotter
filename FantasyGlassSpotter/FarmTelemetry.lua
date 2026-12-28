@@ -23,14 +23,17 @@ function ns:RecordFarmCombat(subevent,source,dest,flags,direct)
  if not s or readable(subevent)~="PARTY_KILL" then return end
  source,dest=readable(source),readable(dest)
  if type(source)~="string" or type(dest)~="string" or #dest>160 or source=="" then return end
- if source~=readable(UnitGUID("player")) and source~=readable(UnitGUID("pet")) then return end
+ if source~=ns.ReadUnitGUID("player") and source~=ns.ReadUnitGUID("pet") then return end
  local npc=tonumber(dest:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-%x+$")
     or dest:match("^Vehicle%-%d+%-%d+%-%d+%-%d+%-(%d+)%-%x+$") or "")
  if not self.ValidID(npc) then return end
  if not direct then
   flags=readable(flags)
-  if type(flags)~="number" or not COMBATLOG_OBJECT_TYPE_NPC or not bit or not bit.band
-    or bit.band(flags,COMBATLOG_OBJECT_TYPE_NPC)==0 then return end
+  local mask=COMBATLOG_OBJECT_TYPE_NPC
+  if type(flags)~="number" or not (flags>=0 and flags<4294967296 and flags%1==0)
+    or type(mask)~="number" or mask<=0 or mask%1~=0 then return end
+  -- NPC is a single flag. Division also works on clients without bit.band.
+  if math.floor(flags/mask)%2~=1 then return end
  end
  if repeated(s,"seenKills",dest) then return end
  s.personalKills=(s.personalKills or 0)+1
@@ -54,6 +57,25 @@ local function lootPattern(fmt)
  end
  local pattern='^'..table.concat(parts)..'$'; patterns[fmt]={pattern,order}; return pattern,order
 end
+-- The single-item placeholder can otherwise swallow an invalid stack
+-- suffix or even a second hyperlink. Only accept one complete item link.
+local function linkedItem(text)
+ local first,last,id=text:find("|Hitem:(%d+)")
+ if not first or text:find("|H",last+1,true) then return end
+ -- Quantity-first locales must not accept an invalid count as part of %s.
+ if first>1 then
+  local prefix=text:sub(1,first-1)
+  if not (prefix:match("^%s*|c%x%x%x%x%x%x%x%x$") or prefix:match("^%s*|cn[%w_]+:$") or prefix:match("^%s*$")) then return end
+ end
+ local sep=text:sub(last+1,last+1)
+ if sep~=":" and sep~="|" then return end
+ local name=text:find("|h",last+1,true)
+ local finish=name and text:find("|h",name+2,true)
+ if not finish or finish==name+2 then return end
+ local tail=text:sub(finish+2)
+ if tail~="" and not tail:gsub("|r",""):match("^%s*$") then return end
+ return tonumber(id)
+end
 function ns:RecordFarmLoot(message,line)
  if self.clean then message=self.clean(message) end
  local s=self.farmSession; if not s or type(message)~='string' or #message>4096 then return end
@@ -61,7 +83,7 @@ function ns:RecordFarmLoot(message,line)
   if type(fmt)=='string' and fmt~='' then
    local pattern,order=lootPattern(fmt); local captures={message:match(pattern)}
    local id,n
-   for i,kind in ipairs(order) do local v=captures[i]; if v then if kind=='s' then id=tonumber(v:match('|Hitem:(%d+)')) elseif kind=='d' then n=tonumber(v) end end end
+   for i,kind in ipairs(order) do local v=captures[i]; if v then if kind=='s' then id=linkedItem(v) elseif kind=='d' then n=tonumber(v) end end end
    n=n or 1
    if self.ValidID(id) and n>=1 and n<=100000 then
     line=readable(line)
@@ -73,6 +95,7 @@ function ns:RecordFarmLoot(message,line)
     end
     s.lootRevision=(s.lootRevision or 0)+1
     s.loot=s.loot or {}; s.loot[id]=(s.loot[id] or 0)+n
+    if self.RunLoot then self:RunLoot(s,n,id) end
     if s.switchTrial then self:UpdateSwitchResult(s) end
     if self.CoachLoot then
      local ok,err=pcall(self.CoachLoot,self,s,id,n)
@@ -129,19 +152,21 @@ end
 function ns:FarmSummary(s,display)
  local now=GetTime()
  local elapsed=math.max(1,now-s.start)
- -- Capture one final quote per item for both summaries. Never persist the snapshot.
+ -- All live views share one price sample. Session close takes a fresh one.
+ -- The transient quote cache never enters either SavedVariables table.
  local quotes
- if not display and self.ArchiveFarmRun then quotes={} end
  local c=display and s.displayValue
  if not c or c.items~=s.lootRevision or c.prices~=self.farmPriceRevision or
-   c.provider~=Auctionator or now<c.at or now-c.at>=30 then
+   c.source~=(self.db.settings and self.db.settings.priceSource) or c.provider~=Auctionator or now<c.at or now-c.at>=30 then
+  if self.ArchiveFarmRun and (not display or self.LiveLedger) then quotes={} end
   local v,u,p=self:FarmLootValue(s,quotes)
-  c={value=v,unknown=u,priced=p,items=s.lootRevision,prices=self.farmPriceRevision,at=now,provider=Auctionator}
+  c={value=v,unknown=u,priced=p,items=s.lootRevision,prices=self.farmPriceRevision,at=now,provider=Auctionator,source=self.db.settings and self.db.settings.priceSource,quotes=quotes}
   if display then s.displayValue=c end
  end
  local value,unknown,priced=c.value,c.unknown,c.priced
  local fee=self:FarmAuctionFee(); local factor=1-fee/100
- return {quotes=quotes,fee=fee,elapsed=elapsed,kills=s.personalKills or 0,net=GetMoney()-s.money,loot=value,unknown=unknown,priced=priced,lootHourly=value*3600/elapsed, auctionNetEstimate=value*factor, auctionNetHourly=value*factor*3600/elapsed}
+ local wallet=s.money and self.ReadWallet()
+ return {quotes=quotes,fee=fee,elapsed=elapsed,kills=s.personalKills or 0,net=wallet and (wallet-s.money),loot=value,unknown=unknown,priced=priced,lootHourly=value*3600/elapsed, auctionNetEstimate=value*factor, auctionNetHourly=value*factor*3600/elapsed}
 end
 local f=CreateFrame('Frame')
 local function register(event)
@@ -156,6 +181,7 @@ register("PLAYER_ALIVE")
 register("PLAYER_UNGHOST")
 ns.farmWindowAvailable=register("LOOT_OPENED")
 
+
 local function closeSession()
  local s=ns.farmSession
  if not s or not ns.db then return end
@@ -165,13 +191,18 @@ local function closeSession()
  end
  -- A clean reload/logout is a session boundary. Save totals, never raw GUIDs or bag data.
  local summary=ns:FarmSummary(s)
- if summary.elapsed>=60 or summary.kills>0 or next(s.loot or {}) or summary.net~=0 then
+ if summary.elapsed>=60 or summary.kills>0 or next(s.loot or {}) or (summary.net and summary.net~=0) then
   ns:FinishFarmSession(s,summary,true)
  elseif s.switchTrial then
   ns:UpdateSwitchResult(s,"reload")
  end
  ns.farmSession=nil
 end
+
+-- Tools owns the combined logout handler. Standalone installations of
+-- the telemetry module still need their own session boundary.
+if ns.SetFarmLogoutHandler then ns.SetFarmLogoutHandler(closeSession)
+else register("PLAYER_LOGOUT") end
 
 f:SetScript("OnEvent",function(_,event,msg,...)
  local ok,err
@@ -211,7 +242,7 @@ function ns:ValidateFarmHistory()
    if type(s)=="table" and bounded(s.elapsed,31536000) and s.elapsed>=1
     and bounded(s.kills,1e9) and s.kills%1==0 and bounded(s.unknown,1e12) and s.unknown%1==0
     and bounded(s.estimate,1e28) and type(s.cash)=="number" and math.abs(s.cash)<1e18 then
-    clean[#clean+1]={elapsed=s.elapsed,kills=s.kills,unknown=s.unknown,estimate=s.estimate,cash=s.cash,
+    clean[#clean+1]={elapsed=s.elapsed,kills=s.kills,unknown=s.unknown,estimate=s.estimate,cash=s.cash,cashUnavailable=s.cashUnavailable==true or nil,
       map=self.ValidID(s.map) and s.map or nil,finished=bounded(s.finished,1e11) and math.floor(s.finished) or nil,auto=s.auto==true or nil}
    end
   end
@@ -225,7 +256,7 @@ function ns:FinishFarmSession(s,q,auto)
  self:ValidateFarmHistory()
  local list=self.db.farmHistory
  table.insert(list,1,{elapsed=q.elapsed,kills=q.kills,unknown=q.unknown,estimate=q.auctionNetEstimate,
-  cash=q.net,map=s.startMap,auto=auto or nil,finished=time and time() or nil})
+  cash=q.net or 0,cashUnavailable=q.net==nil or nil,map=s.startMap,auto=auto or nil,finished=time and time() or nil})
  list[21]=nil
  if s.switchTrial then self:UpdateSwitchResult(s,auto and 'reload' or 'ended') end
  s.closed=true
@@ -238,11 +269,15 @@ function ns:ShowFarmHistory()
  local rows=self.db.farmHistory or {}
  if #rows==0 then return self:Print(L["Stop a farming session to save its totals."]) end
  local seconds,loot,cash,unknown=0,0,0,0
+ local missing=false
  for i,s in ipairs(rows) do
   seconds=seconds+s.elapsed; loot=loot+s.estimate; cash=cash+s.cash; unknown=unknown+s.unknown
-  self:Print(string.format(L["#%d  %s  /  %.1f min  /  %d kills  /  %.2fg cash change  /  %.2fg priced loot  /  %d unpriced"],
-    i,s.map and string.format(L["started in %s"],self.GetMapName(s.map)) or L["start map unknown"],s.elapsed/60,s.kills,s.cash/10000,s.estimate/10000,s.unknown))
+  missing=missing or s.cashUnavailable
+  local amount=s.cashUnavailable and "Cash unavailable" or string.format("%.2fg cash change",s.cash/10000)
+  self:Print(string.format("#%d  %s  /  %.1f min  /  %d kills  /  %s  /  %.2fg priced loot  /  %d unpriced",
+    i,s.map and ("started in "..self.GetMapName(s.map)) or "start map unknown",s.elapsed/60,s.kills,amount,s.estimate/10000,s.unknown))
  end
- self:Print(string.format(L["%d sessions  /  %.2fg cash change per hour  /  %.2fg estimated loot after fees per hour  /  %d unpriced"],
-  #rows,cash*0.36/seconds,loot*0.36/seconds,unknown))
+ local rate=missing and "Cash rate unavailable" or string.format("%.2fg cash change per hour",cash*0.36/seconds)
+ self:Print(string.format("%d sessions  /  %s  /  %.2fg estimated loot after fees per hour  /  %d unpriced",
+  #rows,rate,loot*0.36/seconds,unknown))
 end

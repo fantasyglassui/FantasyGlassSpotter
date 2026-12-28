@@ -148,6 +148,7 @@ end
 function ns:NodeMenu(name, mapID)
 	local shown = self:NodeShown(name)
 	return self:OpenMenu(name, {
+		{ "Node details", function() self:OpenGatherBook(name,mapID) end, self:NodeIcon(name) },
 		{ shown and L["Hide from maps"] or L["Show on maps"], function() self:SetNodeShown(name, not shown) end, self:NodeIcon(name) },
 		{ L["Waypoint to the nearest one"], function()
 			local m, x, y = self:NearestNode(name)

@@ -12,11 +12,20 @@ ns.ICON_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
 ns.LOGO = "Interface\\AddOns\\FantasyGlassSpotter\\Media\\icon"
 ns.MINIMAP_ICON = "Interface\\AddOns\\FantasyGlassSpotter\\Media\\minimap" -- the spyglass alone, for round buttons
 ns.ISSUES_URL = "https://github.com/fantasyglassui/FantasyGlassSpotter/issues/new?template=bug_report.yml"
-do
-	local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata
-	local ok, v = pcall(get or function() end, ADDON, "Version")
-	ns.version = (ok and v) or "?"
+-- Some client builds expose both APIs but provide only a subset of
+-- metadata in the namespace. Keep an explicit mismatching tag visible.
+local function readMetadata(get,folder,field)
+ if type(get)~="function" then return end
+ local ok,v=pcall(get,folder,field)
+ if ok and type(v)=="string" and v:find("%S") then return v:match("^%s*(.-)%s*$") end
 end
+function ns.AddonMetadata(folder,field)
+ local api=type(C_AddOns)=="table" and C_AddOns.GetAddOnMetadata
+ local v=readMetadata(api,folder,field)
+ if v then return v end
+ if api~=_G.GetAddOnMetadata then return readMetadata(_G.GetAddOnMetadata,folder,field) end
+end
+ns.version=ns.AddonMetadata(ADDON,"Version") or "?"
 ns.ICON_COLORS = { -- matches the raid target icons 1..8
 	"ffff00", "ff7f00", "c040ff", "00ff00", "c0c0c0", "3399ff", "ff3333", "ffffff",
 }
@@ -27,10 +36,74 @@ local MAX_POINTS = 150       -- per mob, per map
 
 local issecret = _G.issecretvalue or function() return false end
 local function clean(v)
-	if v == nil or issecret(v) then return nil end
+	if issecret(v) or v == nil then return nil end
 	return v
 end
 ns.clean = clean
+
+-- An unavailable unit token has no identity. Avoid stale targets and
+-- never substitute the last visible unit for an unreadable one.
+local function unitText(fn,unit)
+ if type(fn)~="function" then return end
+ local ok,value=pcall(fn,unit)
+ if ok and type(clean(value))=="string" and value~="" then return value end
+end
+function ns.ReadUnitGUID(unit) return unitText(UnitGUID,unit) end
+
+-- An absent optional event must not abort the rest of a module. Keep the
+-- names local and report each once, even if several features listen.
+ns.missingEvents={}
+function ns.OptionalEvent(frame,event)
+ local ok,registered=pcall(frame.RegisterEvent,frame,event)
+ if ok and registered~=false then return true end
+ ns.missingEvents[event]=true
+ return false
+end
+-- Only allocate a fallback frame if this client cannot schedule a delay.
+-- Never replace the global timer API. Work posted by a callback waits for
+-- the next frame, including zero-delay auction batches.
+local afterFrame,queue,nextAt=nil,{},math.huge
+local function enqueue(job)
+ queue[#queue+1]=job
+ nextAt=math.min(nextAt,job.at)
+end
+local function dispatch(f)
+ local now=GetTime()
+ if now<nextAt then return end
+ local due=queue
+ queue,nextAt={},math.huge
+ for _,job in ipairs(due) do
+  if job.at>now then enqueue(job)
+  else
+   local ok,err=pcall(job.fn)
+   if not ok then ns:LogError("delayed update",err) end
+  end
+ end
+ if #queue==0 then f:Hide() end
+end
+function ns.After(delay,fn)
+ local api=type(C_Timer)=="table" and C_Timer.After
+ if type(api)=="function" then
+  local ok,accepted=pcall(api,delay,fn)
+  if ok and accepted~=false then return end
+ end
+ if not afterFrame then
+  afterFrame=CreateFrame("Frame")
+  afterFrame:SetScript("OnUpdate",dispatch)
+ end
+ enqueue({at=GetTime()+delay,fn=fn})
+ afterFrame:Show()
+end
+
+-- Wallet APIs can be temporarily unavailable on a loading screen or
+-- logout. Only use a real reading as the baseline for a cash change.
+function ns.ReadWallet()
+ if type(GetMoney)~="function" then return end
+ local ok,value=pcall(GetMoney)
+ if not ok then return end
+ value=clean(value)
+ if type(value)=="number" and value>=0 and value<1e18 and value%1==0 then return value end
+end
 function ns.ValidID(v) return type(v)=="number" and v>=1 and v<=2147483647 and v%1==0 end
 function ns.ValidCoordinate(v) return type(v)=="number" and v>=0 and v<=1 end
 
@@ -121,6 +194,8 @@ local defaults = {
 		priceSource = "ah",    -- "ah": Auction House prices (vendor when there's none), "vendor"
 		autoScan = false,      -- scan the Auction House when it opens (at most once an hour)
 		windowScale = 1,
+  glassPalette = "Mint", compact = false,
+  trackerFolded = false, trackerLocked = false,
 		filters = { rare = false, elite = false, level = false },
 		buttonAngle = 200,
 	},
@@ -138,6 +213,33 @@ local function applyDefaults(dst, src)
 end
 
 ---------------------------------------------------------------------------
+-- Only fill missing preferences. Preserve unfamiliar keys and collections
+-- added by earlier builds. Never treat a malformed flag as permission.
+local permissions={shareParty=true,shareGuild=true,network=true,acceptShared=true,record=true}
+local function repair(t,base)
+ for k,default in pairs(base) do
+  local v=t[k]
+  if type(default)=="table" then
+   if type(v)~="table" then v={};t[k]=v end
+   repair(v,default)
+  elseif type(v)~=type(default) or type(v)=="number" and (v~=v or math.abs(v)==math.huge) then
+   t[k]=default
+  end
+ end
+end
+function ns.NormalizeSettings(s,existingCharacter)
+ for k in pairs(permissions) do
+  if (existingCharacter or s[k]~=nil) and type(s[k])~="boolean" then s[k]=false end
+ end
+ repair(s,defaults.settings)
+ if s.windowScale<.5 or s.windowScale>2 then s.windowScale=1 end
+ if s.pinSize<8 or s.pinSize>32 or s.pinSize%1~=0 then s.pinSize=14 end
+ if s.rareCooldown<0 or s.rareCooldown>240 or s.rareCooldown%1~=0 then s.rareCooldown=10 end
+ if s.goldIdle<0 then s.goldIdle=10 end
+ if s.rareAlerts~="all" and s.rareAlerts~="watchlist" and s.rareAlerts~="off" then s.rareAlerts="all" end
+end
+function ns.IsPermission(k)return permissions[k] end
+
 -- Callbacks (UI / pins refresh when data changes)
 ---------------------------------------------------------------------------
 ns.listeners = {}
@@ -198,21 +300,43 @@ function ns.NpcIDFromGUID(guid)
 	return tonumber(npcID)
 end
 
+function ns.MapInfo(mapID)
+ if not ns.ValidID(mapID) or not C_Map or type(C_Map.GetMapInfo)~="function" then return end
+ local ok,info=pcall(C_Map.GetMapInfo,mapID)
+ if ok and type(clean(info))=="table" then return info end
+end
 function ns.GetMapName(mapID)
-	local ok,info = pcall(C_Map and C_Map.GetMapInfo,mapID)
-	if ok and type(info)=="table" and type(clean(info.name))=="string" and info.name~="" then return info.name end
+	local info=ns.MapInfo(mapID)
+	if info and type(clean(info.name))=="string" and info.name~="" then return info.name end
 	return L["Map "] .. tostring(mapID)
 end
 
+-- Use a map ID alone for lists. Navigation always needs a valid pair.
+local function currentMap()
+ local api=C_Map and C_Map.GetBestMapForUnit
+ if type(api)~="function" then return end
+ local id=clean(api("player"))
+ if ns.ValidID(id) then return id end
+end
+function ns.CurrentMap()
+ local ok,id=pcall(currentMap)
+ if ok then return id end
+end
+-- Called inside a protected read by position, native pins and rare markers.
+function ns.PositionXY(pos)
+ if not clean(pos) then return end
+ local x,y
+ if type(pos.GetXY)=="function" then x,y=pos:GetXY()
+ elseif type(pos)=="table" then x,y=pos.x,pos.y end
+ x,y=clean(x),clean(y)
+ if ns.ValidCoordinate(x) and ns.ValidCoordinate(y) then return x,y end
+end
 local function position()
-	local mapID = clean(C_Map.GetBestMapForUnit("player"))
-	if not ns.ValidID(mapID) then return nil end
-	local pos = clean(C_Map.GetPlayerMapPosition(mapID, "player"))
-	if not pos then return nil end
-	local x, y = pos:GetXY()
-	x, y = clean(x), clean(y)
-	if not ns.ValidCoordinate(x) or not ns.ValidCoordinate(y) or (x == 0 and y == 0) then return nil end
-	return mapID, x, y
+ local mapID=currentMap()
+ if not mapID or type(C_Map.GetPlayerMapPosition)~="function" then return end
+ local x,y=ns.PositionXY(C_Map.GetPlayerMapPosition(mapID,"player"))
+ if not x or (x==0 and y==0) then return end
+ return mapID,x,y
 end
 
 function ns.PlayerMapPos()
@@ -331,8 +455,7 @@ end
 -- a zone, city or dungeon map; never the world or a continent (where a "spot" covers half a continent)
 function ns.IsSpotMap(mapID)
 	if type(mapID) ~= "number" then return false end
-	local ok,info=pcall(C_Map and C_Map.GetMapInfo,mapID)
- if not ok then info=nil end
+ local info=ns.MapInfo(mapID)
 	return not (info and type(info.mapType) == "number" and info.mapType < 3)
 end
 
@@ -373,6 +496,7 @@ function ns:AddSighting(npcID, mapID, x, y, opts)
 	local isNew = addPoint(mob, mapID, x, y, { weight = opts.weight, q = opts.q or (opts.fromOthers and 0.3 or 0.5),
 		fromOthers = opts.fromOthers, net = opts.net })
 	if self.importCounts and isNew then self.importCounts.points=self.importCounts.points+1 end
+ if self.spawnBrowserOpen and (isNew or self.spawnFocus==npcID) then self.spawnRevision=(self.spawnRevision or 0)+1 end
  if self.FireAPI then self:FireAPI("SIGHTING", npcID, mapID, x, y, opts.fromOthers and "shared" or "mine") end
 	self:Notify()
 	return isNew
@@ -385,11 +509,11 @@ function ns:MarkSeen(guid) remember(guid,2,0) end -- (an exact marker sighting)
 local function recordUnit(unit)
 	if ns.ScanPaused and ns:ScanPaused() then return end
 	if not UnitExists(unit) then return end
-	local guid = clean(UnitGUID(unit))
+	local guid = ns.ReadUnitGUID(unit)
 	local npcID = ns.NpcIDFromGUID(guid)
 	if not npcID then return end
 
-	local name = clean(UnitName(unit))
+	local name = unitText(UnitName,unit)
 	if ns.db.tracked[npcID] then alertTracked(npcID, name, guid) end
 	local seen = seenGUID[guid]
 	if seen then
@@ -442,20 +566,53 @@ end
 local RANKS = { [0] = "normal", "elite", "rareelite", "worldboss", "rare" }
 ns.RANKS = RANKS
 
+local f = CreateFrame("Frame")
+-- Permit one new attempt after combat or an explicit installation check.
+-- Repeated map, search and price lookups must never become a retry loop.
+function ns:RetryDataLoad()
+ if not self.dataRetry or self.bundled or self.foreverPack then return end
+ if type(InCombatLockdown)=="function" then
+  local ok,busy=pcall(InCombatLockdown)
+  if not ok or busy then return end
+ end
+ self.dataTried,self.dataRetry=nil,nil
+end
+
 function ns:EnsureData()
-	if type(self.bundled)=="table" then return true end
+	if type(self.bundled)=="table" then
+		self.dataFailure,self.dataRetry=nil,nil
+		return true
+	end
 	if self.dataTried then return false end
 	self.dataTried = true
-	local load = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
+	local load = type(C_AddOns)=="table" and C_AddOns.LoadAddOn
+	local legacy=_G.LoadAddOn
 	local ok, loaded, reason
-	if load then ok, loaded, reason = pcall(load, "FantasyGlassSpotter_Data") end
+	if type(load)=="function" then ok,loaded,reason=pcall(load,"FantasyGlassSpotter_Data") end
+	-- Do not retry an explicit disabled/missing response or a partial load.
+	if not ok and not self.bundled and not self.foreverPack and type(legacy)=="function" and legacy~=load then
+		ok,loaded,reason=pcall(legacy,"FantasyGlassSpotter_Data")
+	end
 	if type(self.bundled)~="table" then
 		self.bundled=nil
-		self.dataFailure=reason or (ok and "incomplete" or "load failed")
+		self.dataFailure=type(reason)=="string" and reason or (ok and "incomplete" or "load failed")
+		if not self.foreverPack and not self.fieldIndex and not self.foreverSpawns then
+			if reason=="IN_COMBAT" or reason=="IN_COMBAT_LOCKDOWN" then
+				self.dataRetry="combat"
+				ns.OptionalEvent(f,"PLAYER_REGEN_ENABLED")
+				self:Print("Community data is unavailable during combat. Try again after combat.")
+				return false
+			elseif not ok or (not loaded and reason==nil) then
+				self.dataRetry="manual"
+				self:Print("Community data could not load. Run /fgs check to retry.")
+				return false
+			end
+		end
 		self:Print(L["The spawn database (FantasyGlassSpotter_Data) isn't installed or is disabled"]
 			.. (reason and (" (" .. tostring(reason) .. ")") or "") .. L[". Only your own sightings are available."])
 		return false
 	end
+	self.dataFailure,self.dataRetry=nil,nil
 	return true
 end
 
@@ -684,6 +841,7 @@ function ns:Track(npcID, name)
 	end
 	if not self.db.tracked[npcID] then
 		self.db.tracked[npcID] = nextIcon(self.db)
+		self.spawnRevision=(self.spawnRevision or 0)+1
 		if self.FireAPI then self:FireAPI("TRACKED_CHANGED", npcID, true) end
 	end
 	local info = self:MobInfo(npcID)
@@ -695,6 +853,7 @@ end
 function ns:Untrack(npcID)
 	if not npcID or not self.db.tracked[npcID] then return end
 	self.db.tracked[npcID] = nil
+	self.spawnRevision=(self.spawnRevision or 0)+1
 	if self.FireAPI then self:FireAPI("TRACKED_CHANGED", npcID, false) end
 	local info = self:MobInfo(npcID)
 	self:Print(L["Stopped tracking "] .. (info and info.name or npcID))
@@ -706,14 +865,14 @@ function ns:ToggleTrack(npcID)
 end
 
 function ns:TrackTarget()
-	local guid = clean(UnitGUID("target"))
+	local guid = ns.ReadUnitGUID("target")
 	local npcID = self.NpcIDFromGUID(guid)
 	if not npcID then
 		self:Print(L["Target an NPC first."])
 		return
 	end
 	self:RecordUnit("target")
-	self:Track(npcID, clean(UnitName("target")))
+	self:Track(npcID, unitText(UnitName,"target"))
 end
 
 -- points, sightings (your own), maps, recordedPoints, databasePoints
@@ -768,7 +927,7 @@ end
 -- for the key binding: the target's nearest spawn if it has any, else the closest spawn of any tracked mob
 -- in your zone, else the nearest spawn of the first tracked mob
 function ns:WaypointNearestTracked()
-	local target = self.NpcIDFromGUID and self.NpcIDFromGUID(UnitGUID("target"))
+	local target = self.NpcIDFromGUID and self.NpcIDFromGUID(ns.ReadUnitGUID("target"))
 	if target and self:NearestSpawn(target) then return self:SetWaypoint(target) end
 	local bestID, bestD, firstID
 	for id in pairs(self.db.tracked) do
@@ -781,18 +940,46 @@ function ns:WaypointNearestTracked()
 	self:SetWaypoint(id)
 end
 
-function ns:WaypointAt(mapID, x, y, title, quiet)
-	if type(TomTom)=="table" and type(TomTom.AddWaypoint)=="function" then
-  local ok,handle=pcall(TomTom.AddWaypoint,TomTom,mapID,x,y,{title=title})
-  if not ok then self:LogError("TomTom",handle);return false end
-		if quiet then return handle end
-	elseif C_Map and C_Map.SetUserWaypoint and UiMapPoint and C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(mapID) then
-		if C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y)) == false then return false end
-		if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
-			C_SuperTrack.SetSuperTrackedUserWaypoint(true)
-		end
-	elseif quiet then return false end
-	if not quiet then self:Print(string.format("%s: %s %.1f, %.1f", title or "?", self.GetMapName(mapID), x * 100, y * 100)) end
+-- Route pins must be removable and distinguishable from user pins.
+-- Manual requests can still use a provider with only a placement API.
+function ns.WaypointProvider(route)
+ if type(TomTom)=="table" and type(TomTom.AddWaypoint)=="function"
+   and (not route or type(TomTom.RemoveWaypoint)=="function") then return "TomTom",TomTom end
+ if type(C_Map)=="table" and type(C_Map.SetUserWaypoint)=="function"
+   and type(C_Map.CanSetUserWaypointOnMap)=="function"
+   and type(UiMapPoint)=="table" and type(UiMapPoint.CreateFromCoordinates)=="function"
+   and (not route or (type(C_Map.GetUserWaypoint)=="function" and type(C_Map.ClearUserWaypoint)=="function")) then
+  return "built-in"
+ end
+end
+
+local function placePin(map,x,y,title,route)
+ local name,provider=ns.WaypointProvider(route)
+ if provider then
+  local uid=provider:AddWaypoint(map,x,y,{title=title})
+  if not uid then return false end
+  return uid
+ end
+ if not name or not C_Map.CanSetUserWaypointOnMap(map) then return false end
+ local point=UiMapPoint.CreateFromCoordinates(map,x,y)
+ if not point or C_Map.SetUserWaypoint(point)==false then return false end
+ -- A blocked arrow does not undo an already placed pin. Retain ownership.
+ if C_SuperTrack and type(C_SuperTrack.SetSuperTrackedUserWaypoint)=="function" then
+  pcall(C_SuperTrack.SetSuperTrackedUserWaypoint,true)
+ end
+ return true
+end
+function ns:WaypointAt(mapID,x,y,title,quiet,route)
+ if not self.ValidID(mapID) or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return false end
+ local ok,uid=pcall(placePin,mapID,x,y,title,route)
+ if not quiet then
+  self:Print(string.format("%s: %s %.1f, %.1f",title or "?",self.GetMapName(mapID),x*100,y*100))
+ end
+ if not ok then
+  self:LogError("waypoint",uid)
+  return false
+ end
+ return uid
 end
 
 ---------------------------------------------------------------------------
@@ -800,6 +987,19 @@ end
 ---------------------------------------------------------------------------
 -- the bundled name, else the game's (items only the game names come without one: their names are
 -- Blizzard's); nil until the game has loaded the item, which is then asked for
+-- Keep the same vendor price on the plan, the gold panel and Review.
+local function vendorQuote(get,id)
+ if type(get)~="function" then return end
+ local ok,_,_,_,_,_,_,_,_,_,_,price=pcall(get,id)
+ if ok and type(clean(price))=="number" and price>0 and price<1e12 then return price end
+end
+function ns.VendorQuote(id)
+ if not ns.ValidID(id) then return end
+ local get=type(C_Item)=="table" and C_Item.GetItemInfo
+ local price=vendorQuote(get,id)
+ if price then return price end
+ if get~=_G.GetItemInfo then return vendorQuote(_G.GetItemInfo,id) end
+end
 function ns:ItemName(itemID)
 	local it = self.items and self.items[itemID]
 	local name = (self.itemNames and self.itemNames[itemID]) or (it and it[1]) or nil
@@ -807,8 +1007,12 @@ function ns:ItemName(itemID)
 	-- the game's own (translated) name first; the community pack's name only while the game hasn't loaded it
 	if C_Item and C_Item.GetItemNameByID then
 		local ok, n = pcall(C_Item.GetItemNameByID, itemID)
-		if ok and type(n) == "string" and n ~= "" then return n end
+		if ok and type(clean(n)) == "string" and n ~= "" then return n end
 		if C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
+	end
+	if type(_G.GetItemInfo)=="function" then
+		local ok,n=pcall(_G.GetItemInfo,itemID)
+		if ok and type(clean(n))=="string" and n~="" then return n end
 	end
 	return self.foreverItemNames and self.foreverItemNames[itemID] or nil
 end
@@ -948,7 +1152,8 @@ local function migrateFromSpawnScout()
 	local old = _G.SpawnScoutDB
 	local db = ns.db
 	local isAddOnLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
-	local oldRunning = isAddOnLoaded and isAddOnLoaded("SpawnScout")
+	local probed,active=pcall(isAddOnLoaded,"SpawnScout")
+	local oldRunning=probed and active
 	if type(old) == "table" and not db.migratedFrom then
 		for _, k in ipairs({ "mobs", "tracked", "kills", "respawn", "rareLog", "watchlist", "rareAlerted" }) do
 			if type(old[k]) == "table" and next(old[k]) then
@@ -971,30 +1176,39 @@ local function migrateFromSpawnScout()
 	end
 end
 
-local f = CreateFrame("Frame")
 f:RegisterEvent("ADDON_LOADED")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= ADDON then return end
 		if type(FantasyGlassSpotterDB)~="table" then FantasyGlassSpotterDB={} end
+		local saved=FantasyGlassSpotterDB.settings
+		if saved~=nil and type(saved)~="table" then
+			FantasyGlassSpotterDB.settings={}
+			ns.NormalizeSettings(FantasyGlassSpotterDB.settings,true)
+		end
 		applyDefaults(FantasyGlassSpotterDB, defaults)
 		ns.db = FantasyGlassSpotterDB
+  ns.NormalizeSettings(ns.db.settings)
   ns:ValidateSavedData()
 		f:UnregisterEvent("ADDON_LOADED")
-		f:RegisterEvent("PLAYER_TARGET_CHANGED")
-		f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
-		f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+		ns.OptionalEvent(f,"PLAYER_TARGET_CHANGED")
+		ns.OptionalEvent(f,"UPDATE_MOUSEOVER_UNIT")
+		ns.OptionalEvent(f,"NAME_PLATE_UNIT_ADDED")
 		if ns.OnReady then ns:OnReady() end
 	elseif event == "PLAYER_LOGIN" then
 		migrateFromSpawnScout()
   applyDefaults(ns.db,defaults)
+  ns.NormalizeSettings(ns.db.settings)
   ns:ValidateSavedData()
 		-- 2.0.0's presets switched every herb and ore on, which slows the game: start from none
 		if ns.db and not ns.db.nodesCleared201 then
 			wipe(ns.db.settings.nodes)
 			ns.db.nodesCleared201 = true
 		end
+	elseif event=="PLAYER_REGEN_ENABLED" then
+		f:UnregisterEvent("PLAYER_REGEN_ENABLED")
+		if ns.dataRetry=="combat" then ns:RetryDataLoad() end
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		ns:RecordUnit("target")
 	elseif event == "UPDATE_MOUSEOVER_UNIT" then

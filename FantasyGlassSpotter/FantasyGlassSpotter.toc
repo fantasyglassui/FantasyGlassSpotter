@@ -1,12 +1,13 @@
 ## Interface: 16001
-## Title: |cff33ccffFantasy Glass|r Spotter
+## Title: |cff33ccffFantasy Glass|r Spotter |cfff1d197Reforged|r
 ## Notes: Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, in a fantasy glass look. Type /fgs.
 ## Notes-frFR: Apparitions de monstres, rares, patrouilles, herbes, minerai et itinéraires de farm sur vos cartes, dans un style de verre fantastique. Tapez /fgs.
 ## X-License: GPL-3.0
 ## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
 ## X-Curse-Project-ID: 1882649
 ## Author: DustyMouse
-## Version: 3.2.0
+## Version: 4.0.0
+## X-Build: Reforged
 ## OptionalDeps: OpenMap, TomTom, FantasyGlassUI, Questie, AetherGuide, Auctionator
 ## SavedVariables: FantasyGlassSpotterDB
 ## SavedVariablesPerCharacter: FantasyGlassSpotterFarmDB
@@ -88,5 +89,25 @@ CoachDetour.lua
 CoachFallback.lua
 CoachLiveStops.lua
 CoachView.lua
+Reforged.lua
+FarmLive.lua
+ReforgedMap.lua
+FarmTools.lua
+PlanIntel.lua
+ReviewLedger.lua
+ReforgedReview.lua
+Discovery.lua
+Library.lua
+SpawnIntel.lua
+SpawnRoutes.lua
+SpawnBook.lua
+GatherIntel.lua
+GatherBook.lua
+GroupFarm.lua
+GroupView.lua
+InterfaceProfiles.lua
+SettingsView.lua
+ReforgedUI.lua
 FarmDashboard.lua
+Installation.lua
 Slash.lua

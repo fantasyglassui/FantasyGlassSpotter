@@ -186,7 +186,7 @@ local function mapIndex(mapID)
 			end
 		end
 	end
-	index[mapID] = idx
+	index={[mapID]=idx} -- only the active zone is queried by spot learning
 	return idx
 end
 
@@ -258,7 +258,8 @@ local function settleVisits()
 end
 
 function ns:SpotLooksMoved(npcID, mapID, x, y)
-	local e = self.db.absent[spotKey(npcID, mapID, x, y)]
+	if not next(self.db.absent) then return false,0 end
+ local e = self.db.absent[spotKey(npcID, mapID, x, y)]
 	return e ~= nil and not e.ok and e.v >= MOVED_VISITS, e and e.v or 0
 end
 
@@ -285,6 +286,8 @@ end
 -- the scan
 ---------------------------------------------------------------------------
 local scanAcc, sweepAcc = 0, 0
+local plates={}
+for i=1,40 do plates[i]="nameplate"..i end
 local frame = CreateFrame("Frame")
 ns.perfFrames = ns.perfFrames or {}
 ns.perfFrames["patrol & spot learning"] = frame
@@ -295,7 +298,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 		scanAcc = 0
 		if UnitExists("target") then ns:RecordUnit("target") end
 		for i = 1, 40 do
-			local u = "nameplate" .. i
+			local u = plates[i]
 			if UnitExists(u) then ns:RecordUnit(u) end
 		end
 	end

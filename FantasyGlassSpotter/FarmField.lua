@@ -78,11 +78,11 @@ end
 
 -- Older data folders can still provide basic sightings. Only enable the Field
 -- tools when all of the community layers needed by this view are available.
-local packDigest="891efdccc43648bd7d732c1035932da924121ff90d005da40001b53d09cabffd"
+local packDigest="e5da74f526003545b47d7aef191f0300a2f73c830a9ee8e22fa668082615a34a"
 function ns:FieldReady()
  local f=self.fieldIndex
- return type(self.FarmUInt)=="function" and type(f)=="table" and f.version=="36" and f.digest==packDigest
-  and type(self.foreverPack)=="table" and self.foreverPack.version==36
+ return type(self.FarmUInt)=="function" and type(f)=="table" and f.version=="39" and f.digest==packDigest
+  and type(self.foreverPack)=="table" and self.foreverPack.version==39
   and self.ForeverCommunityDigest==packDigest and self.ForeverGatheringDigest==packDigest
   and self.ForeverContainersDigest==packDigest and type(f.materials)=="table"
   and type(f.rare)=="table" and type(f.objects)=="table"
@@ -270,8 +270,8 @@ function ns:FieldCheck(inspectOnly)
   a.materials=a.materials+1
  end
  -- Version and per-layer stamps were checked by FieldReady. Verify content as well.
- a.complete=a.mapped==1184 and a.mobs==7814 and a.loot==4273 and a.skins==509
-  and a.objects==52 and a.materials==44 and a.nodes==1103 and a.chest==64 and a.rare==26 and a.fish==0
+ a.complete=a.mapped==1203 and a.mobs==8051 and a.loot==4396 and a.skins==514
+  and a.objects==53 and a.materials==45 and a.nodes==1116 and a.chest==65 and a.rare==27 and a.fish==0
   and a.flags==0 and a.duplicates==0
  if inspectOnly then return a end
  local p=self:FarmProfile()
@@ -285,6 +285,11 @@ function ns:MakeFieldView(ui)
  local field=ui:view("Field")
  local filter=field:box(L["Name, zone or ID"],0,158,80)
  local page,buttons="Favorites",{}
+ function field.current()return page end
+ function field:enter(section)
+  if page~=section then filter:SetText("") end
+  page=section
+ end
  local function describe(r)
   local info={}
   local pts=ns:FarmPlanPoints(r)
@@ -342,11 +347,16 @@ function ns:MakeFieldView(ui)
   ops[label]=field:button(label,x,w,fn,true)
  end
  local function selection()return ui.rows[ui.selected]end
+ op("Community",0,165,function() ui:go("Group","Community") end)
  op("Watch",0,79,function()
   local r=selection()
   if r and r.rare then ns:ToggleWatch(r.npc); field:refresh() end
  end)
  op("Favorite",85,87,function() ui:message(ns:SaveFarmFavorite(selection())) end)
+ op("Inspect",178,82,function()
+  local r=selection()
+  if r and r.rare then ns:OpenSpawnBook("rares",r.npc,r.map) end
+ end)
  op("Remove",0,92,function()
   local r=selection()
   if r and r.slot then table.remove(ns:FarmProfile().presets,r.slot);field:refresh() end
@@ -358,7 +368,9 @@ function ns:MakeFieldView(ui)
  function field:refresh()
   self.pending=nil
   for title,b in pairs(buttons) do b:SetSelected(page==title) end
+  ops.Community:SetShown(page=="Data")
   ops.Watch:SetShown(page=="Rares")
+  ops.Inspect:SetShown(page=="Rares")
   ops.Favorite:SetShown(page=="Rares" or page=="My finds")
   ops.Remove:SetShown(page=="Favorites")
   ops.Tracker:SetShown(page=="Favorites")

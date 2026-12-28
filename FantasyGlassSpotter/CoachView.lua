@@ -57,8 +57,8 @@ function ns:MakeCoachView(ui)
  setFields()
  local kind=v:button(mode,275,77,function(b)
   mode=({Loot="Skin",Skin="Gather",Gather="Loot"})[mode]
-  b:SetText(L[mode]);pending=nil
-  ui:message(fmt(L["Choose Plan to apply %s to the item IDs."],L[mode]))
+  b:SetText(mode);pending=nil
+  ui:message("Choose Set plan to apply "..mode.." to the item IDs.")
  end)
  local function apply()
   local ok,msg=ns:CoachPlan(input:GetText(),minutes:GetText(),mode)
@@ -66,7 +66,7 @@ function ns:MakeCoachView(ui)
   setFields();page="Compare";v:refresh()
  end
  input:SetScript("OnEnterPressed",apply);minutes:SetScript("OnEnterPressed",apply)
- local plan=v:button("Plan",356,69,apply)
+ local plan=v:button("Set plan",356,69,apply)
  local function confirm(key,msg)
   if pending and pending.key==key and pending.route==ns.route and pending.session==ns.farmSession
    and GetTime()<pending.untilTime then pending=nil;return true end
@@ -103,7 +103,7 @@ function ns:MakeCoachView(ui)
  local function launch(r)
   if trip then return ui:message(L["Save or cancel the trip estimate first."]) end
   if input:GetText()~=modeText(c) or tonumber(minutes:GetText())~=c.minutes or mode~=c.mode then
-   return ui:message(L["Choose Plan to apply the edited targets first."])
+   return ui:message("Choose Set plan to apply the edited targets first.")
   end
   if not r or r.active then return ui:message(L["Already on this route."]) end
   if r.origin~=ns.PlayerMapPos() then v:refresh();return ui:message(L["Zone changed. Compare the updated times."]) end
@@ -254,7 +254,7 @@ function ns:MakeCoachView(ui)
   if alarm then msg="Reminder in "..ns.FormatDuration(alarm.due-GetTime()).."   /   "..alarm.title end
   local function remind(r)
    if input:GetText()~=modeText(c) or tonumber(minutes:GetText())~=c.minutes or mode~=c.mode then
-    return ui:message("Choose Plan to apply edited targets first.")
+    return ui:message("Choose Set plan to apply edited targets first.")
    end
    local ok,note=ns:CoachRemind(r)
    cancelSplit:SetShown(ok or not not alarm)
@@ -329,7 +329,7 @@ function ns:MakeCoachView(ui)
   shownRun=nil
   if s and s.zoneRun then return checklist(false) end
   if edited() then
-   return ui:empty("Choose Plan to apply your edits before checking zones.")
+   return ui:empty("Choose Set plan to apply your edits before checking zones.")
   end
   local rows,msg=ns:CoachZones()
   track:SetText("Track run");track:SetShown(#rows>0)
@@ -391,6 +391,13 @@ function ns:MakeCoachView(ui)
   exclude,strict=map,knownOnly
   page="Revise";v:refresh()
  end
+ function v.current() return page end
+ function v:enter(section)
+  ns:SyncCoach()
+  page=section
+  if page=="Loops" then loopIndex,openSweep=nil,false end
+  if page=="Revise" then exclude,strict=nil,nil end
+ end
  function v:refresh(keep)
   if not keep then pending=nil;elapsed=0;tripFields(nil);breakdown=false end
   decision:SetText(c.checkpoint and not ns.farmSession and "Resume" or "Stay")
@@ -441,9 +448,9 @@ function ns:MakeCoachView(ui)
   elseif page=="Compare" and elapsed%30==0 then compare(true) end
  end
  local x=0
- for i,k in ipairs({"Compare","List","Heat","Timers","Records","Zones"}) do
+ for i,k in ipairs({"Compare","List","Heat","Zones"}) do
   local key=k
-  local width=({64,38,42,52,59,49})[i]
+  local width=({85,77,77,79})[i]
   buttons[key]=v:button(key,x,width,function()
    if key=="Zones" and trip then return ui:message("Save or cancel the trip estimate first.") end
    if page==key and key=="Heat" then heatValue=not heatValue end
@@ -469,7 +476,7 @@ function ns:MakeCoachView(ui)
  buttons.Split=v:button("Split",625,45,function()
   if trip then return ui:message("Save or cancel the trip estimate first.") end
   if input:GetText()~=modeText(c) or tonumber(minutes:GetText())~=c.minutes or mode~=c.mode then
-   return ui:message("Choose Plan to apply edited targets first.")
+   return ui:message("Choose Set plan to apply edited targets first.")
   end
   page="Split";v:refresh()
  end,true)

@@ -88,7 +88,7 @@ local function build(self,k,v,c,bonus,active,now,prices)
    if qty>0 then f.hits=f.hits+1 end
   end
   f.rate=f.units*3600/q.seconds
-  if f.units>0 then
+  if f.units>0 and prices then
    if prices[id]==nil then prices[id]=self:FarmSale(id).best or false end
    if prices[id] then sales=sales+prices[id]*f.units else missing=missing+f.units end
   end
@@ -105,7 +105,7 @@ local function build(self,k,v,c,bonus,active,now,prices)
   q.items[#q.items+1]=f
  end
  q.unknown=missing
- if missing==0 then q.gold=sales*.36/q.seconds end
+ if prices and missing==0 then q.gold=sales*.36/q.seconds end
  if q.ready and not q.sparse then
   q.laps=math.ceil(laps)
   q.eta=q.laps*q.seconds/n
@@ -117,12 +117,14 @@ local function build(self,k,v,c,bonus,active,now,prices)
  q.sub=fmt("%s   /   %d laps   /   %.1f units/h   /   %d dry",q.start,n,q.rate,q.dry)
  return q
 end
-function ns:LapYieldRows()
+function ns:LapYieldRows(purpose)
  local p=self:FarmProfile()
  local c=p.coach
  if not self.db.settings.record then return {},"Enable recording to review completed laps." end
  if not c.key then return {},"Set a Coach item plan before comparing laps." end
  local rows,prices,now={}, {},math.floor(time())
+ -- Saved route previews need timings only. Avoid touching price histories.
+ if purpose=="planning" then prices=nil end
  local bonus=self.FarmBonus(p)
  local active=self.route and self.LapCircuitKey(self.route,bonus)
  for k,v in pairs(p.lapHistory) do

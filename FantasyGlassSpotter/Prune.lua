@@ -35,7 +35,7 @@ function ns:PruneSaved()
 	-- spots passed without counting anything, confirmed ones (seeing the mob resets them anyway),
 	-- and counts gone stale
 	for key, e in pairs(db.absent) do
-		if type(e) ~= "table" or e.ok or (e.v or 0) == 0 or now - (e.t or 0) > ABSENT_FOR then
+		if type(e) ~= "table" or e.ok or type(e.v)~="number" or e.v==0 or type(e.t)~="number" or now-e.t>ABSENT_FOR then
 			if not (type(e) == "table" and e.pending) then db.absent[key] = nil; gone.absent = gone.absent + 1 end
 		end
 	end
@@ -59,7 +59,7 @@ function ns:PruneSaved()
 
 	local here = self.MarketKey and self.MarketKey()
 	for key, s in pairs(db.market) do
-		if key ~= here and (type(s) ~= "table" or now - (s.t or 0) > PRICES_FOR) then db.market[key] = nil; gone.prices = gone.prices + 1 end
+		if key ~= here and (type(s) ~= "table" or type(s.t)~="number" or now-s.t>PRICES_FOR) then db.market[key] = nil; gone.prices = gone.prices + 1 end
 	end
 
 	if count(db.routeStats) > ROUTES_KEPT then
@@ -79,7 +79,7 @@ function ns:SavedSummary()
 	local spots = 0
 	for _, mob in pairs(db.mobs) do for _, pts in pairs(mob.maps or {}) do spots = spots + #pts end end
 	local prices = 0
-	for _, s in pairs(db.market) do if type(s) == "table" and s.prices then prices = prices + count(s.prices) end end
+	for _, s in pairs(db.market) do if type(s) == "table" and type(s.prices)=="table" then prices = prices + count(s.prices) end end
 	return string.format("%d mobs, %d spots, %d kill lists, %d empty-spot counts, %d patrol mobs, %d prices, %d routes",
 		count(db.mobs), spots, count(db.kills), count(db.absent), count(db.patrols), prices, count(db.routeStats))
 end
@@ -88,7 +88,7 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function()
 	-- a little after logging in, when nothing else is busy
-	C_Timer.After(20, function()
+	ns.After(20, function()
 		if not ns.db then return end
 		local ok, err = pcall(ns.PruneSaved, ns)
 		if not ok then ns:LogError("tidying saved data", err) end

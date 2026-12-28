@@ -18,6 +18,9 @@ local PREVIEW_W, PREVIEW_H = DET_W, 130
 
 local win, body, mid, det, settingsPanel, listObj, gath, farmCard, raresTop
 local tabButtons = {}
+local library,libraryQuery
+local spawnBook,spawnRequest,spawnMode
+local gatherBook,gatherRequest
 local state = {
 	tab = nil, zone = nil, selected = nil, mapList = nil, mapIdx = 1,
 	searchMode = "mobs", item = nil, rareView = "live",
@@ -517,9 +520,9 @@ local function updateDetail()
 	local up, upRole = "?", "faint"
 	if rankN == 0 then up, upRole = L["Up now"], "good"
 	elseif rankN == 1 then up, upRole = "~" .. ns.FormatDuration(secs), "warn"
-	elseif rankN == 2 then up, upRole = L["Likely"], "good"
+	elseif rankN == 2 then up, upRole = "Check", "warn"
 	elseif rankN == 3 and secs and secs < 300 then up, upRole = L["Dead"], "bad" -- just killed; after that, with no respawn time, we can't say
-	elseif rankN == 4 then up, upRole = L["Likely"], "good" end
+	elseif rankN == 4 then up, upRole = "Seen", "accent" end
 	setTile(3, L["Up?"], up, upRole)
 
 	-- drops (most likely first, with the chance players counted), then skinning
@@ -768,7 +771,8 @@ local function rareStatus(id)
 	local text
 	if rank == 0 then text = L["up now"]
 	elseif rank == 1 then text = string.format(L["back in ~%s"], ns.FormatDuration(secs))
-	elseif rank == 2 or rank == 4 then text = L["should be up"]
+	elseif rank == 2 then text = "Check spawn"
+ elseif rank == 4 then text = "Seen recently"
 	elseif rank == 3 then text = string.format(L["killed %s ago"], ns.FormatDuration(secs))
 	else text = "\226\128\148" end
 	-- the second line: when it was killed or seen, its respawn
@@ -831,7 +835,7 @@ local function raresItems()
 		for id in pairs(ns.db.watchlist) do add(id) end
 	else
 		for _, e in ipairs(ns.TimerEntries()) do add(e.id) end
-		local mapID = ns.PlayerMapPos() or C_Map.GetBestMapForUnit("player")
+		local mapID = ns.PlayerMapPos() or ns.CurrentMap()
 		if mapID then
 			for _, id in ipairs(ns:MobsOnMap(mapID)) do
 				local info = ns:MobInfo(id)
@@ -876,7 +880,7 @@ local function buildItems()
 		if #items == 0 then return message(L["Nothing tracked yet. Find a mob under Spawns, Zones or the search and click the star at the end of its row."]) end
 		return items
 	elseif tab == "nearby" then
-		local mapID = ns.PlayerMapPos() or C_Map.GetBestMapForUnit("player")
+		local mapID = ns.PlayerMapPos() or ns.CurrentMap()
 		if not mapID then
 			pageSubtitle = L["This zone"]
 			return message(L["Your position isn't available here."])
@@ -944,7 +948,7 @@ local function buildItems()
 			for _, e in pairs(ns.liveRares or {}) do
 				if not seen[e.id] then seen[e.id] = true; rares[#rares + 1] = e.id end
 			end
-			local mapID = ns.PlayerMapPos() or C_Map.GetBestMapForUnit("player")
+			local mapID = ns.PlayerMapPos() or ns.CurrentMap()
 			if mapID then
 				for _, id in ipairs(ns:MobsOnMap(mapID)) do
 					local info = ns:MobInfo(id)
@@ -1000,9 +1004,8 @@ local function buildItems()
 					onClick = function(button)
 						rememberSearch(q)
 						if button == "RightButton" then return ns:NodeMenu(name) end
-						state.tab = "gathering"
 						ns:SetNodeShown(name, true)
-						Refresh(true)
+						ns:OpenGatherBook(name)
 					end,
 				}
 			end
@@ -1106,7 +1109,7 @@ local function buildGathering(parent)
 	g.mapBtn:SetPoint("LEFT", g.routeBtn, "RIGHT", 8, 0)
 	g.mapBtn:SetScript("OnClick", function()
 		if InCombatLockdown() then return end
-		local m = C_Map.GetBestMapForUnit("player")
+		local m = ns.CurrentMap()
 		if not WorldMapFrame:IsShown() then ToggleWorldMap() end
 		if m then WorldMapFrame:SetMapID(m) end
 	end)
@@ -1164,7 +1167,7 @@ local function buildGathering(parent)
 	end
 
 	function g:Update(resetScroll)
-		local cur = C_Map.GetBestMapForUnit("player")
+		local cur = ns.CurrentMap()
 		local lists = { {}, {} }
 		for _, name in ipairs(ns:NodeTypes()) do
 			local d = ns.nodes[name]
@@ -1455,7 +1458,7 @@ local function buildSettings(parent)
 	p.updScale, y = stepper(x, y, function() return string.format(L["Window scale:  %d%%"], math.floor(ns.db.settings.windowScale * 100 + 0.5)) end, function(d)
 		local st = ns.db.settings
 		st.windowScale = math.max(0.7, math.min(1.4, (st.windowScale or 1) + d * 0.05))
-		win:SetScale(st.windowScale)
+		win.spotterScale=nil;win:SetScale(st.windowScale)
 	end)
 	if ns.HasFGUI and ns.HasFGUI() then
 		y = check(x, y, "fguiTheme", L["Use my Fantasy Glass UI theme"], L["Take the colours and fonts of your Fantasy Glass UI theme instead of Spotter's own Frosted HUD look."])
@@ -1666,6 +1669,7 @@ StaticPopupDialogs["FANTASYGLASSSPOTTER_RESET"] = {
 -- Refresh: which page shows, its top row, the list and the details (throttled after data changes)
 ---------------------------------------------------------------------------
 local TAB_TITLE = {
+ library = "Farming library",
 	nearby = L["Fantasy Glass Spotter"], tracked = L["Tracked"], rares = L["Rares"], zones = L["Zones"],
 	gathering = L["Gathering"], farm = L["Farm"], settings = L["Settings"], search = L["Search"],
 }
@@ -1744,22 +1748,73 @@ end
 Refresh = function(resetScroll)
 	if not win or not win:IsShown() then return end
 	local s = ns.db.settings
-	for key, btn in pairs(tabButtons) do btn:SetSelected(key == state.tab or (key == "nearby" and state.tab == "search")) end
-	if state.tab == "settings" and s.compact then return ns:SetCompact(false) end
+	for key, btn in pairs(tabButtons) do btn:SetSelected(key == state.tab or (key == "nearby" and state.tab == "search") or (state.tab=="spawnbook" and key==spawnMode) or (state.tab=="harvest" and key=="gathering")) end
+ local expected=state.tab~="settings" and s.compact==true
+ win.compactBtn:SetShown(state.tab~="settings")
+ if win.renderCompact~=expected then ns:ApplyCompact() end
 	local tab = state.tab
-	local isSettings = tab == "settings"
+	local discovery=tab=="library"
+ local spawns=tab=="spawnbook"
+ local harvest=tab=="harvest"
+ win.search:SetShown(not discovery and not spawns and not harvest)
+ if gatherBook and not harvest then gatherBook:hide() end
+ if spawnBook and not spawns then spawnBook:hide() end
+ if library and not discovery then library:hide() end
+ local isSettings = tab == "settings"
 	local gathering = tab == "gathering"
 	local farm = tab == "farm"
 	local rares = tab == "rares"
-	local compact = s.compact
-	win.title:SetText(TAB_TITLE[tab] or L["Fantasy Glass Spotter"])
+	local compact = expected
+	if not spawns and not harvest then win.title:SetText(TAB_TITLE[tab] or L["Fantasy Glass Spotter"]) end
 
 	settingsPanel:SetShown(isSettings)
 	gath:SetShown(gathering)
-	mid:SetShown(not isSettings and not gathering)
+	mid:SetShown(not isSettings and not gathering and not discovery and not spawns and not harvest)
 	farmCard:SetShown(farm and not compact)
 	raresTop:SetShown(rares)
-	if isSettings then
+ if harvest then
+  det:Hide()
+  gatherBook=gatherBook or ns:MakeGatherBook(win,body)
+  local request=gatherRequest;gatherRequest=nil
+  return gatherBook:show(request)
+ end
+ if spawns then
+  det:Hide()
+  if not spawnBook then
+   spawnBook=ns:MakeSpawnBook(win,body,passFilters,function(key,id,map,filtered,view)
+    state.tab=key
+    if key=="nearby" and id and filtered then
+     state.tab,state.item="search",nil
+     win.search:SetText(tostring(id))
+    elseif key=="rares" then
+     state.rareView=view==2 and "watch" or view==4 and "log" or "live"
+    end
+    selectMob(id,map)
+    listObj.scrollToSel=id~=nil
+    Refresh(true)
+   end)
+  end
+  local request=spawnRequest;spawnRequest=nil
+  return spawnBook:show(request)
+ end
+ if discovery then
+  det:Hide()
+  if not library then
+   local function details(key,id,map)
+    state.item,state.zone=nil,nil
+    selectMob(nil)
+    if key=="mob" then
+     return ns:OpenSpawnBook("nearby",id,map)
+    elseif key=="zones" then state.tab,state.zone="zones",id
+    else state.tab=key end
+    Refresh(true)
+   end
+   library=ns:MakeLibrary(win,body,passFilters,details)
+  end
+  local q=libraryQuery;libraryQuery=nil
+  return library:show(q)
+ end
+ if isSettings then
 		win:SetSubtitle(L["Changes save as you go"])
 		settingsPanel:Update()
 		det:Hide()
@@ -1880,17 +1935,17 @@ local pending = false
 ns:OnChange(function()
 	if not win or not win:IsShown() or pending then return end
 	pending = true
-	C_Timer.After(0.3, function() pending = false; Refresh() end)
+	ns.After(0.3, function() pending = false; Refresh() end)
 end)
 
 -- items the game named late (their names come from the game): redraw the details once they load
 local itemWait = CreateFrame("Frame")
-itemWait:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+ns.OptionalEvent(itemWait,"GET_ITEM_INFO_RECEIVED")
 local itemPending = false
 itemWait:SetScript("OnEvent", function()
 	if not win or not win:IsShown() or not state.selected or itemPending then return end
 	itemPending = true
-	C_Timer.After(0.5, function() itemPending = false; if win:IsShown() and det:IsShown() then updateDetail() end end)
+	ns.After(0.5, function() itemPending = false; if win:IsShown() and det:IsShown() then updateDetail() end end)
 end)
 
 function ns:ShowFarm(itemID)
@@ -1910,7 +1965,14 @@ end
 -- Layout (runs on resize): the details column and the map preview keep their width
 ---------------------------------------------------------------------------
 local function layout()
-	if not det or not det.preview then return end
+ if win and UIParent and UIParent.GetWidth and UIParent.GetHeight then
+  local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+  if w>0 and h>0 then
+   local scale=math.min(ns.db.settings.windowScale or 1,w/(win:GetWidth()+20),h/(win:GetHeight()+20))
+   if win.spotterScale~=scale then win.spotterScale=scale;win:SetScale(scale) end
+  end
+ end
+ if not det or not det.preview then return end
 	PREVIEW_W = DET_W
 	PREVIEW_H = math.floor(math.max(110, math.min(170, (det:GetHeight() or 480) - 360)))
 	det.preview:SetSize(PREVIEW_W, PREVIEW_H)
@@ -1925,6 +1987,8 @@ end
 -- Build the window
 ---------------------------------------------------------------------------
 local TABS = {
+ { "reforged", "Dashboard", "route" },
+ { "library", "Library", "search" },
 	{ "nearby", L["Spawns"], "pin" },
 	{ "tracked", L["Tracked"], "star" },
 	{ "rares", L["Rares"], "eye" },
@@ -2302,7 +2366,7 @@ local function build()
 	grip:SetScript("OnMouseDown", function() win:StartSizing("BOTTOMRIGHT") end)
 	grip:SetScript("OnMouseUp", function()
 		win:StopMovingOrSizing()
-		if s.compact then s.compactH = math.floor(win:GetHeight())
+		if win.renderCompact then s.compactH = math.floor(win:GetHeight())
 		else s.windowW, s.windowH = math.floor(win:GetWidth()), math.floor(win:GetHeight()) end
 		layout()
 	end)
@@ -2316,8 +2380,14 @@ local function build()
 	win.navButtons = {}
 	for i, t in ipairs(TABS) do
 		local b = T.Button(win, t[2], SIDEBAR - 20, 36, "nav", t[3])
-		b:SetPoint("TOPLEFT", 10, -(T.HEADER_H + 14) - (i - 1) * 40)
-		b:SetScript("OnClick", function() setTab(t[1]) end)
+		b:SetPoint("TOPLEFT", 10, -(T.HEADER_H + 7) - (i - 1) * 37)
+		b:SetScript("OnClick", function()
+   if t[1]=="reforged" then win:Hide();ns:ToggleFarmDashboard(ns.libraryReturn or "Farm")
+   elseif t[1]=="nearby" or t[1]=="tracked" or t[1]=="rares" then ns:OpenSpawnBook(t[1])
+   elseif t[1]=="settings" then ns:ToggleFarmDashboard("Settings","Interface")
+   elseif t[1]=="gathering" then ns:OpenGatherBook()
+   else setTab(t[1]) end
+  end)
 		b.name = t[2]
 		tabButtons[t[1]] = b
 		win.navButtons[#win.navButtons + 1] = b
@@ -2334,6 +2404,7 @@ local function build()
 		ns:Notify()
 	end)
 	local function updateRec()
+  s=ns.db.settings
 		recBtn:SetText(s.record and L["Recording"] or L["Not recording"])
 		local c = s.record and T.P.good or T.P.bad
 		recBtn.icon:SetVertexColor(c[1], c[2], c[3], 1)
@@ -2351,7 +2422,7 @@ local function build()
 	-- in compact mode the labels are hidden: the name shows on hover
 	for _, b in ipairs(win.navButtons) do
 		b:HookScript("OnEnter", function(self)
-			if not s.compact then return end
+			if not win.renderCompact then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:AddLine(self.name)
 			GameTooltip:Show()
@@ -2451,8 +2522,13 @@ local function build()
 	settingsPanel = buildSettings(body)
 	settingsPanel:Hide()
 
-	win:SetScript("OnShow", function()
-		if not state.tab then state.tab = next(ns.db.tracked) and "tracked" or "nearby" end
+	win:HookScript("OnHide",function()
+  if library then library:release() end
+  if spawnBook then spawnBook:hide() end
+  if gatherBook then gatherBook:hide() end
+ end)
+ win:SetScript("OnShow", function()
+  if not state.tab then state.tab = next(ns.db.tracked) and "tracked" or "nearby" end
 		ns:ApplyCompact()
 		layout()
 		Refresh(true)
@@ -2466,10 +2542,15 @@ local COMPACT_LIST = 330
 function ns:ApplyCompact()
 	if not win then return end
 	local s = self.db.settings
-	local c = s.compact and true or false
-	local side = c and COMPACT_SIDE or SIDEBAR
-	for _, b in ipairs(win.navButtons) do
-		b:SetWidth(side - 20)
+	local c = state.tab~="settings" and s.compact==true
+ win.renderCompact=c
+ win.compactBtn:SetShown(state.tab~="settings")
+ local side = c and COMPACT_SIDE or SIDEBAR
+	for i, b in ipairs(win.navButtons) do
+  local step=c and 32 or 37
+  b:ClearAllPoints();b:SetPoint("TOPLEFT",10,-(ns.Theme.HEADER_H+7)-(i-1)*step)
+  b:SetHeight(step-1)
+  b:SetWidth(side - 20)
 		b.label:SetAlpha(c and 0 or 1)
 	end
 	win.rail:ClearAllPoints()
@@ -2509,6 +2590,24 @@ function ns:SetCompact(on)
 	Refresh(true)
 end
 
+function ns:OpenGatherBook(name,map,query,kind,npc)
+ gatherRequest={key=name,map=map,query=query,kind=kind,npc=npc}
+ self:OpenSpotterLibrary("harvest")
+end
+
+function ns:OpenSpawnBook(mode,id,map,query)
+ spawnMode=mode
+ spawnRequest={mode=mode,id=id,map=map,query=query}
+ self:OpenSpotterLibrary("spawnbook")
+end
+
+function ns:OpenSpotterLibrary(tab,query)
+ if not tab and self.MakeLibrary then tab="library";libraryQuery=query end
+ local panel=FantasyGlassSpotterFarmDashboard
+ if panel and panel:IsShown() then panel:Hide() end
+ if tab or not win or not win:IsShown() then self:ToggleWindow(tab) end
+end
+
 function ns:ToggleWindow(tab)
 	if not win then build() end
 	if tab then
@@ -2522,10 +2621,11 @@ end
 
 -- open the window with a mob selected
 function ns:ShowMob(npcID)
+ if self.MakeSpawnBook and self.ValidID(npcID) then return self:OpenSpawnBook("nearby",npcID) end
 	if not win then build() end
 	selectMob(npcID)
 	listObj.scrollToSel = true
-	if not state.tab or state.tab == "settings" or state.tab == "gathering" or state.tab == "farm" or state.tab == "rares" then state.tab = "search" end
+	if not state.tab or state.tab=="library" or state.tab == "settings" or state.tab == "gathering" or state.tab == "farm" or state.tab == "rares" then state.tab = "search" end
 	if win:IsShown() then Refresh() else win:Show() end
 end
 

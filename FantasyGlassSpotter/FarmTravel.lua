@@ -286,7 +286,7 @@ function ns:DrawFarmTravel(ui,v)
    add("Route efficiency","Share of lap time spent farming",q.score.."%",{
     "Assumes 8 seconds per stop.",fmt("%.2f stops per minute",a.efficiency),
     a.delayed.." potential waits","Est. cost per lap   "..gold(a.cost),
-    "Set cost in Review > Circuit.","Higher means less time in transit.",
+    "Set cost in Tools > Route settings.","Higher means less time in transit.",
     "This score excludes loot value."})
   end
   if q.remainingNet then
@@ -298,8 +298,8 @@ function ns:DrawFarmTravel(ui,v)
   else
    add("Remaining net",q.reason or "Set a Coach plan and start a session.","Pending",{
     q.reason or "Needs an active plan and session.", "Minimum sample   5 minutes",
-    "Requires prices for all loot.","Enter trip costs in Review > Runs.",
-    "Set future rate in Review > Circuit."})
+    "Requires prices for all loot.","Enter trip costs in Tools > Run costs.",
+    "Set rate in Tools > Route settings."})
   end
  end
  add("Travel speed","Cycle through on foot, +60% and +100%",bonus==0 and "On foot" or ("+"..bonus.."%"),{

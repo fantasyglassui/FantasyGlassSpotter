@@ -127,6 +127,26 @@ function ns:ValidateSavedData()
  if not finite(s.windowScale) or s.windowScale<0.5 or s.windowScale>2 then s.windowScale=1 end
  if not finite(s.buttonAngle) then s.buttonAngle=200 end
  if type(s.nodes)~="table" then s.nodes={} end
+ if self.ValidateGoldData then self:ValidateGoldData() end
+ for name,samples in pairs(db.nodeRespawn or {}) do
+  if type(samples)~="table" then db.nodeRespawn[name]=nil
+  else
+   local n=0
+   for i=1,#samples do
+    local v=samples[i]
+    if finite(v) and v>0 then n=n+1;samples[n]=v end
+   end
+   for i=#samples,n+1,-1 do samples[i]=nil end
+  end
+ end
+ if type(db.net)~="table" then db.net=nil end
+ if db.net then
+  local net=db.net
+  if net.blocked and type(net.blocked)~="string" then net.blocked="unavailable" end
+  for _,k in ipairs({"spots","respawn","sent"}) do if type(net[k])~="table" then net[k]={} end end
+  for _,k in ipairs({"nodeRespawn","drops","confirm"}) do if type(net[k])~="table" then net[k]=nil end end
+  for _,k in ipairs({"sentCount","pending"}) do if not finite(net[k]) or net[k]<0 then net[k]=0 end end
+ end
  if self.ValidateFarmResume then self:ValidateFarmResume() end
  if self.ValidateFarmHistory then self:ValidateFarmHistory() end
  self.integrityRemoved=(self.integrityRemoved or 0)+removed
@@ -139,12 +159,14 @@ function ns:PointConfidence(p)
  if p.mine then return "Approximate player-position observation" end
  return "Unverified shared observation"
 end
-function ns:SelfTest()
+function ns:SelfTest(quiet)
+ local audit
+ local function say(msg) if not quiet then self:Print(msg) end end
  local passed,total=0,0
  local function check(v) total=total+1; if v then passed=passed+1 end end
  check(self.ValidID(1)); check(not self.ValidID(-1)); check(not self.ValidID(1.5)); check(self.ValidCoordinate(0)); check(self.ValidCoordinate(1)); check(not self.ValidCoordinate(1.1)); check(not self.ValidCoordinate(0/0)); check(type(self.db.mobs)=="table"); check(type(self.db.settings)=="table")
  for _,name in ipairs({"BuildFarmPlan","RouteForFarmPlan","PauseFarmRoute","ResumeFarmRoute","CheckFarmArrival","ShowFarmHistory","MakeFarmViews","FarmPreview","FarmPlanPoints","FarmGatherRows","FarmBagGains"}) do
-  if type(self[name])~="function" then self:Print("Missing farming function "..name..". Check the addon TOC and files.") end
+  if type(self[name])~="function" then say("Missing farming function "..name..". Check the addon TOC and files.") end
   check(type(self[name])=="function")
  end
  if ADDON=="FantasyGlassSpotter" or self.DiagnosticLines then
@@ -171,7 +193,7 @@ function ns:SelfTest()
      "FarmBreakReason","CheckFarmBreak","CleanSampleFlags","SampleAllowed","SetSampleUse","DrawSwitchSamples"}) do
    local found=type(self[name])=="function"
    check(found)
-   if not found then self:Print("Missing farming function "..name..". Check your merge.") end
+   if not found then say("Missing farming function "..name..". Check both installed addon folders.") end
   end
  end
  if self.db.settings.bundled then
@@ -183,13 +205,14 @@ function ns:SelfTest()
   if ADDON=="FantasyGlassSpotter" or self.DiagnosticLines then
    local scanned,a=pcall(self.FieldCheck,self,true)
    local valid=scanned and type(a)=="table"
+   if valid then audit=a end
    check(valid)
    check(valid and a.flags==0 and a.duplicates==0)
    check(valid and a.complete)
-   if not valid then self:Print("Field scan unavailable. Check both addon folders and enable Data.")
-   elseif not a.complete or a.flags+a.duplicates>0 then self:Print("Unexpected field records. Check Field > Data and /fgs diag.") end
+   if not valid then say("Field scan unavailable. Check both addon folders and enable Data.")
+   elseif not a.complete or a.flags+a.duplicates>0 then say("Unexpected field records. Check Field > Data and /fgs diag.") end
   end
  end
- self:Print(string.format("Selftest: %d/%d passed (integrity and farming modules)",passed,total))
- return passed,total
+ say(string.format("Selftest: %d/%d passed (integrity and farming modules)",passed,total))
+ return passed,total,audit
 end

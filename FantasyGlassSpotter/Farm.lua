@@ -12,22 +12,13 @@ local KILL_TIME = 22          -- seconds to fight and loot one ordinary mob, tra
 local DEFAULT_RESPAWN = 300   -- an ordinary mob's respawn when it hasn't been measured
 local LEVELS_BELOW, LEVELS_ABOVE = 6, 2
 local CACHE_FOR = 60
-local SKINNING = 393
 
 local cache
 local gatherCache
 
 -- can you skin? (then skinning counts towards a mob's worth)
 function ns:CanSkin()
-	if GetProfessions and GetProfessionInfo then
-		local ok, a, b = pcall(GetProfessions)
-		if ok then
-			for _, i in ipairs({ a, b }) do
-				local r = { pcall(GetProfessionInfo, i) }
-				if r[1] and r[8] == SKINNING then return true end
-			end
-		end
-	end
+	if self.GatherSkill and self:GatherSkill("skin")~=nil then return true end
 	local known = (C_SpellBook and C_SpellBook.IsSpellKnown) or IsPlayerSpell
 	if known then
 		for _, id in ipairs({ 8613, 8617, 8618, 10768 }) do
@@ -39,7 +30,7 @@ function ns:CanSkin()
 end
 
 local function farmable(mapID)
-	local info = C_Map.GetMapInfo(mapID)
+	local info = ns.MapInfo(mapID)
 	return not (info and info.mapType and info.mapType ~= 3)
 end
 

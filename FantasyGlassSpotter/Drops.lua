@@ -80,8 +80,8 @@ local function lootReady()
 end
 
 local ev = CreateFrame("Frame")
-ev:RegisterEvent("LOOT_READY")
-ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+ns.OptionalEvent(ev,"LOOT_READY")
+ns.OptionalEvent(ev,"UNIT_SPELLCAST_SUCCEEDED")
 ev:SetScript("OnEvent", function(_, event, a1, _, a3)
 	if not ns.db then return end
 	if event == "UNIT_SPELLCAST_SUCCEEDED" then

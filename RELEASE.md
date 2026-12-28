@@ -1,3 +1,21 @@
+## 4.0.0 Reforged
+
+- **A new farming dashboard.** Open it with /fgs farmui, the minimap button or the Spotter key binding.
+  - **Plan**: choose targets, compare sources and build a route.
+  - **Farm**: directions to the next stop and live loot. The after-fee auction estimate is labelled.
+  - **Review**: what dropped, what it earned and which prices are missing. Compare vendor and auction values.
+  - **Browse**: the farming library, a spawn book for mobs and rares, and a gathering book for herbs and ore.
+  - **Group** shows sharing permissions before you farm together. **Settings** adds profiles and a performance view.
+- **Checks you can run.** /fgs check confirms both folders are the same build and the community data is complete. /fgs compat shows what your client supports: position, route pins, loot chat, kill events and Auction House scans.
+- **Sturdier gold tracking.**
+  - A session can end even when your wallet can't be read, and Review says so instead of showing zero.
+  - Loot counting understands stack sizes in every language.
+  - A failed or interrupted Auction House scan keeps your previous prices, and the 15-minute scan limit is respected.
+- **Shared codes show a preview** before you import them.
+- **WoW Forever Community Data Pack v39.** Herbs and ore keep their English names. Creatures v39 leaves out keep their spawn points from earlier packs.
+- Kills are counted from the game's kill event only. Add-ons can't read the combat log on WoW: Forever.
+- The new screens are in English for now. German and French follow in a later update.
+
 ## 3.2.0
 
 - **Smarter farming coach.** New /fgs coach tools:

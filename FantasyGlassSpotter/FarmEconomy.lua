@@ -27,7 +27,8 @@ function ns:CleanFarmEconomy(p,old)
   if type(r)=="table" and valid(r.elapsed,31536000) and r.elapsed>=1 and uint(r.at,1e11) and
    valid(r.value,1e28) and uint(r.expense,1e12) and uint(r.unknown,1e12) and uint(r.kills,1e9) and uint(r.samples,1e9) then
    p.runs[#p.runs+1]={at=r.at,elapsed=r.elapsed,map=self.ValidID(r.map) and r.map or nil,
-    npc=self.ValidID(r.npc) and r.npc or nil,value=r.value,expense=r.expense,unknown=r.unknown,kills=r.kills,samples=r.samples,auto=r.auto==true}
+    npc=self.ValidID(r.npc) and r.npc or nil,value=r.value,expense=r.expense,unknown=r.unknown,kills=r.kills,samples=r.samples,auto=r.auto==true,
+    detail=self.ReadRunDetail and self:ReadRunDetail(r.detail,r)}
   end
  end
 end
@@ -42,40 +43,43 @@ function ns:TrackFarmQuote(id,price,source)
   table.insert(row,1,{price=price,source=source,at=at}); row[13]=nil
  end
 end
-local function vendor(id)
- local get=(C_Item and C_Item.GetItemInfo) or GetItemInfo
- if type(get)~="function" then return end
- local ok,v=pcall(function()return select(11,get(id)) end)
- if ok and valid(ns.clean(v),1e12) and v>0 then return v end
+local vendor=ns.VendorQuote
+function ns.FarmSaleOptions(price,sell,fee)
+ local net=price and price*(1-fee/100)
+ if sell and (not net or sell>net) then return sell,"Vendor",net end
+ return net,net and "Auction" or "Unpriced",net
 end
 function ns:FarmSale(id,price,src)
  if not src then price,src=self:FarmUnitPrice(id) end
  local sell=vendor(id)
- local net=price and price*(1-self:FarmAuctionFee()/100)
- local better=sell and (not net or sell>net)
+ local best,choice,net=self.FarmSaleOptions(price,sell,self:FarmAuctionFee())
  local hist=self:FarmProfile().markets[id]
  local age=hist and hist[1] and time()-hist[1].at
  local freshness=L["No AH quote"]
  if src=="manual" then
   freshness=age and age>=0 and string.format(L["Manual price set %s ago"],self.FormatDuration(age)) or L["Manual price age unknown"]
  elseif price then freshness=L["Auction scan age unknown"] end
- return {price=price,source=src,vendor=sell,auction=net,best=better and sell or net,
-   choice=better and "Vendor" or net and "Auction" or "Unpriced",freshness=freshness}
+ return {price=price,source=src,vendor=sell,auction=net,best=best,choice=choice,freshness=freshness}
 end
-function ns:FarmRunValue(s,quotes)
+function ns:FarmRunValue(s,quotes,visit)
  local value,unknown=0,0
  for id,n in pairs(s.loot) do
   local snapshot=quotes and quotes[id]
   local q=self:FarmSale(id,snapshot and snapshot.price,snapshot and snapshot.origin)
+  if visit then visit(id,n,q) end
   if q.best then value=value+n*q.best else unknown=unknown+n end
  end
  return value,unknown
 end
 function ns:ArchiveFarmRun(s,q,auto)
  local runs=self:FarmProfile().runs
- local value,unknown=self:FarmRunValue(s,q.quotes)
+ local value,unknown,ledger
+ if self.BuildReviewLedger and self.db.settings.record and not s.skipLootDetails then
+  ledger=self:BuildReviewLedger(s,q.quotes,q.fee)
+  value,unknown=ledger.value,ledger.unknown
+ else value,unknown=self:FarmRunValue(s,q.quotes) end
  table.insert(runs,1,{at=time(),npc=s.routeKills and self:CheckFarmComparison(s) or nil,map=s.startMap,elapsed=q.elapsed,kills=q.kills,samples=s.observed or 0,
-  expense=s.expense or 0,value=value,unknown=unknown,auto=auto})
+  expense=s.expense or 0,value=value,unknown=unknown,auto=auto,detail=self.SaveRunDetail and self:SaveRunDetail(s,q,ledger)})
  runs[21]=nil
 end
 function ns:FarmGoalStatus()

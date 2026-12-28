@@ -22,6 +22,9 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 
 ## Features
 
+- **Farming dashboard** (`/fgs farmui`): **Plan** picks targets, compares sources and builds a route;
+  **Farm** gives directions and counts live loot; **Review** shows what dropped, what it earned and which
+  prices are missing. **Browse** opens the farming library, spawn book and gathering book.
 - **Spawn locations** for about 6,500 mobs and NPCs, on the world map and minimap. Your own
   sightings are recorded as you play and fill in what the database doesn't know.
 - **Track mobs**: pins on your maps, an alert when one is near, and an arrow on the minimap's rim
@@ -74,7 +77,7 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
   AetherGuide fill gaps on your maps; AetherGuide gets Spotter's spots in return; and any add-on can read
   Spotter's spawns, rares and nodes, and hear about sightings, through `FantasyGlassSpotter_API`
   ([API.md](FantasyGlassSpotter/API.md)).
-- Interface in **English, German and French**; mob and item names in 10 languages.
+- Interface in **English, German and French** (the 4.0 farming screens are in English for now); mob and item names in 10 languages.
 - **Light**: scanning pauses in dungeons, battlegrounds and cities; `/fgs perf` shows memory and what
   takes time; `/fgs health` lists zones where the data is thin; settings can be kept per character.
 - **Contribute data**: an opt-in code with what your recordings add to the database, for the
@@ -84,7 +87,7 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 
 Use the CurseForge app, or download the zip and put its **two folders** (`FantasyGlassSpotter` and
 `FantasyGlassSpotter_Data`) side by side in `World of Warcraft/_forever_/Interface/AddOns/`.
-Open it with the minimap button or `/fgs`. `/fgs help` lists every command.
+Open it with the minimap button or `/fgs`. `/fgs help` lists every command, and `/fgs check` confirms both folders are the same build.
 
 ## What's in this repository
 

@@ -285,7 +285,7 @@ local function build()
 	bar:HookScript("OnTextChanged", update)
 	bar:HookScript("OnEditFocusGained", update)
 	bar:HookScript("OnEditFocusLost", function()
-		C_Timer.After(0.2, function()
+		ns.After(0.2, function()
 			if results and not results:IsMouseOver() then
 				hideResults()
 				-- an empty bar folds back into its button

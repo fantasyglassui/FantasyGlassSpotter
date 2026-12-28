@@ -9,7 +9,7 @@ local pins = {}
 local used = 0
 local canvas
 local routeLayer, routeLines
-local lastMap, lastScale, lastW
+local lastMap, lastScale, lastW, lastH
 local dirty = true
 
 local function onEnter(self)
@@ -91,7 +91,7 @@ local function getNodePin(i)
 	return pin
 end
 
--- the current stop of a farming route: a gold star in a ring
+-- Gold destination diamond, or the original star for plain pins.
 local stopPin
 local function getStopPin()
 	if stopPin then return stopPin end
@@ -104,6 +104,8 @@ local function getStopPin()
 	stopPin.tex = stopPin:CreateTexture(nil, "OVERLAY")
 	stopPin.tex:SetPoint("CENTER")
 	stopPin.tex:SetTexture(ns.ICON_PATH .. 1)
+	stopPin.number=stopPin:CreateFontString(nil,"OVERLAY")
+	stopPin.number:SetTextColor(1,.92,.7)
 	return stopPin
 end
 
@@ -247,25 +249,15 @@ local function getPin(i)
 end
 
 -- returns a function mapping (x,y) on srcMap to (x,y) on dstMap, or nil
-local rectCache = {}
-local function projector(srcMap, dstMap)
-	if srcMap == dstMap then return function(x, y) return x, y end end
-	local key = srcMap .. ":" .. dstMap
-	local r = rectCache[key]
-	if r == nil then
-		r = false
-		if C_Map.GetMapRectOnMap then
-			local ok, minX, maxX, minY, maxY = pcall(C_Map.GetMapRectOnMap, srcMap, dstMap)
-			if ok and minX and maxX and maxX > minX and maxY > minY then
-				r = { minX, maxX, minY, maxY }
-			end
-		end
-		rectCache[key] = r
-	end
-	if not r then return nil end
-	return function(x, y)
-		return r[1] + x * (r[2] - r[1]), r[3] + y * (r[4] - r[3])
-	end
+local function identity(x,y) return x,y end
+local function projector(srcMap,dstMap)
+ if srcMap==dstMap then return identity end
+ if not C_Map or type(C_Map.GetMapRectOnMap)~="function" then return end
+ local ok,x0,x1,y0,y1=pcall(C_Map.GetMapRectOnMap,srcMap,dstMap)
+ if not (ok and type(x0)=="number" and type(x1)=="number" and type(y0)=="number" and type(y1)=="number"
+  and x1>x0 and y1>y0 and x1<math.huge and y1<math.huge and x0> -math.huge and y0> -math.huge) then return end
+ local dx,dy=x1-x0,y1-y0
+ return function(x,y) return x0+x*dx,y0+y*dy end
 end
 
 local function isDescendant(srcMap, dstMap)
@@ -280,27 +272,17 @@ local function isDescendant(srcMap, dstMap)
 	return false
 end
 
-function ns:RefreshWorldMap()
-	dirty = false
-	if not canvas then return end
-	for i = 1, used do pins[i]:Hide() end
-	used = 0
-	for i = 1, liveUsed do livePins[i]:Hide() end
-	liveUsed = 0
-	for i = 1, nodeUsed do nodePins[i]:Hide() end
-	nodeUsed = 0
-	if stopPin then stopPin:Hide() end
-	for i = 1, editUsed do if not editPins[i].dragging then editPins[i]:Hide() end end
-	editUsed = 0
-	if routeLines then routeLines:Begin() end
+local function dimension(v)return type(v)=="number" and v>0 and v<math.huge end
+local function drawWorld(self,mapID,scale,w,h)
 	local s = self.db.settings
 	if not s.worldmap or not WorldMapFrame:IsShown() then return end
-	local mapID = WorldMapFrame:GetMapID()
-	if not mapID then return end
-
-	local w, h = canvas:GetSize()
-	local scale = canvas:GetScale() or 1
-	local size = s.pinSize / scale
+ if not w then
+  mapID=WorldMapFrame:GetMapID()
+  w,h=canvas:GetSize()
+  scale=canvas:GetScale() or 1
+ end
+ if not mapID or not dimension(w) or not dimension(h) or not dimension(scale) then return end
+ local size=(dimension(s.pinSize) and s.pinSize<=32 and s.pinSize or 14)/scale
 
 	-- which mobs to draw: tracked ones, plus every recorded mob if "show all" is on
 	local show = {}
@@ -320,16 +302,31 @@ function ns:RefreshWorldMap()
 		routeLines = ns.Lines.New(routeLayer, "ARTWORK")
 	end
 	routeLayer:SetFrameLevel(math.max(1, level - 1))
-	routeLines:Begin()
-	if s.routes then
-		local function project(srcMap, x, y)
-			local cx, cy
-			if stitched then
-				cx, cy = OMx.CanvasPos(srcMap, x, y)
-			elseif srcMap == mapID or isDescendant(srcMap, mapID) then
-				local proj = projector(srcMap, mapID)
-				if proj then cx, cy = proj(x, y) end
-			end
+ -- Reuse one transform (including negative lookups) per source zone in
+ -- this draw. Recompute on the next redraw for OpenMap or changing maps.
+ local projections,nearCenter={},{}
+ local lo,hi=stitched and -1.5 or 0,stitched and 2.5 or 1
+ local function projFor(src,cheapCheck)
+  local transform=projections[src]
+  if transform==nil then
+   if stitched then transform=function(x,y) return OMx.CanvasPos(src,x,y) end
+   elseif src==mapID or isDescendant(src,mapID) then transform=projector(src,mapID) end
+   projections[src]=transform or false
+  end
+  if stitched and cheapCheck then
+   if nearCenter[src]==nil then
+    local x,y=transform(.5,.5)
+    nearCenter[src]=not not (x and y and x>=-2.5 and x<=3.5 and y>=-2.5 and y<=3.5)
+   end
+   if not nearCenter[src] then return nil end
+  end
+  return transform,lo,hi
+ end
+ if s.routes then
+  local function project(srcMap,x,y)
+   local proj=projFor(srcMap)
+   if not proj then return end
+   local cx,cy=proj(x,y)
 			if cx and cx > -1.5 and cx < 2.5 and cy > -1.5 and cy < 2.5 then return cx * w, cy * h end
 		end
 		for npcID in pairs(show) do
@@ -346,16 +343,7 @@ function ns:RefreshWorldMap()
 		local info = glass and self:MobInfo(npcID)
 		local class = info and info.class
 		for srcMap in pairs(self:MapsFor(npcID)) do
-			-- how to turn this zone's coordinates into canvas coordinates
-			local proj, lo, hi
-			if stitched then
-				-- OpenMap: every zone is on one seamless map, so place by its API
-				proj = function(x, y) return OMx.CanvasPos(srcMap, x, y) end
-				lo, hi = -1.5, 2.5
-			elseif srcMap == mapID or isDescendant(srcMap, mapID) then
-				proj = projector(srcMap, mapID)
-				lo, hi = 0, 1
-			end
+   local proj=projFor(srcMap)
 			if proj then
 				local pinSize = (stitched or srcMap == mapID) and size or size * 0.7
 				for _, p in ipairs(self:FarmMobPoints(npcID, srcMap)) do
@@ -367,16 +355,8 @@ function ns:RefreshWorldMap()
 						-- database points are drawn a bit smaller than ones you've confirmed
 						local sz = p.db and pinSize * 0.85 or pinSize
 						if glass then sz = sz * PA.SCALE end
-						pin:SetSize(sz, sz)
-						pin:ClearAllPoints()
-						pin:SetPoint("CENTER", canvas, "TOPLEFT", x * w, -y * h)
-						pin:SetFrameLevel(level)
-						if glass then
-							PA.Mob(pin, sz, icon, class)
-						else
-							if PA then PA.Plain(pin) end
-							pin.tex:SetTexture(ns.ICON_PATH .. (icon or 8))
-						end
+      PA.Style(pin,glass,sz,icon,class,icon or 8)
+      PA.Place(pin,canvas,"TOPLEFT",x*w,-y*h,level)
 						local a = strong and (p.db and 0.85 or 1) or 0.55
 						-- a database spot you keep finding empty: faded
 						if p.db and not p.from and ns.SpotLooksMoved and ns:SpotLooksMoved(npcID, srcMap, p.x, p.y) then a = math.min(a, 0.3) end
@@ -385,34 +365,22 @@ function ns:RefreshWorldMap()
 							local _, down = ns:PointStatus(npcID, srcMap, p.x, p.y)
 							if down then a = 0.3 end
 						end
-						pin:SetAlpha(a)
-						pin:Show()
+						PA.Opacity(pin,a)
 					end
 				end
 			end
 		end
 	end
 
-	-- one projection function per source map, for nodes and the farming route
-	local function projFor(srcMap, cheapCheck)
-		if stitched then
-			if cheapCheck then
-				local cx, cy = OMx.CanvasPos(srcMap, 0.5, 0.5)
-				if not cx or cx < -2.5 or cx > 3.5 or cy < -2.5 or cy > 3.5 then return nil end
-			end
-			return function(x, y) return OMx.CanvasPos(srcMap, x, y) end, -1.5, 2.5
-		elseif srcMap == mapID or isDescendant(srcMap, mapID) then
-			return projector(srcMap, mapID), 0, 1
-		end
-	end
-
 	-- gathering nodes
-	if s.nodeWorldmap and ns.AnyNodesShown and ns:AnyNodesShown() then
+	if s.nodeWorldmap and ns:AnyNodesShown() and (ns.nodes or ns:EnsureData()) and ns.nodes then
 		for _, name in ipairs(ns:NodesShownNow()) do
-			local icon = ns:NodeIcon(name)
+			if nodeUsed>=MAX_NODE_PINS then break end
+   local icon = ns:NodeIcon(name)
 			local kind = ns.nodes[name] and ns.nodes[name][1]
 			for srcMap in pairs(ns:NodeMaps(name)) do
-				local proj, lo, hi = projFor(srcMap, true)
+				if nodeUsed>=MAX_NODE_PINS then break end
+    local proj = projFor(srcMap, true)
 				if proj then
 					local nsz = (stitched or srcMap == mapID) and size * 0.8 or size * 0.55
 					for _, p in ipairs(ns:NodePoints(name, srcMap)) do
@@ -422,19 +390,8 @@ function ns:RefreshWorldMap()
 							nodeUsed = nodeUsed + 1
 							local pin = getNodePin(nodeUsed)
 							pin.node, pin.srcMap, pin.zx, pin.zy = name, srcMap, p.x, p.y
-							if glass then
-								local gs = nsz * PA.SCALE
-								pin:SetSize(gs, gs)
-								PA.Node(pin, icon, kind)
-							else
-								if PA then PA.Plain(pin) end
-								pin.tex:SetTexture(icon)
-								pin:SetSize(nsz, nsz)
-							end
-							pin:ClearAllPoints()
-							pin:SetPoint("CENTER", canvas, "TOPLEFT", x * w, -y * h)
-							pin:SetFrameLevel(math.max(1, level - 2))
-							pin:Show()
+       PA.Style(pin,glass,glass and nsz*PA.SCALE or nsz,nil,kind,icon,true)
+       PA.Place(pin,canvas,"TOPLEFT",x*w,-y*h,math.max(1,level-2))
 						end
 					end
 				end
@@ -449,15 +406,23 @@ function ns:RefreshWorldMap()
 		if proj then
 			local n = #R.stops
 			local th = 3 / scale
-			for i = 1, n do
-				local a, b = R.stops[i], R.stops[i % n + 1]
-				local x1, y1 = proj(a.x, a.y)
-				local x2, y2 = proj(b.x, b.y)
-				if x1 and x2 and n > 1 then
-					routeLines:Add(1, canvas, x1 * w, -y1 * h, x2 * w, -y2 * h, 0, 0, 0, 0.6, th + 2)
-					routeLines:Add(2, canvas, x1 * w, -y1 * h, x2 * w, -y2 * h, 0.35, 0.85, 1, 0.9, th)
-				end
-			end
+   local cx,cy,fx,fy
+   if n>0 then
+    local firstX,firstY=proj(R.stops[1].x,R.stops[1].y)
+    local x1,y1=firstX,firstY
+    for i=1,n do
+     if i==R.idx then cx,cy=x1,y1 end
+     if i==R.idx%n+1 then fx,fy=x1,y1 end
+     local x2,y2=firstX,firstY
+     if i<n then x2,y2=proj(R.stops[i+1].x,R.stops[i+1].y) end
+     if x1 and x2 and n>1 then
+      routeLines:Add(1,canvas,x1*w,-y1*h,x2*w,-y2*h,0,0,0,0.6,th+2)
+      local red,green,blue,a=self.FarmLegColor(i%n+1,R.idx,R.paused)
+      routeLines:Add(2,canvas,x1*w,-y1*h,x2*w,-y2*h,red,green,blue,a,th)
+     end
+     x1,y1=x2,y2
+    end
+   end
 			-- editing (only on the route's own zone map, where the map's position is the zone's)
 			if self.routeEditing and mapID == R.mapID and not stitched then
 				hookEditClicks()
@@ -477,15 +442,29 @@ function ns:RefreshWorldMap()
 					end
 				end
 			end
-			local cur = R.stops[R.idx]
-			local cx, cy
-			if cur then cx, cy = proj(cur.x, cur.y) end
 			if cx then
 				local sp = getStopPin()
 				local sz = size * 1.4
 				sp:SetSize(sz, sz)
 				sp.ring:SetSize(sz * 2, sz * 2)
 				sp.tex:SetSize(sz, sz)
+    sp.ring:SetShown(not glass)
+    self:StyleFarmPin(sp,glass,sz*1.35,R.paused)
+    local normal=not self.routeEditing and glass
+    sp.number:SetShown(normal)
+    if normal then
+     if sp.numberScale~=scale then
+      sp.numberScale=scale
+      sp.number:SetFont(ns.Theme.FONT,math.max(6,12/scale),"OUTLINE")
+     end
+     sp.number:ClearAllPoints()
+     sp.number:SetPoint("CENTER",sp,"CENTER",0,(cy*h<sz*1.4 and -1 or 1)*(sz*.66+8/scale))
+     sp.number:SetText((R.paused and "Paused  " or "")..R.idx.." / "..n)
+     if not R.paused and fx then
+      local follow=self:FarmFollowing(sp,canvas,fx*w,fy*h,cx*w,cy*h,1/scale)
+      if follow then follow:SetFrameLevel(level+3) end
+     end
+    end
 				sp:ClearAllPoints()
 				sp:SetPoint("CENTER", canvas, "TOPLEFT", cx * w, -cy * h)
 				sp:SetFrameLevel(level + 4)
@@ -498,12 +477,8 @@ function ns:RefreshWorldMap()
 	if s.livePins and ns.liveRares then
 		for _, e in pairs(ns.liveRares) do
 			local x, y
-			if stitched then
-				x, y = OMx.CanvasPos(e.m, e.x, e.y)
-			elseif e.m == mapID or isDescendant(e.m, mapID) then
-				local proj = projector(e.m, mapID)
-				if proj then x, y = proj(e.x, e.y) end
-			end
+   local proj=projFor(e.m)
+   if proj then x,y=proj(e.x,e.y) end
 			if x and x >= -1.5 and x <= 2.5 and y >= -1.5 and y <= 2.5 then
 				liveUsed = liveUsed + 1
 				local pin = getLivePin(liveUsed)
@@ -525,6 +500,23 @@ function ns:RefreshWorldMap()
 	end
 end
 
+function ns:RefreshWorldMap(mapID,scale,w,h)
+ dirty=false
+ if not canvas then return end
+ local oldPins,oldNodes=used,nodeUsed
+ used,nodeUsed=0,0
+ for i=1,liveUsed do livePins[i]:Hide(); livePins[i].entry=nil end
+ liveUsed=0
+ if stopPin then stopPin:Hide();if stopPin.follow then stopPin.follow:Hide() end end
+ for i=1,editUsed do if not editPins[i].dragging then editPins[i]:Hide() end end
+ editUsed=0
+ if routeLines then routeLines:Begin(true) end
+ drawWorld(self,mapID,scale,w,h)
+ if routeLines then routeLines:Finish() end
+ for i=used+1,oldPins do pins[i]:Hide(); pins[i].point=nil end
+ for i=nodeUsed+1,oldNodes do nodePins[i]:Hide() end
+end
+
 ns:OnChange(function() dirty = true end)
 function ns:MarkMapDirty() dirty = true end
 if ns.OpenMap then ns.OpenMap.OnViewChanged(function() dirty = true end) end
@@ -532,10 +524,7 @@ if ns.OpenMap then ns.OpenMap.OnViewChanged(function() dirty = true end) end
 -- Poll the map: works without depending on data-provider internals.
 local driver = CreateFrame("Frame")
 local elapsedT = 0
-driver:SetScript("OnUpdate", function(_, elapsed)
-	elapsedT = elapsedT + elapsed
-	if elapsedT < 0.15 then return end
-	elapsedT = 0
+local function poll()
 	if not ns.db or not WorldMapFrame then return end
 	if not canvas then
 		canvas = (WorldMapFrame.GetCanvas and WorldMapFrame:GetCanvas())
@@ -547,12 +536,30 @@ driver:SetScript("OnUpdate", function(_, elapsed)
 		return
 	end
 	local mapID = WorldMapFrame:GetMapID()
-	local scale = canvas:GetScale()
-	local cw = canvas:GetWidth()
-	if dirty or mapID ~= lastMap or scale ~= lastScale or cw ~= lastW then
-		lastMap, lastScale, lastW = mapID, scale, cw
-		local ok,err=ns:ProfileCall("world map",ns.RefreshWorldMap,ns)
-  if not ok then ns:LogError("world map",err) end
+	local scale = canvas:GetScale() or 1
+	local cw,ch=canvas:GetSize()
+	if dirty or mapID ~= lastMap or scale ~= lastScale or cw ~= lastW or ch ~= lastH then
+		lastMap,lastScale,lastW,lastH=mapID,scale,cw,ch
+		local ok,err=ns:ProfileCall("world map",ns.RefreshWorldMap,ns,mapID,scale,cw,ch)
+  if not ok then error(err,0) end
+ end
+end
+local interval=.15
+driver:SetScript("OnUpdate",function(_,elapsed)
+ elapsedT=elapsedT+elapsed
+ if elapsedT<interval then return end
+ elapsedT=0
+ local ok,err=pcall(poll)
+ interval=ok and .15 or 1
+ if not ok then
+  dirty=true
+  for _,pool in ipairs({pins,nodePins,editPins,livePins}) do
+   for _,p in ipairs(pool) do if not p.dragging then p:Hide() end end
+  end
+  if stopPin then stopPin:Hide();if stopPin.follow then stopPin.follow:Hide() end end
+  if routeLines then routeLines:Begin() end
+  used,nodeUsed,liveUsed,editUsed=0,0,0,0
+  ns:LogError("world map",err)
  end
 end)
 
@@ -586,7 +593,7 @@ function ns:Preview(npcID, onMap)
 	-- with OpenMap, glide the seamless map onto this mob's spawns
 	if self.OpenMap and self.OpenMap.Present() then
 		local pts = self:PointsFor(npcID, bestMap)
-		C_Timer.After(0.05, function() self.OpenMap.FlyTo(bestMap, pts) end)
+		ns.After(0.05, function() self.OpenMap.FlyTo(bestMap, pts) end)
 	end
 	if self.db.tracked[npcID] then
 		self:Print(L["Showing "] .. info.name .. L[" in "] .. self.GetMapName(bestMap) .. ".")

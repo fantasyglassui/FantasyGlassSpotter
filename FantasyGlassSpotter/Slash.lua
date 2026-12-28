@@ -9,7 +9,11 @@ local L = ns.L
 local HELP = {
 	L["/fgs  - open the window (or click the minimap button)"],
 	L["/fgs <mob name>  - open the window on that mob"],
-	L["/fgs settings | zone  - open a specific tab"],
+	"/fgs settings | profiles  - customize your display or save a layout",
+ "/fgs check  - verify the installation and farming data",
+ "/fgs compat  - check client features and event support",
+ "/fgs performance  - time farming tools and map redraws",
+ "/fgs options  - advanced settings       /fgs zone  - nearby spawns",
 	L["/fgs item <name>  - which mobs drop an item"],
 	L["/fgs share  - export / import sightings with friends"],
 	L["/fgs rares  - the rare log"],
@@ -37,7 +41,13 @@ local HELP = {
 	L["/fgs coach track | next | untrack  - track a run and review your next farm"],
 	L["/fgs coach pace  - current yield, needed rate and projected shortages"],
 	L["/fgs coach split, remind, cancel  - compare two farms and manage a reminder"],
-	L["/fgs farmui  - farming planner, routes, sessions, prices, reviews and field observations"],
+	"/fgs  - Spotter Reforged      /fgs plan | live | review  - open a farming page",
+	"/fgs review [overview|loot|profit]  - review sessions, item prices and net earnings",
+	"/fgs browse [name or ID]  - farming library, maps, spawns and settings",
+	"/fgs group [reports | routes | sharing]   /   /fgs community  - group farming and data",
+	"/fgs gather | herbalism | mining | skinning [name or ID]  - profession farming",
+	"/fgs spawns | tracked | hunt [mob name or ID]  - locations, timers and rare routes",
+	"/fgs farmui  - farming dashboard      /fgs tools [search]  - find farming tools",
 	L["/fgs farm start | stats | loot | history | stop  - personal farming sessions"],
 	L["/fgs selftest  - check the farming modules and community data"],
  L["/fgs gold [start | pause | reset | history | routes | export]  - gold per hour from what you gather and skin"],
@@ -98,8 +108,8 @@ local function handler(msg)
 
 	if cmd=="coach" then
   local p=ns:FarmProfile()
-  if rest=="samples" then ns:ToggleFarmDashboard("Coach");return ns:ShowSwitchSamples() end
-  if rest=="forecast" then ns:ToggleFarmDashboard("Coach");return ns:ShowSwitchForecast() end
+  if rest=="samples" then return ns:ToggleFarmDashboard("Tool","Samples") end
+  if rest=="forecast" then return ns:ToggleFarmDashboard("Tool","Forecast") end
   if rest=="buffer" or rest=="buffer on" or rest=="buffer off" then
    if rest~="buffer" then p.switchBuffer=rest=="buffer on" end
    return ns:Print("Switch forecast buffers "..(p.switchBuffer and "on." or "off."))
@@ -109,14 +119,14 @@ local function handler(msg)
    p.results={}
    return ns:Print("Switch history cleared. Any live comparison continues.")
   end
-  if rest=="results" then ns:ToggleFarmDashboard("Coach");return ns:ShowSwitchResults() end
-  if rest=="decide" then ns:ToggleFarmDashboard("Coach");return ns:ShowYieldSwitch() end
-  if rest=="yield" then ns:ToggleFarmDashboard("Coach");return ns:ShowLapYield() end
-  if rest=="laps" then ns:ToggleFarmDashboard("Coach");return ns:ShowLapClock() end
+  if rest=="results" then return ns:ToggleFarmDashboard("Tool","Results") end
+  if rest=="decide" then return ns:ToggleFarmDashboard("Tool","Switch") end
+  if rest=="yield" then return ns:ToggleFarmDashboard("Tool","Yield") end
+  if rest=="laps" then return ns:ToggleFarmDashboard("Tool","Splits") end
   if rest=="laps start" then local _,note=ns:StartLapClock();return ns:Print(note) end
   if rest=="laps stop" then local _,note=ns:StopLapClock();return ns:Print(note) end
-  if rest=="lap" then ns:ToggleFarmDashboard("Coach");return ns:ShowFarmLap() end
-  if rest=="travel" then ns:ToggleFarmDashboard("Coach");return ns:ShowFarmTravel() end
+  if rest=="lap" then return ns:ToggleFarmDashboard("Tool","Lap") end
+  if rest=="travel" then return ns:ToggleFarmDashboard("Tool","Travel") end
   if rest=="bypass" then
    local _,msg=ns:DeferFarmStop(ns.route,true);return ns:Print(msg)
   end
@@ -206,19 +216,44 @@ local function handler(msg)
   end
   return ns:ToggleFarmDashboard("Coach")
  end
+ if cmd=="group" or cmd=="community" then
+  local section=({routes="Routes",sharing="Sharing",data="Community",community="Community"})[rest:lower()]
+  return ns:ToggleFarmDashboard("Group",cmd=="community" and "Community" or section or "Reports")
+ end
  if cmd=="farmui" then return ns:ToggleFarmDashboard() end
+ if cmd=="plan" then return ns:ToggleFarmDashboard("Plan") end
+ if cmd=="live" then return ns:ToggleFarmDashboard("Farm") end
+ if cmd=="review" then
+  local sub=rest:lower()
+  return ns:ToggleFarmDashboard("Summary",(sub=="loot" or sub=="profit" or sub=="overview") and sub or nil)
+ end
+ if cmd=="tools" then return ns:ToggleFarmDashboard("Tools",rest) end
+ if cmd=="browse" then return ns:OpenSpotterLibrary(nil,rest~="" and rest or nil) end
+ if cmd=="herbalism" or cmd=="mining" or cmd=="skinning" then
+  return ns:OpenGatherBook(nil,nil,rest,({herbalism="herb",mining="ore",skinning="skin"})[cmd])
+ end
+ if cmd=="hunt" or cmd=="spawns" or cmd=="tracked" then
+  return ns:OpenSpawnBook(cmd=="hunt" and "rares" or cmd=="tracked" and "tracked" or "nearby",nil,nil,rest)
+ end
  if cmd=="selftest" then return ns:SelfTest() end
+ if cmd=="check" or cmd=="compat" then
+  if not ns.InstallView or not ns.MakeSettingsView or not ns.ToggleFarmDashboard then
+   return ns:Print("Installation check missing. Reinstall both 4.0 folders in Interface/AddOns and restart WoW.")
+  end
+  return ns:ToggleFarmDashboard("Settings",cmd=="compat" and "Compatibility" or "Install")
+ end
+ if cmd=="performance" then return ns:ToggleFarmDashboard("Settings","Performance") end
  if cmd=="farmperf" or (cmd=="perf" and (rest=="start" or rest=="stop")) then return ns:PerformanceCommand(rest) end
  if cmd=="farm" and (rest~="stop" or ns.farmSession) and farmCommands[rest:match("^%S+")] then return ns:FarmCommand(rest) end
  if cmd=="farmroute" then return ns:FarmCommand(rest) end
  if cmd == "" then
-		ns:ToggleWindow()
+		ns:ToggleFarmDashboard()
 	elseif cmd == "track" then
 		if rest == "" then return ns:TrackTarget() end
 		local id = ns:ResolveMob(rest)
 		if id then ns:Track(id) else ns:Print(L["No mob matches '"] .. rest .. "'.") end
 	elseif cmd == "untrack" then
-		local id = rest == "" and ns.NpcIDFromGUID(UnitGUID("target")) or ns:ResolveMob(rest)
+		local id = rest == "" and ns.NpcIDFromGUID(ns.ReadUnitGUID("target")) or ns:ResolveMob(rest)
 		if id then ns:Untrack(id) else ns:Print(L["Not found."]) end
 	elseif cmd == "list" then
 		local any = false
@@ -231,7 +266,7 @@ local function handler(msg)
 		end
 		if not any then ns:Print(L["Not tracking anything. Use /fgs track <name>."]) end
 	elseif cmd == "show" or cmd == "preview" then
-		local id = rest == "" and ns.NpcIDFromGUID(UnitGUID("target")) or ns:ResolveMob(rest)
+		local id = rest == "" and ns.NpcIDFromGUID(ns.ReadUnitGUID("target")) or ns:ResolveMob(rest)
 		ns:Preview(id)
 	elseif cmd == "clearpreview" or cmd == "hide" then
 		ns:ClearPreview()
@@ -284,7 +319,7 @@ local function handler(msg)
 		ns:UpdateTimerPanel()
 	elseif cmd == "gold" or cmd == "gph" or cmd == "goldrate" then
 		local r = rest:lower()
-		if r == "start" or r == "resume" then ns:GoldStart(); ns.db.settings.goldPanel = true; ns:Print(L["Gold per hour: counting."])
+		if r == "start" or r == "resume" then ns.db.settings.goldPanel = true; ns:GoldStart(); ns:Print(L["Gold per hour: counting."])
 		elseif r == "pause" or r == "stop" then ns:GoldPause(); ns:Print(L["Gold per hour: paused."])
 		elseif r == "reset" then ns:GoldReset(); ns:Print(L["Gold per hour: reset."])
 		elseif r == "history" then ns:GoldPrintHistory()
@@ -334,7 +369,7 @@ local function handler(msg)
 		elseif r:match("^load%s+") then ns:LoadSavedRoute(rest:match("^%S+%s+(.+)$"))
 		elseif r:match("^delete%s+") then ns:DeleteSavedRoute(rest:match("^%S+%s+(.+)$"))
 		elseif rest == "" then
-			local id = ns.NpcIDFromGUID(UnitGUID("target"))
+			local id = ns.NpcIDFromGUID(ns.ReadUnitGUID("target"))
 			if id then ns:RouteForMob(id, nil, whole) else ns:Print(L["Use /fgs route <mob name>, or target a mob."]) end
 		else
 			local node = ns.nodes and ns:NodeData(rest) and rest
@@ -348,6 +383,7 @@ local function handler(msg)
 			end
 		end
 	elseif cmd == "gather" or cmd == "nodes" then
+		if rest=="" then return ns:OpenGatherBook() end
 		local r = rest:lower()
 		local kinds = { herbs = "herb", herb = "herb", ore = "ore", mining = "ore", chests = "chest", chest = "chest", none = "none", off = "none" }
 		if kinds[r] then
@@ -366,7 +402,7 @@ local function handler(msg)
 	elseif cmd == "rares" or cmd == "log" or cmd == "rarelog" then
 		ns:ToggleRareLog()
 	elseif cmd == "watch" then
-		local id = rest == "" and ns.NpcIDFromGUID(UnitGUID("target")) or ns:ResolveMob(rest)
+		local id = rest == "" and ns.NpcIDFromGUID(ns.ReadUnitGUID("target")) or ns:ResolveMob(rest)
 		if id then ns:ToggleWatch(id) else ns:Print(L["Not found."]) end
 	elseif cmd == "rarealerts" or cmd == "raremode" then
 		local m = rest:lower()
@@ -400,8 +436,10 @@ local function handler(msg)
 		ns:ToggleContribute()
 	elseif cmd == "diag" or cmd == "diagnostics" then
 		ns:RunDiagnostics()
-	elseif cmd == "settings" or cmd == "options" or cmd == "config" then
-		ns:ToggleWindow("settings")
+	elseif cmd == "settings" or cmd == "profiles" or cmd == "appearance" then
+  ns:ToggleFarmDashboard("Settings",cmd=="profiles" and "Profiles" or "Interface")
+ elseif cmd == "options" or cmd == "config" then
+  ns:OpenSpotterLibrary("settings")
 	elseif cmd == "zone" or cmd == "nearby" then
 		ns:ToggleWindow("nearby")
 	elseif cmd == "debug" then
@@ -421,7 +459,7 @@ SlashCmdList.FANTASYGLASSSPOTTER = handler
 
 -- Addon compartment (minimap addon menu), if the client has it
 function FantasyGlassSpotter_OnAddonCompartmentClick()
-	ns:ToggleWindow()
+	ns:ToggleFarmDashboard()
 end
 
 -- Key bindings (Options > Keybindings > AddOns > Fantasy Glass Spotter)
@@ -439,10 +477,10 @@ BINDING_NAME_FANTASYGLASSSPOTTER_ROUTEPREV = L["Farming route: previous stop"]
 BINDING_NAME_FANTASYGLASSSPOTTER_ROUTESTOP = L["Farming route: stop"]
 BINDING_NAME_FANTASYGLASSSPOTTER_RECORD = L["Turn recording on / off"]
 
-function FantasyGlassSpotter_Toggle() ns:ToggleWindow() end
+function FantasyGlassSpotter_Toggle() ns:ToggleFarmDashboard() end
 function FantasyGlassSpotter_TrackTarget() ns:TrackTarget() end
 function FantasyGlassSpotter_WatchTarget()
-	local id = ns.NpcIDFromGUID(UnitGUID("target"))
+	local id = ns.NpcIDFromGUID(ns.ReadUnitGUID("target"))
 	if id then ns:ToggleWatch(id) else ns:Print(L["Target an NPC first."]) end
 end
 function FantasyGlassSpotter_Waypoint() ns:WaypointNearestTracked() end

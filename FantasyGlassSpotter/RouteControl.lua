@@ -55,9 +55,9 @@ end
 local function nativePin()
  if not (C_Map and C_Map.GetUserWaypoint) then return end
  local point=C_Map.GetUserWaypoint()
- if point and point.position and point.position.GetXY then
-  local x,y=point.position:GetXY()
-  return point.uiMapID,x,y
+ if point and point.position then
+  local x,y=ns.PositionXY(point.position)
+  return ns.clean(point.uiMapID),x,y
  end
 end
 function ns:ClearFarmWaypoint()
@@ -76,19 +76,25 @@ function ns:ClearFarmWaypoint()
 end
 -- takeOver: a route you just started may replace the map pin you had; later legs leave your own pin alone
 function ns:FarmWaypoint(map,x,y,label,quiet,takeOver)
+ if not self.ValidID(map) or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return false end
  self:ClearFarmWaypoint()
- local provider=type(TomTom)=="table" and type(TomTom.AddWaypoint)=="function" and TomTom
- if takeOver then
- elseif not provider and C_Map and C_Map.HasUserWaypoint then
-  local ok,exists=pcall(C_Map.HasUserWaypoint)
-  if not ok or exists then return end
- elseif not provider and C_Map and C_Map.GetUserWaypoint then
+ local mode,provider=self.WaypointProvider(true)
+ if not mode then return false end
+ if not provider and not takeOver then
+  if C_Map.HasUserWaypoint then
+   local ok,exists=pcall(C_Map.HasUserWaypoint)
+   if not ok or exists then return false end
+  end
+  -- Some clients briefly disagree about existence after a manual pin change.
   local ok,pin=pcall(C_Map.GetUserWaypoint)
-  if not ok or pin then return end
+  if not ok or pin then return false end
  end
- local ok,uid=pcall(self.WaypointAt,self,map,x,y,label,quiet)
- if ok and uid~=false then self.farmPin={map=map,x=x,y=y,provider=provider,uid=uid}
+ local ok,uid=pcall(self.WaypointAt,self,map,x,y,label,quiet,true)
+ if ok and uid then
+  self.farmPin={map=map,x=x,y=y,provider=provider,uid=uid}
+  return true
  elseif not ok and self.LogError then self:LogError("route waypoint",uid) end
+ return false
 end
 local function cancel(self,r)
  self.farmLoop,self.farmLeg=nil,nil
@@ -116,6 +122,7 @@ function ns:RefreshFarmGuidance(arrival)
  else self:RouteWaypoint(true); self:RequestFarmLeg() end
  self:CheckpointFarmRoute()
  if self.MarkMapDirty then self:MarkMapDirty() end
+ if self.MarkMinimapDirty then self:MarkMinimapDirty() end
  self:UpdateRouteBar()
 end
 function ns:PauseFarmRoute()

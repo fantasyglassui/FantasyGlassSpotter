@@ -51,7 +51,7 @@ ns.campers = {}     -- [npcID] = { [name] = time }: group members camping it
 
 local function sendGroup(on, npcID)
 	if not (ns.Share and ns.Share.SendGroup) then return end
-	ns.Share.SendGroup(string.format("C|%d|0|0|0|%d", npcID, on and 1 or 0))
+	return ns.Share.SendGroup(string.format("C|%d|0|0|0|%d", npcID, on and 1 or 0))
 end
 
 function ns:ToggleCamp(npcID)
@@ -59,8 +59,9 @@ function ns:ToggleCamp(npcID)
 	self.camping[npcID] = on or nil
 	local name = self:NpcName(npcID) or (L["NPC "] .. npcID)
 	if on and not self.db.watchlist[npcID] and self.ToggleWatch then self:ToggleWatch(npcID) end
-	sendGroup(on, npcID)
-	self:Print(string.format(on and L["Camping %s: your group sees that you're waiting for it."] or L["Stopped camping %s."], name))
+	local queued=sendGroup(on,npcID)
+ if self.GroupChanged then self:GroupChanged() end
+ self:Print(on and ("Camping "..name..(queued and ". Group update queued." or ". No group update sent.")) or string.format(L["Stopped camping %s."],name))
 	self:Notify()
 end
 
@@ -68,6 +69,7 @@ function ns:IsCamping(npcID) return self.camping[npcID] ~= nil end
 
 -- from Share.lua: a group member started or stopped camping
 function ns:CampMessage(who, npcID, on)
+ if self.GroupChanged then self:GroupChanged() end
 	local list = self.campers[npcID]
 	if on then
 		if not list then list = {}; self.campers[npcID] = list end
@@ -97,9 +99,9 @@ end
 
 -- joining a group: tell it what you camp
 local roster = CreateFrame("Frame")
-roster:RegisterEvent("GROUP_JOINED")
+ns.OptionalEvent(roster,"GROUP_JOINED")
 roster:SetScript("OnEvent", function()
-	C_Timer.After(3, function()
+	ns.After(3, function()
 		for npcID in pairs(ns.camping) do sendGroup(true, npcID) end
 	end)
 end)
@@ -164,8 +166,8 @@ end
 ns.UpdateNameplateTag = updatePlate
 
 local plates = CreateFrame("Frame")
-plates:RegisterEvent("NAME_PLATE_UNIT_ADDED")
-plates:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+ns.OptionalEvent(plates,"NAME_PLATE_UNIT_ADDED")
+ns.OptionalEvent(plates,"NAME_PLATE_UNIT_REMOVED")
 plates:SetScript("OnEvent", function(_, event, unit)
 	if not ns.db then return end
 	if event == "NAME_PLATE_UNIT_REMOVED" then

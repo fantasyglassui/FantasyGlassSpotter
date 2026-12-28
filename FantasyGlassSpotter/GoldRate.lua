@@ -50,6 +50,14 @@ end
 ---------------------------------------------------------------------------
 -- The session
 ---------------------------------------------------------------------------
+local pending = {} -- slot -> item, quantity, kind
+local moneyBase, moneyKind, moneyUntil, slotUntil
+local canClose
+local function clearLoot()
+ wipe(pending)
+ moneyBase,moneyKind,moneyUntil,slotUntil=nil,nil,0,0
+end
+
 local function session()
 	local s = ns.db.goldSession
 	s.items = s.items or {}       -- ["kind:itemID"] = quantity
@@ -58,22 +66,78 @@ local function session()
 	return s
 end
 
+-- Validate persisted records once at load. Keep valid rows, run totals,
+-- manual pauses and any additional fields saved by a different build.
+local function amount(n)
+ return type(n)=="number" and n>=0 and n<1e28
+end
+local function secondsOK(n)
+ return amount(n) and n<1e11
+end
+local function cleanItems(t)
+ if type(t)~="table" then return {} end
+ for key,q in pairs(t) do
+  local id=type(key)=="string" and key:match("^%a+:(%d+)$")
+  if not ns.ValidID(tonumber(id)) or not amount(q) or q<=0 or q>=1e12 or q%1~=0 then t[key]=nil end
+ end
+ return t
+end
+function ns:ValidateGoldData()
+ local d=self.db
+ local s=d.goldSession
+ if type(s)~="table" then s={};d.goldSession=s end
+ s.items=cleanItems(s.items)
+ if not amount(s.money) then s.money=0 end
+ if not secondsOK(s.elapsed) then s.elapsed=0 end
+ if not secondsOK(s.lastLoot) or s.lastLoot>time()+300 then s.lastLoot=nil end
+ if not self.ValidID(s.zone) then s.zone=nil end
+ s.manual=s.manual==true or nil
+ if s.manual or s.running~=true or not secondsOK(s.started) or s.started>time()+300 then
+  s.running,s.started=false,nil
+ end
+ if type(s.byRoute)~="table" then s.byRoute=nil end
+ for label,r in pairs(s.byRoute or {}) do
+  if type(label)~="string" or type(r)~="table" then s.byRoute[label]=nil
+  else
+   r.items=cleanItems(r.items)
+   if not amount(r.money) then r.money=0 end
+   if not secondsOK(r.s) then r.s=0 end
+  end
+ end
+ for label,r in pairs(d.routeStats) do
+  if type(label)~="string" or type(r)~="table" or not secondsOK(r.s) or not amount(r.v)
+    or not amount(r.runs) or r.runs%1~=0 then d.routeStats[label]=nil
+  elseif not secondsOK(r.t) then r.t=0 end
+ end
+ local history={}
+ for i=1,HISTORY do
+  local r=d.goldHistory[i]
+  if type(r)=="table" and secondsOK(r.t) and r.t%1==0 and secondsOK(r.s) and amount(r.v) then
+   if r.r~=nil and type(r.r)~="string" then r.r=nil end
+   if not self.ValidID(r.z) then r.z=nil end
+   history[#history+1]=r
+  end
+ end
+ d.goldHistory=history
+end
+
 local function counts(kind)
 	local c = ns.db.settings.goldCount
 	return c and c[kind] and true or false
 end
 
 local function seconds(s)
-	return s.elapsed + ((s.running and s.started) and (ns.Now() - s.started) or 0)
+	return s.elapsed + ((s.running and s.started) and math.max(0,ns.Now()-s.started) or 0)
 end
 
 local function start(s)
 	if s.running then return end
 	s.running, s.started, s.manual = true, ns.Now(), nil
-	s.zone = s.zone or (ns.PlayerMapPos and select(1, ns.PlayerMapPos())) or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
+	s.zone = s.zone or (ns.PlayerMapPos and select(1, ns.PlayerMapPos())) or (ns.CurrentMap and ns.CurrentMap())
 end
 
 local function pause(s, at)
+ clearLoot()
 	if not s.running then return end
 	s.elapsed = s.elapsed + math.max(0, (at or ns.Now()) - s.started)
 	s.running, s.started = false, nil
@@ -108,9 +172,14 @@ local function valueOf(items, money)
 	return v
 end
 
+local function accepting(s)
+ return not s.manual and (s.running or ns.db.settings.goldAutoStart)
+end
+
 function ns:GoldAddItem(itemID, qty, kind)
-	if not (itemID and qty and qty > 0) then return end
-	local s = session()
+ if not ns.ValidID(itemID) or type(kind)~="string" or type(qty)~="number" or not (qty>0 and qty<=1000000 and qty%1==0) then return end
+ local s=session()
+ if not accepting(s) then return end
 	local k = kind .. ":" .. itemID
 	s.items[k] = (s.items[k] or 0) + qty
 	local r = routePart(s)
@@ -120,8 +189,9 @@ function ns:GoldAddItem(itemID, qty, kind)
 end
 
 function ns:GoldAddMoney(copper)
-	if not (copper and copper > 0) then return end
-	local s = session()
+ if type(copper)~="number" or not (copper>0 and copper<1e18 and copper%1==0) then return end
+ local s=session()
+ if not accepting(s) then return end
 	s.money = s.money + copper
 	local r = routePart(s)
 	if r then r.money = r.money + copper end
@@ -159,6 +229,7 @@ end
 
 function ns:GoldStart()
 	local s = session()
+	if not s.running then s.lastLoot=nil end
 	start(s)
 	self:UpdateGoldPanel()
 end
@@ -235,6 +306,7 @@ end
 
 -- ends the session; one worth keeping goes into the history, and its routes into their records
 function ns:GoldReset()
+ clearLoot()
 	if self.db.goldSession.running then self:GoldSummary(L["ended"]) end
 	local g = self:GoldSession()
 	if g.value > 0 and g.seconds >= MIN_RATE_TIME then
@@ -290,6 +362,8 @@ local function checkIdle()
 	local s = ns.db.goldSession
 	local idle = (ns.db.settings.goldIdle or 10) * 60
 	if s.running and idle > 0 and s.lastLoot and ns.Now() - s.lastLoot > idle then
+		-- Drop only active idle time, including any part carried across a reload.
+		if s.lastLoot<s.started then s.elapsed=math.max(0,s.elapsed-(s.started-s.lastLoot)) end
 		pause(s, math.max(s.started, s.lastLoot))
 		ns:GoldSummary(L["paused, no loot for a while"])
 	end
@@ -298,14 +372,17 @@ end
 ---------------------------------------------------------------------------
 -- Loot
 ---------------------------------------------------------------------------
-local pending = {}           -- slot -> { id, q, kind }
-local moneyBase, moneyKind, moneyUntil = nil, nil, 0
-
 local function lootReady()
-	wipe(pending)
-	moneyBase, moneyKind, moneyUntil = GetMoney and GetMoney() or nil, nil, math.huge
+ clearLoot()
+ if not accepting(session()) then return end
+ -- Without LOOT_CLOSED there is no reliable end signal. Bound pending
+ -- receipts and only attribute coin when this window actually lists it.
+ local now=GetTime()
+ slotUntil=now+(canClose and 120 or 10)
+ moneyBase,moneyUntil=ns.ReadWallet(),now+(canClose and 120 or 1)
 	local fishing = IsFishingLoot and IsFishingLoot() or false
 	local n = GetNumLootItems and GetNumLootItems() or 0
+	if type(n)~="number" or not (n>=0 and n<=1024 and n%1==0) then clearLoot();return end
 	for slot = 1, n do
 		local slotType = GetLootSlotType and GetLootSlotType(slot)
 		local guid = GetLootSourceInfo and GetLootSourceInfo(slot)
@@ -313,28 +390,37 @@ local function lootReady()
 			moneyKind = classify(guid, nil, fishing)
 		else
 			local link = GetLootSlotLink and GetLootSlotLink(slot)
-			local id = link and tonumber(link:match("item:(%d+)"))
-			if id then
+			local id = type(link)=="string" and tonumber(link:match("item:(%d+)"))
+			if ns.ValidID(id) and type(GetLootSlotInfo)=="function" then
 				local _, _, qty, _, quality = GetLootSlotInfo(slot)
 				local kind = classify(guid, id, fishing)
 				-- grey items from mobs only ever sell to a vendor
 				if kind == "mob" and quality == 0 then kind = "trash" end
-				pending[slot] = { id = id, q = tonumber(qty) or 1, kind = kind }
+				pending[slot] = { id = id, q = qty==nil and 1 or tonumber(qty), kind = kind }
 			end
 		end
 	end
 end
 
--- free bag slots (nil when the game won't say)
+-- A failed read is not proof of full bags. A complete legacy read can
+-- stand in for an absent or temporarily unavailable namespaced call.
+local function freeSlots(read,bag)
+ if type(read)~="function" then return end
+ local ok,n,family=pcall(read,bag)
+ if not ok or type(ns.clean(n))~="number" or not (n>=0 and n<=512 and n%1==0) then return end
+ if family~=nil and (type(ns.clean(family))~="number" or not (family>=0 and family%1==0)) then return end
+ return (family==nil or family==0) and n or 0
+end
 function ns:FreeBagSlots()
-	local f = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
-	if not f then return nil end
-	local free = 0
-	for bag = 0, 4 do
-		local ok, n, family = pcall(f, bag)
-		if ok and type(n) == "number" and (family == nil or family == 0) then free = free + n end
-	end
-	return free
+ local modern=type(C_Container)=="table" and C_Container.GetContainerNumFreeSlots
+ local total=0
+ for bag=0,4 do
+  local n=freeSlots(modern,bag)
+  if not n and modern~=GetContainerNumFreeSlots then n=freeSlots(GetContainerNumFreeSlots,bag) end
+  if not n then return end
+  total=total+n
+ end
+ return total
 end
 
 -- full bags end a farming run: pause the session (so the time doesn't count) and say so
@@ -359,7 +445,7 @@ local function checkBags()
 end
 
 local bagEv = CreateFrame("Frame")
-bagEv:RegisterEvent("BAG_UPDATE_DELAYED")
+ns.OptionalEvent(bagEv,"BAG_UPDATE_DELAYED")
 bagEv:SetScript("OnEvent", function()
 	if not ns.db then return end
 	local ok, err = pcall(checkBags)
@@ -367,15 +453,41 @@ bagEv:SetScript("OnEvent", function()
 end)
 
 local ev = CreateFrame("Frame")
-ev:RegisterEvent("LOOT_READY")
-ev:RegisterEvent("LOOT_SLOT_CLEARED")
-ev:RegisterEvent("LOOT_CLOSED")
-ev:RegisterEvent("PLAYER_MONEY")
-ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+ns.OptionalEvent(ev,"LOOT_READY")
+ns.OptionalEvent(ev,"LOOT_SLOT_CLEARED")
+canClose=ns.OptionalEvent(ev,"LOOT_CLOSED")
+ev:RegisterEvent("PLAYER_LOGOUT")
+ev:RegisterEvent("PLAYER_LOGIN")
+ns.OptionalEvent(ev,"PLAYER_MONEY")
+ns.OptionalEvent(ev,"UNIT_SPELLCAST_SUCCEEDED")
 ev:SetScript("OnEvent", function(_, event, a1, _, a3)
 	if not ns.db then return end
 	local ok, err = pcall(function()
-		if event == "UNIT_SPELLCAST_SUCCEEDED" then
+		if event=="PLAYER_LOGOUT" then
+			-- The gold panel persists independently of a timed farm run.
+			-- Freeze its clock once, including on repeated logout events.
+			local s=ns.db.goldSession
+			if s.running then
+				local now=ns.Now()
+				pause(s,now)
+				s.resume=true
+				-- Keep the online part of the idle window. The server clock
+				-- continues to advance while this character is logged out.
+				s.resumeIdle=s.lastLoot and math.min(s.elapsed,math.max(0,now-s.lastLoot)) or nil
+			end
+		elseif event=="PLAYER_LOGIN" then
+			local s=ns.db.goldSession
+			if s.resume==true and not s.manual and not s.running then
+				s.started,s.running=ns.Now(),true
+				if s.lastLoot then
+					local idle=s.resumeIdle
+					-- RC2 saved no idle offset. Give those sessions a fresh window.
+					if not secondsOK(idle) or idle>s.elapsed then idle=0 end
+					s.lastLoot=s.started-idle
+				end
+			end
+			s.resume,s.resumeIdle=nil,nil
+		elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 			if a1 == "player" then
 				local k = castKind(a3)
 				if k then lastCast = { kind = k, t = GetTime() } end
@@ -384,23 +496,26 @@ ev:SetScript("OnEvent", function(_, event, a1, _, a3)
 			lootReady()
 		elseif event == "LOOT_SLOT_CLEARED" then
 			local p = pending[a1]
-			if p then
+			if p and GetTime()<=slotUntil then
 				pending[a1] = nil
 				ns:GoldAddItem(p.id, p.q, p.kind)
 			end
 		elseif event == "LOOT_CLOSED" then
 			wipe(pending)
 			lastCast = nil
-			moneyUntil = GetTime() + 1  -- a group's share of coin can arrive just after
+			if slotUntil and slotUntil>0 then
+				moneyUntil=math.min(moneyUntil,GetTime()+1)
+				slotUntil=0
+			end
 		elseif event == "PLAYER_MONEY" then
-			if moneyBase and GetTime() <= moneyUntil then
-				local now = GetMoney()
-				if now > moneyBase and moneyKind ~= "fish" then ns:GoldAddMoney(now - moneyBase) end
+			if moneyBase and (canClose or moneyKind) and GetTime() <= moneyUntil then
+				local now = ns.ReadWallet()
+				if now and now > moneyBase and moneyKind ~= "fish" then ns:GoldAddMoney(now - moneyBase) end
 				moneyBase = now
 			end
 		end
 	end)
-	if not ok then ns:LogError("gold " .. event, err) end
+	if not ok then clearLoot();ns:LogError("gold " .. event, err) end
 end)
 
 ---------------------------------------------------------------------------
@@ -452,7 +567,7 @@ local function openMenu()
 		st.priceSource = st.priceSource == "vendor" and "ah" or "vendor"
 		ns:UpdateGoldPanel()
 	end }
-	entries[#entries + 1] = { L["Scan the Auction House"], function() ns:ScanAuctionHouse() end, nil, disabled = not ns:AuctionHouseOpen() }
+	entries[#entries + 1] = { L["Scan the Auction House"], function() ns:ScanAuctionHouse() end, nil, disabled = not ns:AuctionHouseOpen() or not ns.CanReadListings() }
 	entries[#entries + 1] = { st.panelLocked and L["Unlock the panel"] or L["Lock the panel"], function() ns:TogglePanelLock() end }
 	ns:OpenMenu(L["Gold per hour"], entries)
 end

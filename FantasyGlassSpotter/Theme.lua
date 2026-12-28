@@ -15,20 +15,28 @@ T.WHITE = WHITE
 ---------------------------------------------------------------------------
 -- Palette: Frosted HUD
 ---------------------------------------------------------------------------
--- near-black navy glass, white lettering, light buttons; a blue accent only for links and bars
+-- Reforged glass, ivory type, mint indicators and amber actions
 local HUD = {
-	bg = { 0.063, 0.075, 0.110 }, border = { 0.667, 0.725, 0.843 }, light = { 1, 1, 1 },
-	plate = { 1, 1, 1 }, accent = { 0.353, 0.659, 0.941 },
-	text = { 0.933, 0.941, 0.965 }, dim = { 0.753, 0.776, 0.831 }, faint = { 0.600, 0.631, 0.706 },
-	btn = { 0.914, 0.922, 0.941 }, ink = { 0.071, 0.078, 0.110 },
+	bg = { 0.055, 0.114, 0.125 }, border = { 0.68, 0.82, 0.79 }, light = { 1, 1, 1 },
+	plate = { 1, 1, 1 }, accent = { 0.55, 0.886, 0.776 },
+	text = { 0.937, 0.949, 0.908 }, dim = { 0.713, 0.810, 0.790 }, faint = { 0.607, 0.725, 0.705 },
+	btn = { 0.949, 0.82, 0.59 }, ink = { 0.09, 0.16, 0.14 },
 }
 -- fixed meanings, the same on every theme (money: gold, for prices and gold per hour)
 local FIXED = { good = { 0.435, 0.890, 0.643 }, bad = { 1.00, 0.56, 0.56 }, warn = { 0.949, 0.761, 0.353 }, live = { 0.55, 0.85, 1.00 },
-	money = { 0.914, 0.714, 0.29 } }
+	money = { 0.95, 0.807, 0.549 } }
 -- how strong the outlines and washes are (Frosted HUD: thin lines at a quarter, a 4% white wash)
 T.LINE_A, T.WASH_A = 0.24, 0.045
 
 T.P = {}                        -- the current palette: role -> { r, g, b }
+local palettes={
+ Tide={bg={.046,.090,.167},accent={.48,.817,1},border={.594,.748,.930},
+  btn={.697,.859,1},ink={.04,.11,.20},dim={.704,.799,.895},faint={.606,.728,.844}},
+ Ember={bg={.153,.089,.083},accent={1,.725,.478},border={.921,.773,.673},
+  btn={1,.800,.553},ink={.173,.077,.044},dim={.87,.78,.73},faint={.816,.68,.62}},
+ Contrast={bg={.015,.024,.037},accent={.43,1,.899},border={.94,.965,1},
+  btn={1,.880,.512},ink={0,0,0},dim={.91,.945,1},faint={.84,.89,.94},text={1,1,1}}
+}
 local function scaled(c, k) return { math.min(1, c[1] * k), math.min(1, c[2] * k), math.min(1, c[3] * k) } end
 local function mix(a, b, t) return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t } end
 
@@ -67,6 +75,9 @@ function T.Refresh()
 	local src = {}
 	for k, v in pairs(HUD) do src[k] = v end
 	local api = T.UsesFGUI() and FG()
+ local settings=ns.db and ns.db.settings
+ local palette=settings and palettes[settings.glassPalette]
+ if palette and not api then for k,v in pairs(palette) do src[k]=v end end
 	if api and api.GetColor then
 		for _, role in ipairs({ "accent", "border", "bg", "text", "dim", "faint" }) do
 			local ok, r, g, b = pcall(api.GetColor, role)
@@ -291,6 +302,104 @@ end
 -- or "num", "num-money", "num-dim", "num-faint", "num-accent", "num-good", "num-warn" (monospaced numbers)
 local KIND_ROLE = { gold = "accent", accent = "accent", section = "text", label = "faint", muted = "dim", dim = "dim", faint = "faint",
 	money = "money", good = "good", warn = "warn", bad = "bad", title = "text", strong = "text", medium = "text" }
+-- Opt-in fitting for fixed-width labels. Keep the original value intact for
+-- copying, UTF-8 and item links. Measure only on change, resize or repaint.
+local dismissLineTip
+function T.Refit(f)
+ local base,face=f.fitBase,f.fitFace
+ if not base then return end
+ if f.fitSmall then f:SetFont(face,base,"");f.fitSmall=nil end
+ local width=f.GetUnboundedStringWidth or f.GetStringWidth
+ local room=f:GetWidth()
+ local need=width(f) or 0
+ if room>1 and need>room then
+  local target=math.max(f.fitMin,math.floor((room-1)*base/need))
+  if target<base then
+   f:SetFont(face,target,"");f.fitSmall=true
+   need=width(f) or 0
+  end
+ end
+ f.clipped=room>0 and (need>room or (f.IsTruncated and f:IsTruncated())) or false
+ if f.fitHit then f.fitHit:SetShown(f.clipped) end
+ -- A recycled row can change while the pointer stays still.
+ if f.tipOwner and f.tipOwner.tipOpen then dismissLineTip(f.tipOwner) end
+end
+
+dismissLineTip=function(owner)
+ if owner.tipOpen and GameTooltip and GameTooltip.Hide and
+   (not GameTooltip.IsOwned or GameTooltip:IsOwned(owner)) then GameTooltip:Hide() end
+ owner.tipOpen=nil
+end
+-- A single owner can expose several clipped values without covering drag handles.
+function T.LineTips(owner,lines)
+ for _,line in ipairs(lines) do line.tipOwner=owner end
+ owner:HookScript("OnEnter",function(b)
+  if not GameTooltip or not GameTooltip.SetOwner or not GameTooltip.AddLine or not GameTooltip.Show then return end
+  local shown=false
+  for _,line in ipairs(lines) do
+   if line.clipped and line:IsShown() then
+    if not shown then GameTooltip:SetOwner(b,"ANCHOR_TOP");shown=true end
+    GameTooltip:AddLine(line:GetText(),1,1,1,true)
+   end
+  end
+  if shown then b.tipOpen=true;GameTooltip:Show() end
+ end)
+ owner:HookScript("OnLeave",dismissLineTip)
+ owner:HookScript("OnHide",dismissLineTip)
+end
+
+function T.FitLine(parent,f,minimum)
+ if f.fitMin then return f end
+ f.fitMin=minimum
+ if parent then
+  local hit=CreateFrame("Frame",nil,parent)
+  hit:SetAllPoints(f);hit:EnableMouse(true)
+  if hit.SetMouseClickEnabled then hit:SetMouseClickEnabled(false) end
+  T.LineTips(hit,{f})
+  f.fitHit=hit
+ end
+ local set=f.SetText
+ f.SetText=function(self,value)
+  set(self,value);T.Refit(self)
+ end
+ painted[f](f,T.P)
+ return f
+end
+
+-- Reuse the row's mouse target. Long text must not eat the selection click.
+function T.FitRow(button,mark,...)
+ local lines={...}
+ for _,line in ipairs(lines) do T.FitLine(nil,line,10) end
+ T.LineTips(button,lines)
+ if mark then
+  local rail=button:CreateTexture(nil,"ARTWORK")
+  rail:SetPoint("TOPLEFT",0,-5);rail:SetSize(3,button:GetHeight()-10)
+  T.Fill(rail,"accent",1);rail:Hide()
+  local selectRow=button.SetSelected
+  function button:SetSelected(value)
+   local on=value and true or false
+   if self:IsSelected()==on then return end
+   selectRow(self,on);rail:SetShown(on)
+  end
+  button.selectionRail=rail
+ end
+end
+
+-- Keep first-run and diagnostic actions reachable on small UI canvases.
+function T.FitDialog(dialog)
+ local function fit(f)
+  if not f:IsShown() then return end
+  local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+  if w<=0 or h<=0 then return end
+  local scale=ns.db and ns.db.settings and ns.db.settings.windowScale or 1
+  f:SetScale(math.min(scale,w/(f:GetWidth()+24),h/(f:GetHeight()+24)))
+ end
+ dialog:HookScript("OnShow",fit)
+ ns.OptionalEvent(dialog,"DISPLAY_SIZE_CHANGED");ns.OptionalEvent(dialog,"UI_SCALE_CHANGED")
+ dialog:HookScript("OnEvent",fit)
+ fit(dialog)
+end
+
 function T.Text(parent, size, kind, layer)
 	local fs = parent:CreateFontString(nil, layer or "ARTWORK")
 	local num = type(kind) == "string" and kind:match("^num%-?(.*)$")
@@ -304,7 +413,12 @@ function T.Text(parent, size, kind, layer)
 		return T.FONT
 	end
 	T.Paint(fs, function(f, P)
-		f:SetFont(font(), size or 12, "")
+		local face=font()
+		f:SetFont(face, size or 12, "")
+		if f.fitMin then
+			f.fitFace,f.fitBase,f.fitSmall=face,size or 12,nil
+			T.Refit(f)
+		end
 		local c = P[role] or P.text
 		f:SetTextColor(c[1], c[2], c[3])
 	end)

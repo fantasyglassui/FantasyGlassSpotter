@@ -70,10 +70,10 @@ end
 -- a unit showing this mob right now (nameplate or target), if any
 local function unitFor(guid)
 	if not guid or not UnitGUID then return nil end
-	if UnitGUID("target") == guid then return "target" end
+	if ns.ReadUnitGUID("target") == guid then return "target" end
 	for i = 1, 40 do
 		local u = "nameplate" .. i
-		if UnitGUID(u) == guid then return u end
+		if ns.ReadUnitGUID(u) == guid then return u end
 	end
 	return nil
 end
@@ -261,6 +261,7 @@ end)
 -- Alerting
 ---------------------------------------------------------------------------
 local alerted = {}        -- keys already alerted
+local canResume
 local waiting = {}        -- alerts held back during a fight
 
 local function inInstance()
@@ -303,7 +304,7 @@ function ns:Alert(key, npcID, text, opts)
 		name = opts.name or (info and info.name) or self:NpcName(npcID) or (L["NPC "] .. npcID),
 		mapID = opts.mapID, x = opts.x, y = opts.y, t = clock() }
 	if InCombatLockdown and InCombatLockdown() then
-		waiting[#waiting + 1] = a
+		if canResume then waiting[#waiting + 1] = a end
 		return
 	end
 	present(a)
@@ -330,7 +331,7 @@ function ns:ClearAlerts()
 end
 
 local ev = CreateFrame("Frame")
-ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+canResume=ns.OptionalEvent(ev,"PLAYER_REGEN_ENABLED")
 ev:SetScript("OnEvent", function()
 	if #waiting == 0 then return end
 	local list = waiting

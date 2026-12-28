@@ -49,7 +49,7 @@ local function create()
 			ns:Print(L["Recording "] .. (ns.db.settings.record and L["on"] or L["off"]))
 			ns:Notify()
 		else
-			ns:ToggleWindow()
+			ns:ToggleFarmDashboard()
 		end
 	end)
 	btn:SetScript("OnDragStart", function(self) self:SetScript("OnUpdate", onDragUpdate) end)

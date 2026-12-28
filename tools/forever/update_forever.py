@@ -1,6 +1,7 @@
 """Stage NPC/loot/gathering/container updates from an explicitly supplied Forever pack.
 Review staged files before installation.
 """
+from contextlib import closing
 from field_index import generate
 from merge_forever import merge_directory, validate_generated, NAMES
 import re, hashlib, os, shutil, argparse, pathlib, sqlite3, subprocess, sys, tempfile, zipfile
@@ -33,7 +34,7 @@ with tempfile.TemporaryDirectory() as tmp:
    raise ValueError('Database SHA-256 mismatch')
   db.write_bytes(raw)
   del raw
- with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True) as c:
+ with closing(sqlite3.connect(db.as_uri()+"?mode=ro",uri=True)) as c:
   c.execute("PRAGMA trusted_schema=OFF")
   if c.execute('pragma quick_check').fetchone()[0]!='ok': raise ValueError('Invalid SQLite database')
  for script,out in [('import_npcs.py','ForeverCommunity.lua'),('import_forever.py','ForeverGathering.lua'),('import_containers.py','ForeverContainers.lua')]:

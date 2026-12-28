@@ -6,6 +6,12 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
  {
+  version = "4.0.0",
+  { "Plan a farm", "Choose targets in Plan, compare sources and build a route. Browse opens the farming library, rare spawns and gathering nodes.", "Interface\\Icons\\INV_Misc_Spyglass_03" },
+  { "Follow a run", "Use Farm for directions and live loot. Open Review to see what dropped, what it earned and which prices are missing.", "Interface\\Icons\\INV_Misc_Bag_10" },
+  { "Make it yours", "Set up profiles and check performance in Settings. Open Group to review sharing permissions before you farm together.", "Interface\\Icons\\INV_Misc_Note_01" },
+ },
+ {
   version = "3.2.0",
   { L["Farming coach"], L["Plan up to five materials with /fgs coach. Check live rates with /fgs coach pace."], "Interface\\Icons\\INV_Misc_Bag_10" },
   { L["Compare farms"], L["Choose Split in Compare to see when two farms beat one. Remind sets a one-time alert."], "Interface\\Icons\\INV_Misc_Spyglass_03" },
@@ -112,6 +118,7 @@ local function build(entry)
 		text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
 		text:SetPoint("RIGHT", c, "RIGHT", -12, 0)
 		text:SetJustifyH("LEFT")
+		text:SetWordWrap(true)
 		text:SetText(item[2])
 		-- each card fits its text (three lines in French and German)
 		text:SetWidth(520 - 28 - 54 - 12)
@@ -124,12 +131,17 @@ local function build(entry)
 
 	local hint = T.Text(win, 11, "muted")
 	hint:SetPoint("BOTTOMLEFT", 16, 20)
+	hint:SetWidth(240);hint:SetJustifyH("LEFT");hint:SetWordWrap(true)
 	hint:SetText(L["/fgs news shows this again."])
+	local verify=T.Button(win,"Verify build",125,26)
+	verify:SetPoint("BOTTOMRIGHT",-122,12)
+	verify:SetScript("OnClick",function()win:Hide();ns:ToggleFarmDashboard("Settings","Install")end)
 	local ok = T.Button(win, L["Got it"], 100, 26, "primary")
 	ok:SetPoint("BOTTOMRIGHT", -14, 12)
 	ok:SetScript("OnClick", function() win:Hide() end)
-	win:HookScript("OnHide", seen)
 	win:Hide()
+	T.FitDialog(win)
+	win:HookScript("OnHide", seen)
 end
 
 function ns:ShowWhatsNew()
@@ -153,8 +165,8 @@ f:SetScript("OnEvent", function()
 		return
 	end
 	if current and db.seenVersion ~= ns.version and ns.version == current then
-		C_Timer.After(4, function()
-			if not InCombatLockdown() then ns:ShowWhatsNew() end
+		ns:AfterLoginIntro(function()
+			if ns.db.seenVersion~=ns.version then ns:ShowWhatsNew() end
 		end)
 	elseif db.seenVersion ~= ns.version then
 		seen() -- no notes for this version: nothing to show

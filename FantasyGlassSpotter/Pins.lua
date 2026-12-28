@@ -116,3 +116,32 @@ end
 function P.Plain(pin)
 	showGlass(pin, false)
 end
+
+-- These frames stay in the same pool and on the same parent. Cache only
+-- visual inputs. Tooltip data and distances still change on every draw.
+function P.Place(pin,parent,anchor,x,y,level)
+ if pin.fgsX~=x or pin.fgsY~=y then
+  pin:ClearAllPoints()
+  pin:SetPoint("CENTER",parent,anchor,x,y)
+  pin.fgsX,pin.fgsY=x,y
+ end
+ if level and pin.fgsLevel~=level then pin:SetFrameLevel(level); pin.fgsLevel=level end
+ if not pin:IsShown() then pin:Show() end
+end
+
+function P.Style(pin,glass,size,mark,class,icon,isNode)
+ if pin.fgsGlass==glass and pin.fgsSize==size and pin.fgsMark==mark and
+    pin.fgsClass==class and pin.fgsIcon==icon and pin.fgsNode==isNode then return end
+ if pin.fgsSize~=size then pin:SetSize(size,size) end
+ if glass then
+  if isNode then P.Node(pin,icon,class) else P.Mob(pin,size,mark,class) end
+ else
+  if pin.fgsGlass~=false then P.Plain(pin) end
+  pin.tex:SetTexture(isNode and icon or ns.ICON_PATH..icon)
+ end
+ pin.fgsGlass,pin.fgsSize,pin.fgsMark,pin.fgsClass,pin.fgsIcon,pin.fgsNode=glass,size,mark,class,icon,isNode
+end
+
+function P.Opacity(pin,alpha)
+ if pin.fgsAlpha~=alpha then pin:SetAlpha(alpha); pin.fgsAlpha=alpha end
+end

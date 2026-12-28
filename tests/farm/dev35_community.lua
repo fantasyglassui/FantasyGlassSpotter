@@ -3,11 +3,11 @@ local boot,_,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd=boot("../")
 assert(n:EnsureData() and n:FieldReady())
 local a=n:FieldCheck(true)
-assert(a.complete and a.materials==44 and a.objects==52 and a.chest==64)
-assert(a.mapped==1184 and a.loot==4273 and a.skins==509 and a.rare==26)
+assert(a.complete and a.materials==45 and a.objects==53 and a.chest==65)
+assert(a.mapped==1203 and a.loot==4396 and a.skins==514 and a.rare==27)
 local idx=n.fieldIndex
 assert(idx.rare[8201] and idx.rare[8202] and not idx.objects[35591])
-local new={[142142]={"Sungrass",8838,11},[142143]={"Blindweed",8839,2},[176583]={"Golden Sansam",13464,6}}
+local new={[142142]={"Sungrass",8838,12},[142143]={"Blindweed",8839,2},[176583]={"Golden Sansam",13464,7}}
 for obj,s in pairs(new) do
  local name,id,count=s[1],s[2],s[3]
  assert(idx.objects[obj]==name and idx.materials[obj]==id)
@@ -51,7 +51,7 @@ for item,rows in pairs(n.foreverLoot) do
   count=count+1
  end
 end
-assert(count==4273 and not n.rateIndex)
+assert(count==4396 and not n.rateIndex)
 local _,drops,kills=n:DropRate(4461,687)
 assert(drops==22 and kills==47)
 count=0
@@ -62,7 +62,7 @@ for npc in pairs(n.foreverSpawns) do
   count=count+1
  end
 end
-assert(count==509)
+assert(count==514)
 for _,key in ipairs({"ForeverCommunityDigest","ForeverGatheringDigest","ForeverContainersDigest"}) do
  local old=n[key];n[key]=nil
  assert(not n:FieldReady() and not n:FieldCheck() and not n:CoachPlan("8839",30,"Gather"))

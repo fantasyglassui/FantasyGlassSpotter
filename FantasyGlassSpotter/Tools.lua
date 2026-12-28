@@ -69,39 +69,66 @@ end
 
 -- the shared settings while this character uses its own (put back before the game saves)
 local shared
+local incomplete={}
 
 function ns:UsesCharacterSettings() return shared ~= nil end
+
+function ns:OtherSettings()
+ if shared then return shared end
+ local own=self.db.charSettings
+ local key=charKey()
+ local target=type(own)=="table" and own[key] or nil
+ if type(target)=="table" then return target end
+ if (type(own)=="table" and own[key]~=nil) or
+    (type(self.db.charSettingsOn)=="table" and self.db.charSettingsOn[key]==true) then return incomplete end
+ return self.db.settings
+end
 
 function ns:UseCharacterSettings(on)
 	local db = self.db
 	local key = charKey()
-	db.charSettings = db.charSettings or {}
+	db.charSettings = type(db.charSettings)=="table" and db.charSettings or {}
 	if on and not shared then
 		local own = db.charSettings[key]
-		if not own then own = copy(db.settings); db.charSettings[key] = own end
-		for k, v in pairs(db.settings) do if own[k] == nil then own[k] = copy(v) end end   -- settings added since
+		-- A new character starts with the displayed account values. An older
+		-- character never acquires account permissions it did not have.
+		if self:OtherSettings()==db.settings then
+			own=copy(db.settings)
+		else
+			if type(own)~="table" then own={} end
+			for k,v in pairs(db.settings) do
+				if own[k]==nil and not self.IsPermission(k) then own[k]=copy(v) end
+			end
+		end
+		self.NormalizeSettings(own,true)
+		db.charSettings[key]=own
 		shared = db.settings
 		db.settings = own
-		db.charSettingsOn = db.charSettingsOn or {}
+		db.charSettingsOn = type(db.charSettingsOn)=="table" and db.charSettingsOn or {}
 		db.charSettingsOn[key] = true
 	elseif not on and shared then
-		if db.charSettingsOn then db.charSettingsOn[key] = nil end
+		if type(db.charSettingsOn)=="table" then db.charSettingsOn[key] = nil end
 		db.settings = shared
 		shared = nil
 	else
 		return
 	end
 	update()
+ if self.InterfaceScopeChanged then self:InterfaceScopeChanged() end
 	self:Notify()
 end
 
 -- at login: switch to this character's settings if it has its own
 function ns:LoadCharacterSettings()
 	local key = charKey()
-	local on = self.db.charSettingsOn and self.db.charSettingsOn[key]
-	if on and self.db.charSettings and self.db.charSettings[key] and not shared then self:UseCharacterSettings(true) end
+	local on = type(self.db.charSettingsOn)=="table" and self.db.charSettingsOn[key]
+	if on==true and not shared then self:UseCharacterSettings(true) end
 end
 
+-- Close the session and restore account settings in one logout handler.
+-- Separate frames can otherwise archive under the wrong recording policy.
+local closeFarm
+function ns.SetFarmLogoutHandler(fn) closeFarm=fn end
 local saver = CreateFrame("Frame")
 saver:RegisterEvent("PLAYER_LOGIN")
 saver:RegisterEvent("PLAYER_LOGOUT")
@@ -111,11 +138,18 @@ saver:SetScript("OnEvent", function(_, event)
 		local ok, err = pcall(ns.LoadCharacterSettings, ns)
 		if not ok then ns:LogError("character settings", err) end
 		update()
-	elseif shared then
-		-- the game saves FantasyGlassSpotterDB right after this: shared settings back in their place
-		-- (this character's own are kept in charSettings)
-		ns.db.settings = shared
-		shared = nil
+	else
+		local ok,err=true
+		if closeFarm and ns.farmSession then ok,err=pcall(closeFarm) end
+		-- Restore even when a provider or a checkpoint fails during close.
+		if shared then
+			ns.db.settings=shared
+			shared=nil
+		end
+		if not ok then
+			ns.farmSession=nil
+			ns:LogError("farm PLAYER_LOGOUT",err)
+		end
 	end
 end)
 
@@ -201,7 +235,7 @@ function ns:StartPerf(seconds)
 		end
 	end
 	self:Print(string.format(L["Measuring for %d seconds. Play normally..."], seconds))
-	C_Timer.After(seconds, function() ns:StopPerf(seconds) end)
+	ns.After(seconds, function() ns:StopPerf(seconds) end)
 end
 
 function ns:StopPerf(seconds)

@@ -59,6 +59,10 @@ local function groupReport(id)
  local r=reports[id]
  if r and now()>=r.t and now()-r.t<86400 then return r end
 end
+function ns:ReportedKillNear(id,map,x,y)
+ local report=groupReport(id)
+ if report and report.m==map and dist(map,x,y,report.x,report.y)<=KILL_RADIUS then return report end
+end
 local killedGUID, killRing, killCursor = {}, {}, 1
 
 function ns:RecordKill(npcID, mapID, x, y, t, guid, shared)
@@ -71,7 +75,7 @@ function ns:RecordKill(npcID, mapID, x, y, t, guid, shared)
    reportRing[cursor]=npcID;cursor=cursor%256+1
   end
   reports[npcID]={t=t,m=mapID,x=x,y=y}
-  return
+  return true
  end
  if guid then
 		if killedGUID[guid] then return end
@@ -96,7 +100,9 @@ end
 -- most recent kill near a point
 function ns:LastKillNear(npcID, mapID, x, y)
 	local best
-	for _, k in ipairs(self.db.kills[npcID] or {}) do
+ local kills=self.db.kills[npcID]
+ if not kills then return nil end
+ for _,k in ipairs(kills) do
 		if k.m == mapID and dist(mapID, k.x, k.y, x, y) <= KILL_RADIUS and (not best or k.t > best.t) then best = k end
 	end
 	return best
@@ -104,7 +110,9 @@ end
 
 function ns:LastKill(npcID)
 	local best
-	for _, k in ipairs(self.db.kills[npcID] or {}) do
+ local kills=self.db.kills[npcID]
+ if not kills then return nil end
+ for _,k in ipairs(kills) do
 		if not best or k.t > best.t then best = k end
 	end
 	return best
@@ -156,9 +164,9 @@ end
 function ns:PointStatus(npcID, mapID, x, y)
 	local k = self:LastKillNear(npcID, mapID, x, y)
 	if not k then
-  local report=groupReport(npcID)
-  if report and report.m==mapID and dist(mapID,report.x,report.y,x,y)<=KILL_RADIUS then
-   return L["Group member killed it "] .. ns.FormatDuration(now()-report.t) .. L[" ago"], false
+  local report=self:ReportedKillNear(npcID,mapID,x,y)
+  if report then
+   return L["Group member killed it "] .. ns.FormatDuration(now()-report.t) .. L[" ago"],false
   end
   return nil,false
  end
@@ -219,7 +227,7 @@ local function checkDead(unit)
 	if not UnitExists(unit) then return end
 	local dead = clean(UnitIsDead(unit))
 	if dead ~= true then return end
-	local guid = clean(UnitGUID(unit))
+	local guid = ns.ReadUnitGUID(unit)
 	local npcID = ns.NpcIDFromGUID(guid)
 	if not npcID or killedGUID[guid] then return end
 	local mapID, x, y = ns.PlayerMapPos()
@@ -243,7 +251,7 @@ function ns:RareSeen(npcID, name, mapID, x, y, guid, source)
 	local last = log[1]
 	if last and last.id == npcID and t - last.t < LOG_MERGE then
 		last.t, last.m, last.x, last.y = t, mapID, x, y
-		if source == "marker" then last.src = source end
+		last.src = source -- Source must follow the most recent reported coordinates.
 	else
 		table.insert(log, 1, { id = npcID, name = name, t = t, m = mapID, x = x, y = y, src = source })
 		if self.CountRareHour then self:CountRareHour(npcID, t) end
@@ -253,6 +261,7 @@ function ns:RareSeen(npcID, name, mapID, x, y, guid, source)
 	if self.FireAPI then self:FireAPI("RARE_SPOTTED", npcID, name, mapID, x, y, source) end
 
 	-- alert, by mode and cooldown (tracked mobs have their own alert)
+	self.spawnRevision=(self.spawnRevision or 0)+1
 	local s = self.db.settings
 	if self.db.tracked[npcID] then self:Notify(); return end
 	local mode = s.rareAlerts or "all"
@@ -276,6 +285,7 @@ end
 function ns:ToggleWatch(npcID)
 	local w = self.db.watchlist
 	w[npcID] = not w[npcID] or nil
+	self.spawnRevision=(self.spawnRevision or 0)+1
 	local info = self:MobInfo(npcID)
 	self:Print((w[npcID] and L["Watching "] or L["Stopped watching "]) .. (info and info.name or npcID)
 		.. ((w[npcID] and (self.db.settings.rareAlerts or "all") ~= "watchlist") and L[" (set rare alerts to Watchlist to only hear about watched rares)"] or ""))
@@ -297,35 +307,49 @@ end)
 ns.liveRares = {}   -- [vignetteGUID] = { id, name, m, x, y, atlas, t }
 local seenVignette = {}
 
+function ns.HasMarkerAPI()
+ local v=C_VignetteInfo
+ return type(v)=="table" and type(v.GetVignettes)=="function" and
+  type(v.GetVignetteInfo)=="function" and type(v.GetVignettePosition)=="function"
+end
+local function marker(V,key,map)
+ local info=clean(V.GetVignetteInfo(key))
+ if type(info)~="table" then return end
+ local guid=clean(info.objectGUID)
+ local id=ns.NpcIDFromGUID(guid)
+ if not ns.ValidID(id) then return end
+ local x,y=ns.PositionXY(V.GetVignettePosition(key,map))
+ if not x or (x==0 and y==0) then return end
+ return info,guid,id,x,y
+end
 local function scanVignettes()
 	local V = C_VignetteInfo
 	local live = ns.liveRares
-	if not ns.db.settings.vignettes or not V or not V.GetVignettes then
-		if next(live) then wipe(live); if ns.MarkMapDirty then ns:MarkMapDirty() end end
+	local mapID=ns.db.settings.vignettes and ns.HasMarkerAPI() and ns.CurrentMap()
+	local ok,markers
+	if mapID then ok,markers=pcall(V.GetVignettes) end
+	if not ok or type(markers)~="table" then
+		if next(live) then
+   wipe(live);ns.spawnRevision=(ns.spawnRevision or 0)+1
+   if ns.MarkMapDirty then ns:MarkMapDirty() end
+  end
 		return
 	end
-	local mapID = C_Map.GetBestMapForUnit("player")
 	local present = {}
 	local changed = false
-	for _, vg in ipairs(V.GetVignettes() or {}) do
-		local info = V.GetVignetteInfo(vg)
-		local guid = info and clean(info.objectGUID)
-		local npcID = ns.NpcIDFromGUID(guid)
-		if npcID and mapID then
-			local pos = V.GetVignettePosition and V.GetVignettePosition(vg, mapID)
-			local x, y
-			if pos then x, y = pos:GetXY() end
-			x, y = clean(x), clean(y)
-			if x and y then
+	for _,vg in ipairs(markers) do
+		if type(vg)=="string" or ns.ValidID(vg) then
+			local read,info,guid,npcID,x,y=pcall(marker,V,vg,mapID)
+			if read and info then
 				present[vg] = true
-				local name = clean(info.name) or ns:NpcName(npcID) or (L["NPC "] .. npcID)
+				local name = type(clean(info.name))=="string" and info.name or ns:NpcName(npcID) or (L["NPC "] .. npcID)
 				local e = live[vg]
-				if not e or e.x ~= x or e.y ~= y or e.m ~= mapID then
+				if not e or e.guid~=guid or e.x ~= x or e.y ~= y or e.m ~= mapID then
 					live[vg] = { id = npcID, name = name, m = mapID, x = x, y = y, atlas = clean(info.atlasName), t = now(), guid = guid }
 					changed = true
 				end
-				if not seenVignette[vg] then
-					seenVignette[vg] = true
+				if seenVignette[vg]~=guid then
+					seenVignette[vg] = guid
 					if not ns:SeenGUID(guid) then
 						ns:MarkSeen(guid)
 						-- marker positions are the mob's real position, better than ours
@@ -344,6 +368,7 @@ local function scanVignettes()
 	for vg in pairs(live) do
 		if not present[vg] then live[vg] = nil; changed = true end
 	end
+	if changed then ns.spawnRevision=(ns.spawnRevision or 0)+1 end
 	if changed and ns.MarkMapDirty then ns:MarkMapDirty() end
 end
 ns.ScanVignettes = scanVignettes
@@ -370,8 +395,8 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function(self, event, unit)
 	if event == "PLAYER_LOGIN" then
-		self:RegisterEvent("UNIT_HEALTH")
-		self:RegisterEvent("PLAYER_TARGET_CHANGED")
+		ns.OptionalEvent(self,"UNIT_HEALTH")
+		ns.OptionalEvent(self,"PLAYER_TARGET_CHANGED")
 		-- these may not exist on every client. (The combat log is off-limits to add-ons on
 		-- this client: registering for it triggers WoW's "blocked action" warning.)
 		pcall(self.RegisterEvent, self, "VIGNETTES_UPDATED")
