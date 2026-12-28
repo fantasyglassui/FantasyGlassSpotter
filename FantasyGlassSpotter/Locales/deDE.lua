@@ -1388,3 +1388,5 @@ L["Coach plan cleared. Personal records retained."] = "Coach-Plan gelöscht. Eig
 L["Try /fgs coach 30 2589x40 or /fgs coach 30 gather 765x10"] = "Versuch /fgs coach 30 2589x40 oder /fgs coach 30 gather 765x10"
 L["Farming coach"] = "Farm-Coach"
 L["Compare farms"] = "Farmen vergleichen"
+L["Quieter catch-up"] = "Ruhigerer Abgleich"
+L["If a player logs off while you answer their catch-up, Spotter stops at once. No more \"No player named\" lines in chat."] = "Meldet sich ein Spieler ab, während du seinen Abgleich beantwortest, hört Spotter sofort auf. Keine \"Kein Spieler namens\"-Zeilen mehr im Chat."

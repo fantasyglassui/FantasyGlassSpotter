@@ -345,9 +345,15 @@ Net.syncFrom = nil               -- the player answering us, and until when we l
 -- the game answers a send with a result code rather than an error (Enum.SendAddonMessageResult):
 -- "ok", "wait" (throttled: try the same message again later) or "no" (offline, other faction, not allowed...)
 local THROTTLED = { [3] = true, [8] = true }
+local whispered = {}             -- [lower-case name] = when we last whispered them (to spot "No player named")
+local function nameKey(name)
+	if type(name) ~= "string" then return nil end
+	return (name:gsub("%-.*$", "")):lower()
+end
 local function whisper(msg, to)
 	local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or _G.SendAddonMessage
 	if not send then return "no" end
+	local k = nameKey(to); if k then whispered[k] = GetTime() end
 	local ok, r = pcall(send, ns.Share.PREFIX, msg, "WHISPER", to)
 	if not ok or r == false then return "no" end
 	if r == nil or r == true or r == 0 then return "ok" end
@@ -383,6 +389,35 @@ local function startChannelMode()
 	syncMode = "channel"
 	while #syncQueue > SYNC_CHANNEL_MAX - 1 do table.remove(syncQueue, #syncQueue - 1) end -- keep SE last
 end
+
+-- The game reports an add-on whisper to someone who has logged off as sent, then prints
+-- "No player named '...' is currently playing." once per message. Read that line: stop the
+-- answer to that player, and keep the line out of chat when it's about one of our whispers.
+local notFound
+local function offlineName(msg)
+	if type(msg) ~= "string" then return nil end
+	if not notFound then
+		local fmt = type(ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" and ERR_CHAT_PLAYER_NOT_FOUND_S
+			or "No player named '%s' is currently playing."
+		notFound = "^" .. fmt:gsub("([%^%$%(%)%.%[%]%*%+%-%?])", "%%%1"):gsub("%%s", "(.+)") .. "$"
+	end
+	return msg:match(notFound)
+end
+function Net.PlayerOffline(msg)
+	local k = nameKey(offlineName(msg))
+	if not k then return false end
+	local t = whispered[k]
+	if not t or GetTime() - t > 60 then return false end -- not one of ours: leave the line alone
+	if syncTo and nameKey(syncTo) == k then
+		wipe(syncQueue); syncTo, syncMode = nil, nil
+		Net.stats.syncOffline = (Net.stats.syncOffline or 0) + 1
+	end
+	return true
+end
+local function quietOffline(_, _, msg)
+	if Net.PlayerOffline(msg) then return true end
+end
+Net.QuietOffline = quietOffline
 
 local syncFrame = CreateFrame("Frame")
 syncFrame:SetScript("OnUpdate", function(_, elapsed)
@@ -752,6 +787,7 @@ ns.OptionalEvent(ev,"PLAYER_REGEN_ENABLED")
 ns.OptionalEvent(ev,"CHANNEL_UI_UPDATE")
 ns.OptionalEvent(ev,"ADDON_ACTION_FORBIDDEN")
 ns.OptionalEvent(ev,"ADDON_ACTION_BLOCKED")
+ns.OptionalEvent(ev,"CHAT_MSG_SYSTEM")
 ev:SetScript("OnEvent", function(_, event, a1, a2)
 	if event == "PLAYER_LOGIN" then
 		-- Forever's way (ChatFrameUtil), with the older global as a fallback
@@ -760,11 +796,14 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
 			for _, e in ipairs({ "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN", "CHAT_MSG_CHANNEL_LEAVE" }) do
 				pcall(addFilter, e, quietNotice)
 			end
+			pcall(addFilter, "CHAT_MSG_SYSTEM", quietOffline)
 		end
 		-- a little after login, so the game's own channels (General, Trade...) keep their numbers
 		ns.After(10, Net.Join)
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if Net.joinAfterCombat then Net.joinAfterCombat = false; Net.Join() end
+	elseif event == "CHAT_MSG_SYSTEM" then
+		Net.PlayerOffline(a1) -- stops the answer even if no chat window shows system lines
 	elseif event == "CHANNEL_UI_UPDATE" then
 		if ns.db and ns.db.settings.network then findChannel() end
 	elseif (event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED") and a1 == ADDON then

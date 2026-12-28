@@ -1,3 +1,7 @@
+## 4.0.1
+
+- **No more "No player named ... is currently playing" spam.** If a player logged off while your add-on was answering their catch-up request, every remaining message printed that line in chat. Spotter now stops the answer at the first one and keeps those lines about its own whispers out of chat.
+
 ## 4.0.0 Reforged
 
 - **A new farming dashboard.** Open it with /fgs farmui, the minimap button or the Spotter key binding.

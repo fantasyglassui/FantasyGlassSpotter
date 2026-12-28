@@ -2038,6 +2038,29 @@ do
   Net.channelID = nil
 end
 
+-- 30b. the player asking logs off mid-answer: one "No player named" line stops the answer, and it's kept out of chat
+do
+  Net.channelID = 5
+  ns.db.net.syncAnswered = nil
+  SENT = {}
+  net("Q|0|2.3.1", "Gone-Realm")
+  later(10)
+  pump()
+  local before = 0
+  for _, s in ipairs(SENT) do if s[2] == "WHISPER" and s[3] == "Gone-Realm" then before = before + 1 end end
+  local line = "No player named 'Gone' is currently playing."
+  fireAll("CHAT_MSG_SYSTEM", line)
+  SENT = {}
+  for _ = 1, 40 do pump() end
+  local after = 0
+  for _, s in ipairs(SENT) do if s[2] == "WHISPER" then after = after + 1 end end
+  check(before > 0 and after == 0, "a player who logs off mid-answer gets no more whispers (" .. before .. " then " .. after .. ")")
+  check(Net.QuietOffline(nil, "CHAT_MSG_SYSTEM", line) == true, "the 'No player named' line for our whisper is kept out of chat")
+  check(not Net.QuietOffline(nil, "CHAT_MSG_SYSTEM", "No player named 'Stranger' is currently playing."), "the same line about someone we didn't whisper still shows")
+  check(not Net.QuietOffline(nil, "CHAT_MSG_SYSTEM", "Gone has come online."), "other system lines still show")
+  Net.channelID = nil
+end
+
 -- 18. nothing the client forbids add-ons
 check(REGISTERED and REGISTERED.PLAYER_LOGIN and not REGISTERED.COMBAT_LOG_EVENT_UNFILTERED, "never registers for the combat log")
 print(FAILED and "SOME TESTS FAILED" or "ALL PASSED")

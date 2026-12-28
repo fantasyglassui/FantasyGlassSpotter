@@ -6,6 +6,10 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
  {
+  version = "4.0.1",
+  { L["Quieter catch-up"], L["If a player logs off while you answer their catch-up, Spotter stops at once. No more \"No player named\" lines in chat."], "Interface\\Icons\\INV_Letter_15" },
+ },
+ {
   version = "4.0.0",
   { "Plan a farm", "Choose targets in Plan, compare sources and build a route. Browse opens the farming library, rare spawns and gathering nodes.", "Interface\\Icons\\INV_Misc_Spyglass_03" },
   { "Follow a run", "Use Farm for directions and live loot. Open Review to see what dropped, what it earned and which prices are missing.", "Interface\\Icons\\INV_Misc_Bag_10" },

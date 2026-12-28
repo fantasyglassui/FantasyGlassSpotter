@@ -2,7 +2,7 @@
 -- are reported separately so they do not mask mismatched files.
 local addon,ns=...
 ns.ReforgedBuild="Reforged"
-ns.ReforgedVersion="4.0.0"
+ns.ReforgedVersion="4.0.1"
 local fmt=string.format
 local modules={
  "MakeReforged","ToggleFarmDashboard","MakeFarmTools","RunTargets","FieldAdvice","RunMap",
