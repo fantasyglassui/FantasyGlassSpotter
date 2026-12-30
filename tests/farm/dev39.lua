@@ -1,4 +1,4 @@
--- Drive all six views using the real v39 tables and mock frame controls.
+-- Drive all six views using the real v41 tables and mock frame controls.
 local ns={L=setmetatable({},{__index=function(_,k) return k end})}
 local now,map=0,1429
 local function noop() end
@@ -107,7 +107,7 @@ C_Map={GetMapArtLayers=function()
  if not art then error("art unavailable") end
  return {{layerWidth=1024,layerHeight=768,tileWidth=256,tileHeight=256}}
  end,GetMapArtLayerTextures=function()return {1,2,3,4,5,6,7,8,9,10,11,12} end}
-for kind,total in pairs({herb=570,ore=481,chest=65}) do
+for kind,total in pairs({herb=574,ore=481,chest=65}) do
  local n=0
  for _,r in ipairs(ns:FarmGatherRows("",kind,false)) do
   local points=ns:FarmPlanPoints(r)
@@ -192,7 +192,7 @@ for _,skin in ipairs({true,false}) do
   end
  end
 end
-print("DEV43 six tabs, layout, trip cost, quote history, best route, drill-down, goals and full v39 sort coverage passed")
+print("DEV43 six tabs, layout, trip cost, quote history, best route, drill-down, goals and full v41 sort coverage passed")
 ns.db.settings.record=true;ns.db.watchlist={};ns.db.rareLog={}
 ns.Now=time;ns.RespawnEstimate=function()return nil,0 end
 ns.ToggleWatch=function(self,id) self.db.watchlist[id]=true end

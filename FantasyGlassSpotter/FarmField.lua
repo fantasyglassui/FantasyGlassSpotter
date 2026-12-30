@@ -78,11 +78,11 @@ end
 
 -- Older data folders can still provide basic sightings. Only enable the Field
 -- tools when all of the community layers needed by this view are available.
-local packDigest="e5da74f526003545b47d7aef191f0300a2f73c830a9ee8e22fa668082615a34a"
+local packDigest="4e7e676f09343d5f1d0ee56179d405095fc487382eed7fabaff7b93eef9b6789"
 function ns:FieldReady()
  local f=self.fieldIndex
- return type(self.FarmUInt)=="function" and type(f)=="table" and f.version=="39" and f.digest==packDigest
-  and type(self.foreverPack)=="table" and self.foreverPack.version==39
+ return type(self.FarmUInt)=="function" and type(f)=="table" and f.version=="41" and f.digest==packDigest
+  and type(self.foreverPack)=="table" and self.foreverPack.version==41
   and self.ForeverCommunityDigest==packDigest and self.ForeverGatheringDigest==packDigest
   and self.ForeverContainersDigest==packDigest and type(f.materials)=="table"
   and type(f.rare)=="table" and type(f.objects)=="table"
@@ -270,8 +270,8 @@ function ns:FieldCheck(inspectOnly)
   a.materials=a.materials+1
  end
  -- Version and per-layer stamps were checked by FieldReady. Verify content as well.
- a.complete=a.mapped==1203 and a.mobs==8051 and a.loot==4396 and a.skins==514
-  and a.objects==53 and a.materials==45 and a.nodes==1116 and a.chest==65 and a.rare==27 and a.fish==0
+ a.complete=a.mapped==1206 and a.mobs==8087 and a.loot==4421 and a.skins==514
+  and a.objects==55 and a.materials==47 and a.nodes==1120 and a.chest==65 and a.rare==27 and a.fish==0
   and a.flags==0 and a.duplicates==0
  if inspectOnly then return a end
  local p=self:FarmProfile()

@@ -229,26 +229,26 @@ FantasyGlassSpotterDB=nil
 FantasyGlassSpotterFarmDB=nil
 base=os.getenv("FGS_40_RC3") or os.getenv("FGS_40_RC2") or os.getenv("FGS_40_RC1") or os.getenv("FGS_40_DEV14") or os.getenv("FGS_40_DEV13") or os.getenv("FGS_40_DEV12") or os.getenv("FGS_40_DEV11") or os.getenv("FGS_40_DEV10") or os.getenv("FGS_40_DEV09") or os.getenv("FGS_40_DEV08") or os.getenv("FGS_40_DEV07") or os.getenv("FGS_40_DEV06") or os.getenv("FGS_40_DEV05") or os.getenv("FGS_40_DEV04") or os.getenv("FGS_40_DEV03") or os.getenv("FGS_40_DEV02") or os.getenv("FGS_40_DEV01") or base
 local n,cmd,emit,advance,click=boot(base)
-if os.getenv("FGS_40_DEV01") then assert(n.version=="4.0.1" and n.FieldAdvice and not n.MakeFarmTools) end
-if os.getenv("FGS_40_DEV02") then assert(n.version=="4.0.1" and n.MakeFarmTools and not n.FarmDestination) end
-if os.getenv("FGS_40_DEV03") then assert(n.version=="4.0.1" and n.FarmDestination and not n.PlanBook) end
-if os.getenv("FGS_40_DEV04") then assert(n.version=="4.0.1" and n.PlanBook and not n.LiveLedger) end
-if os.getenv("FGS_40_DEV05") then assert(n.version=="4.0.1" and n.LiveLedger and not n.MakeLibrary) end
-if os.getenv("FGS_40_DEV06") then assert(n.version=="4.0.1" and n.MakeLibrary and not n.MakeSpawnBook) end
-if os.getenv("FGS_40_DEV07") then assert(n.version=="4.0.1" and n.MakeSpawnBook and not n.MakeGatherBook) end
-if os.getenv("FGS_40_DEV08") then assert(n.version=="4.0.1" and n.MakeGatherBook and not n.MakeGroupView) end
-if os.getenv("FGS_40_DEV09") then assert(n.version=="4.0.1" and n.MakeGroupView and not n.MakeSettingsView) end
-if os.getenv("FGS_40_DEV10") then assert(n.version=="4.0.1" and n.MakeSettingsView and not n.PerformanceView) end
-if os.getenv("FGS_40_DEV11") then assert(n.version=="4.0.1" and n.PerformanceView and not n.CheckInstallation) end
-if os.getenv("FGS_40_DEV12") then assert(n.version=="4.0.1" and n.ReforgedBuild=="Reforged DEV12" and not n.ClientCompatibility) end
-if os.getenv("FGS_40_RC3") then assert(n.version=="4.0.1" and n.ReforgedBuild=="Reforged RC3" and n.ReadUnitGUID) end
+if os.getenv("FGS_40_DEV01") then assert(n.version=="4.0.2" and n.FieldAdvice and not n.MakeFarmTools) end
+if os.getenv("FGS_40_DEV02") then assert(n.version=="4.0.2" and n.MakeFarmTools and not n.FarmDestination) end
+if os.getenv("FGS_40_DEV03") then assert(n.version=="4.0.2" and n.FarmDestination and not n.PlanBook) end
+if os.getenv("FGS_40_DEV04") then assert(n.version=="4.0.2" and n.PlanBook and not n.LiveLedger) end
+if os.getenv("FGS_40_DEV05") then assert(n.version=="4.0.2" and n.LiveLedger and not n.MakeLibrary) end
+if os.getenv("FGS_40_DEV06") then assert(n.version=="4.0.2" and n.MakeLibrary and not n.MakeSpawnBook) end
+if os.getenv("FGS_40_DEV07") then assert(n.version=="4.0.2" and n.MakeSpawnBook and not n.MakeGatherBook) end
+if os.getenv("FGS_40_DEV08") then assert(n.version=="4.0.2" and n.MakeGatherBook and not n.MakeGroupView) end
+if os.getenv("FGS_40_DEV09") then assert(n.version=="4.0.2" and n.MakeGroupView and not n.MakeSettingsView) end
+if os.getenv("FGS_40_DEV10") then assert(n.version=="4.0.2" and n.MakeSettingsView and not n.PerformanceView) end
+if os.getenv("FGS_40_DEV11") then assert(n.version=="4.0.2" and n.PerformanceView and not n.CheckInstallation) end
+if os.getenv("FGS_40_DEV12") then assert(n.version=="4.0.2" and n.ReforgedBuild=="Reforged DEV12" and not n.ClientCompatibility) end
+if os.getenv("FGS_40_RC3") then assert(n.version=="4.0.2" and n.ReforgedBuild=="Reforged RC3" and n.ReadUnitGUID) end
 if os.getenv("FGS_40_RC2") then assert(n.ReforgedBuild=="Reforged RC2" and not n.ReadUnitGUID) end
 if os.getenv("FGS_40_RC1") then assert(n.ReforgedBuild=="Reforged RC1" and not n.ValidateGoldData) end
-if os.getenv("FGS_40_DEV14") then assert(n.version=="4.0.1" and n.ReforgedBuild=="Reforged DEV14" and not n.SetFarmLogoutHandler) end
-if os.getenv("FGS_40_DEV13") then assert(n.version=="4.0.1" and n.ReforgedBuild=="Reforged DEV13" and not n.ReadWallet) end
+if os.getenv("FGS_40_DEV14") then assert(n.version=="4.0.2" and n.ReforgedBuild=="Reforged DEV14" and not n.SetFarmLogoutHandler) end
+if os.getenv("FGS_40_DEV13") then assert(n.version=="4.0.2" and n.ReforgedBuild=="Reforged DEV13" and not n.ReadWallet) end
 local previous=n.version
 if os.getenv("FGS_31_DEV22") then assert(previous=="3.1" and n.SampleAllowed and not n.FieldAdvice) elseif os.getenv("FGS_31_DEV21") then assert(previous=="3.1" and n.SwitchForecast and not n.SampleAllowed) elseif os.getenv("FGS_31_DEV20") then assert(previous=="3.1" and n.UpdateSwitchResult and not n.SwitchForecast) elseif os.getenv("FGS_31_DEV19") then assert(previous=="3.1" and n.YieldSwitchRows and not n.UpdateSwitchResult) elseif os.getenv("FGS_31_DEV18") then assert(previous=="3.1" and n.LapYieldRows and not n.YieldSwitchRows) elseif os.getenv("FGS_31_DEV17") then assert(previous=="3.1" and n.StartLapClock and not n.LapYieldRows) elseif os.getenv("FGS_31_DEV16") then assert(previous=="3.1" and n.PreviewFarmLap and not n.StartLapClock) elseif os.getenv("FGS_31_DEV15") then assert(previous=="3.1" and n.FarmTravelReport and not n.PreviewFarmLap) elseif os.getenv("FGS_31_DEV14") then assert(previous=="3.1" and n.CoachFallbacks and not n.FarmTravelReport) elseif os.getenv("FGS_31_DEV13") then assert(previous=="3.1" and n.PreviewCoachDetour and not n.CoachFallbacks) elseif os.getenv("FGS_31_DEV12") then assert(previous=="3.1" and n.CoachLiveStops and not n.PreviewCoachDetour) elseif os.getenv("FGS_31_DEV11") then assert(previous=="3.1" and n.CoachSweepSets and not n.CoachLiveStops) elseif os.getenv("FGS_31_DEV10") then assert(previous=="3.1" and n.CoachLoops and not n.CoachSweepSets) elseif os.getenv("FGS_31_DEV09") then assert(previous=="3.1" and n.CoachBackups and not n.CoachLoops) elseif os.getenv("FGS_31_DEV08") then assert(previous=="3.1" and n.PreviewCoachRevision and not n.CoachBackups) elseif os.getenv("FGS_31_DEV07") then assert(previous=="3.1" and n.TrackCoachRun and not n.PreviewCoachRevision) elseif os.getenv("FGS_31_DEV06") then assert(previous=="3.1" and n.CoachZones and not n.TrackCoachRun) elseif os.getenv("FGS_31_DEV05") then assert(previous=="3.1" and n.CoachSplits and not n.CoachZones) elseif os.getenv("FGS_31_DEV04") then assert(previous=="3.1" and n.CoachSplits) elseif os.getenv("FGS_31_DEV03") then assert(previous=="3.1" and n.CoachPace and not n.CoachSplits) elseif os.getenv("FGS_31_DEV02") then assert(previous=="3.1" and n.CoachBasket and not n.CoachPace) elseif os.getenv("FGS_31_DEV01") then assert(previous=="3.1" and not n.CoachBasket) elseif os.getenv("FGS_30") then assert(previous=="3.0") elseif os.getenv("FGS_232") then assert(previous=="2.3.2") end
-assert(n:EnsureData() and n.foreverPack.version==((base==root or os.getenv("FGS_40_RC3") or os.getenv("FGS_40_RC2") or os.getenv("FGS_40_RC1") or os.getenv("FGS_40_DEV14") or os.getenv("FGS_40_DEV13") or os.getenv("FGS_40_DEV12") or os.getenv("FGS_40_DEV11") or os.getenv("FGS_40_DEV10")) and 39 or (os.getenv("FGS_40_DEV09") or os.getenv("FGS_40_DEV08") or os.getenv("FGS_40_DEV07") or os.getenv("FGS_40_DEV06") or os.getenv("FGS_40_DEV05") or os.getenv("FGS_40_DEV04") or os.getenv("FGS_40_DEV03") or os.getenv("FGS_40_DEV02") or os.getenv("FGS_40_DEV01") or os.getenv("FGS_31_DEV22") or os.getenv("FGS_31_DEV21") or os.getenv("FGS_31_DEV20") or os.getenv("FGS_31_DEV19") or os.getenv("FGS_31_DEV18") or os.getenv("FGS_31_DEV17") or os.getenv("FGS_31_DEV16") or os.getenv("FGS_31_DEV15") or os.getenv("FGS_31_DEV14") or os.getenv("FGS_31_DEV13") or os.getenv("FGS_31_DEV12") or os.getenv("FGS_31_DEV11") or os.getenv("FGS_31_DEV10") or os.getenv("FGS_31_DEV09") or os.getenv("FGS_31_DEV08") or os.getenv("FGS_31_DEV07") or os.getenv("FGS_31_DEV06") or os.getenv("FGS_31_DEV05")) and 36 or 33))
+assert(n:EnsureData() and n.foreverPack.version==((base==root or os.getenv("FGS_40_RC3") or os.getenv("FGS_40_RC2") or os.getenv("FGS_40_RC1") or os.getenv("FGS_40_DEV14") or os.getenv("FGS_40_DEV13") or os.getenv("FGS_40_DEV12") or os.getenv("FGS_40_DEV11") or os.getenv("FGS_40_DEV10")) and 41 or (os.getenv("FGS_40_DEV09") or os.getenv("FGS_40_DEV08") or os.getenv("FGS_40_DEV07") or os.getenv("FGS_40_DEV06") or os.getenv("FGS_40_DEV05") or os.getenv("FGS_40_DEV04") or os.getenv("FGS_40_DEV03") or os.getenv("FGS_40_DEV02") or os.getenv("FGS_40_DEV01") or os.getenv("FGS_31_DEV22") or os.getenv("FGS_31_DEV21") or os.getenv("FGS_31_DEV20") or os.getenv("FGS_31_DEV19") or os.getenv("FGS_31_DEV18") or os.getenv("FGS_31_DEV17") or os.getenv("FGS_31_DEV16") or os.getenv("FGS_31_DEV15") or os.getenv("FGS_31_DEV14") or os.getenv("FGS_31_DEV13") or os.getenv("FGS_31_DEV12") or os.getenv("FGS_31_DEV11") or os.getenv("FGS_31_DEV10") or os.getenv("FGS_31_DEV09") or os.getenv("FGS_31_DEV08") or os.getenv("FGS_31_DEV07") or os.getenv("FGS_31_DEV06") or os.getenv("FGS_31_DEV05")) and 36 or 33))
 -- Seed the original 2.3.2 library, market, pin settings and personal data.
 n.db.welcomed=true;n.db.seenVersion=previous
 n.db.settings.nodes.Silverleaf=true
@@ -273,7 +273,7 @@ local function inherited(ns)
  assert(ns.route.node=="Silverleaf" and #ns.route.stops==2)
 end
 n,cmd,emit,advance,click=boot(root)
-assert(n.version=="4.0.1" and n.CHANGES[1].version=="4.0.1")
+assert(n.version=="4.0.2" and n.CHANGES[1].version=="4.0.2")
 if previous=="2.3.2" then assert(FantasyGlassSpotterWhatsNew:IsShown());FantasyGlassSpotterWhatsNew:Hide() end
 inherited(n)
 local quote,source=n:FarmUnitPrice(2589)
@@ -308,7 +308,7 @@ assert(#n.db.farmHistory==1 and n.db.farmHistory[1].kills==1)
 n:ResumeFarmRoute()
 assert(n.route and n.route.idx==index and n.route.node=="Silverleaf" and n.route.stops[2].x==.51)
 local a=n:FieldCheck()
-assert(a.complete and a.flags==0 and a.duplicates==0 and a.mobs==8051 and a.nodes==1116)
+assert(a.complete and a.flags==0 and a.duplicates==0 and a.mobs==8087 and a.nodes==1120)
 assert(n:SelfTest()==127)
 -- Exercise both APIs for the same route, including native route codes and user-owned pins.
 cmd("farm unprice 2589")
@@ -363,7 +363,7 @@ n,cmd,emit,advance,click=boot(root)
 assert(FantasyGlassSpotterWelcome:IsShown())
 assert(n.CHANGES[1].version==n.version)
 local before=n:FarmProfile().lastPack
-assert(n:ReportText():find("Field index: v39 / e5da74f52600",1,true))
+assert(n:ReportText():find("Field index: v41 / 4e7e676f0934",1,true))
 local passed,total=n:SelfTest()
 assert(passed==127 and total==127 and n:FarmProfile().lastPack==before)
 -- A partial projection must fail even when every file loaded and the digest label matches.

@@ -77,7 +77,7 @@ local function open(s)
  cmd(s);top=FantasyGlassSpotterFarmDashboard;check()
  assert(button("Settings"):IsSelected())
 end
-assert(n:EnsureData() and n.foreverPack.version==39 and n:FieldCheck(true).complete)
+assert(n:EnsureData() and n.foreverPack.version==41 and n:FieldCheck(true).complete)
 local account=n.db.settings
 assert(n:SelfTest()==127 and not n.db.interfaceProfiles)
 account.nodes.Silverleaf=true;account.shareParty=false;account.shareGuild=false

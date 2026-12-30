@@ -2,7 +2,7 @@
 -- are reported separately so they do not mask mismatched files.
 local addon,ns=...
 ns.ReforgedBuild="Reforged"
-ns.ReforgedVersion="4.0.1"
+ns.ReforgedVersion="4.0.2"
 local fmt=string.format
 local modules={
  "MakeReforged","ToggleFarmDashboard","MakeFarmTools","RunTargets","FieldAdvice","RunMap",
@@ -59,17 +59,17 @@ function ns:CheckInstallation()
  local ok,passed,total,audit=pcall(self.SelfTest,self,true)
  local valid=ok and type(passed)=="number" and type(total)=="number" and total>0
  if not enabled then
-  add("Community v39","Skipped","Bundled data is off")
+  add("Community v41","Skipped","Bundled data is off")
  elseif self.dataRetry then
   local busy=self.dataRetry=="combat"
-  add("Community v39","Unavailable",busy and "Waiting for combat to end" or "Data load interrupted",
+  add("Community v41","Unavailable",busy and "Waiting for combat to end" or "Data load interrupted",
    busy and "Use Run again after combat. Local records are still available." or "Use Run again to retry. If this persists, check both installed folders.")
  elseif self.dataFailure then
-  add("Community v39","Unavailable","Data addon did not load","Enable FantasyGlassSpotter_Data on the character screen and restart WoW. Local farming is still available.")
+  add("Community v41","Unavailable","Data addon did not load","Enable FantasyGlassSpotter_Data on the character screen and restart WoW. Local farming is still available.")
  elseif type(audit)~="table" or type(audit.nodes)~="number" or type(audit.mapped)~="number" or not audit.complete or audit.flags~=0 or audit.duplicates~=0 then
-  add("Community v39","Check files","Incomplete or unexpected records",repair)
+  add("Community v41","Check files","Incomplete or unexpected records",repair)
  else
-  add("Community v39","Verified",fmt("%d mobs  /  %d node positions",audit.mapped,audit.nodes))
+  add("Community v41","Verified",fmt("%d mobs  /  %d node positions",audit.mapped,audit.nodes))
  end
  local complete=valid and passed==total and total==(enabled and 127 or 120)
  add("Core tests",complete and "Passed" or "Review",valid and fmt("%d of %d checks passed",passed,total) or "Could not finish checks",

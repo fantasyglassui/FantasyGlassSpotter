@@ -1,3 +1,8 @@
+## 4.0.2
+
+- **WoW Forever Community Data Pack v41** (2026-12-30): 3 more creatures, 25 more drop-rate records and more herb spots, including Arthas' Tears in Western Plaguelands and Gromsblood in Desolace. Herbs and ore keep their English names, and creatures the pack leaves out keep their spawn points from earlier packs.
+- The farming screens, /fgs check and the install check now expect v41.
+
 ## 4.0.1
 
 - **No more "No player named ... is currently playing" spam.** If a player logged off while your add-on was answering their catch-up request, every remaining message printed that line in chat. Spotter now stops the answer at the first one and keeps those lines about its own whispers out of chat.

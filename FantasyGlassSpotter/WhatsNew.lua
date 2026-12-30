@@ -6,6 +6,10 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
  {
+  version = "4.0.2",
+  { L["Community data v41"], L["Fresher drop rates and spawn points from the WoW Forever Community Data Pack v41, with Arthas' Tears and Gromsblood spots added."], "Interface\\Icons\\INV_Misc_Herb_09" },
+ },
+ {
   version = "4.0.1",
   { L["Quieter catch-up"], L["If a player logs off while you answer their catch-up, Spotter stops at once. No more \"No player named\" lines in chat."], "Interface\\Icons\\INV_Letter_15" },
  },

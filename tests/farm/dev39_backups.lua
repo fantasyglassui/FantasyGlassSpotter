@@ -1,4 +1,4 @@
--- Use the full client harness, real v39 routes and synthetic loot events.
+-- Use the full client harness, real v41 routes and synthetic loot events.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,_,frames=boot("../")
 local map=1425
@@ -90,7 +90,7 @@ s.start=GetTime()-1800;assert(#n:CoachBackups()==0);s.start=t
 cmd("coach backups");cmd("farm stop");tick()
 assert(not button("Known only") and not n.farmSession and not n.route)
 clean(n)
--- Every item in each v39 source mode, grouped into deterministic lists.
+-- Every item in each v41 source mode, grouped into deterministic lists.
 local count,legs,possible,blocked=0,0,0,0
 local catalog={}
 for _,v in pairs(n.fieldIndex.materials) do catalog[v]=true end
@@ -134,6 +134,6 @@ for _,mode in ipairs({"Loot","Skin","Gather"}) do
   cmd("farm stop");count=count+1
  end
 end
-assert(count==237 and possible>0 and blocked>0 and legs==possible+blocked)
+assert(count==239 and possible>0 and blocked>0 and legs==possible+blocked)
 clean(n)
 print("DEV09 backups passed",count,"plans",legs,"omissions",possible,"alternatives",blocked,"blocked")

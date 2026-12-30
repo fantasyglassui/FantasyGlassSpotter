@@ -67,7 +67,7 @@ local function row(title)
  end
  error("Missing row "..title)
 end
-assert(n.ReforgedBuild=="Reforged" and n:EnsureData() and n.foreverPack.version==39)
+assert(n.ReforgedBuild=="Reforged" and n:EnsureData() and n.foreverPack.version==41)
 cmd("compat");top=FantasyGlassSpotterFarmDashboard;check()
 assert(has("Wallet available") and has("Auction scan unavailable"))
 assert(n:CheckInstallation().title=="Checks passed")

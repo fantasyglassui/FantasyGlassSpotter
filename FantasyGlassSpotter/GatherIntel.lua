@@ -53,7 +53,7 @@ function ns:GatherCatalog(kind,query,here,tracked,skillOnly)
  q=q:lower()
  local ready=self:FieldReady()
  if kind=="skin" then
-  if not ready then info.reason="Skinning requires the matching v39 Data addon.";return rows,info end
+  if not ready then info.reason="Skinning requires the matching v41 Data addon.";return rows,info end
   skinRows(rows,q,here,tracked,pm)
  else
   local object=ready and self.fieldIndex.objects[tonumber(q)]
@@ -108,7 +108,7 @@ function ns:GatherPins(r,v)
  if r.skin then
   if not self:FieldReady() or not (self.foreverSkinning[r.id] or {})[v.npc] then return points end
   for _,p in ipairs(self:FarmPlanPoints({map=v.map,npcs={v.npc}})) do
-   if valid(p) then points[#points+1]={x=p.x,y=p.y,source="v39 spawn"} end
+   if valid(p) then points[#points+1]={x=p.x,y=p.y,source="v41 spawn"} end
   end
   return points
  end
@@ -127,7 +127,7 @@ function ns:GatherPins(r,v)
    if p.rec then
     source=origin(p.rec);points.recorded=points.recorded+1
    elseif index[coord(p.x,p.y)] then
-    source="v39 node";points.native=points.native+1
+    source="v41 node";points.native=points.native+1
    end
    local t=self:GatherPickedAt(name,m,p.x,p.y)
    local back=t and t+delay

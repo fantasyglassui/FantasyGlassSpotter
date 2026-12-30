@@ -5,7 +5,7 @@ local function fresh()
  return boot("../")
 end
 local n,cmd,emit,advance,_,frames=fresh()
-assert(n.ReforgedBuild=="Reforged" and n.version=="4.0.1")
+assert(n.ReforgedBuild=="Reforged" and n.version=="4.0.2")
 local function update()
  function Minimap:IsVisible()return false end
  for i=1,#frames do
@@ -63,7 +63,7 @@ assert(n:CheckInstallation().rows[4].detail:find("combat") and tries==1)
 for i=1,1000 do assert(not n:EnsureData()) end
 assert(tries==1 and not n.bundled)
 busy=false;emit("PLAYER_REGEN_ENABLED");assert(tries==1)
-assert(n:EnsureData() and tries==2 and n.foreverPack.version==39 and not n.dataFailure)
+assert(n:EnsureData() and tries==2 and n.foreverPack.version==41 and not n.dataFailure)
 assert(n:CheckInstallation().title=="Checks passed" and tries==2)
 clean(n)
 n,cmd,emit,advance=fresh()

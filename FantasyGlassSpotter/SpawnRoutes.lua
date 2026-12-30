@@ -17,7 +17,7 @@ local function collect(id,map,mode)
    local flat=ns.foreverSpawns[npc][map]
    for i=1,#flat-1,2 do copy(flat[i]/100,flat[i+1]/100) end
   end
-  if #ids==0 then return nil,"Watch a v39 rare in this zone to preview a circuit." end
+  if #ids==0 then return nil,"Watch a v41 rare in this zone to preview a circuit." end
  else
   ids[1]=id
   for _,p in ipairs(ns:PointsFor(id,map)) do copy(p.x,p.y) end

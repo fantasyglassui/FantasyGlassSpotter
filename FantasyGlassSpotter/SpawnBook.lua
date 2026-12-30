@@ -42,7 +42,7 @@ end
 local modes={
  nearby={"All","Rare only","Elites","My level"},
  tracked={"All","Here","Rare only","Watched"},
- rares={"Hunt","Watched","v39","Recent"}
+ rares={"Hunt","Watched","v41","Recent"}
 }
 local titles={nearby="Spawn locations",tracked="Tracked mobs",rares="Rare farming"}
 local flags={nil,"rare","elite","level"}
@@ -415,7 +415,7 @@ function ns:MakeSpawnBook(win,parent,pass,legacy)
    put(pinLabel,q.def and (#q.def.stops.." stops"..(q.length and fmt("   /   %.0f yd",q.length) or "")) or "No route")
    put(note,q.def and (zone(m).."   /   "..(q.mode=="Watched" and (q.count.." watched rares") or "One mob")) or q.reason)
    put(signal,q.def and "" or "Try another route type.")
-   put(caption,routeMode=="Watched" and "Uses watched v39 rares on this map only." or "Area favors a dense loop. Zone uses the full map.")
+   put(caption,routeMode=="Watched" and "Uses watched v41 rares on this map only." or "Area favors a dense loop. Zone uses the full map.")
    actions("Confirm route","Cancel",q.def,true)
   else
    local saved=false
@@ -449,8 +449,8 @@ function ns:MakeSpawnBook(win,parent,pass,legacy)
   put(brief,label)
   put(empty,count>0 and "" or search:GetText()~="" and "No matches. Clear your search or change filters." or
    mode=="tracked" and "Track a mob from Spawns or the Library." or mode=="rares" and
-   (filter==2 and "Choose Watch on a rare to add it here." or filter==3 and "Enable matching v39 data to see these rares." or
-   "No sightings here. Try v39 for mapped rares.") or "No matching mobs. Try searching by name or ID.")
+   (filter==2 and "Choose Watch on a rare to add it here." or filter==3 and "Enable matching v41 data to see these rares." or
+   "No sightings here. Try v41 for mapped rares.") or "No matching mobs. Try searching by name or ID.")
   for i,cell in ipairs(rowPool) do
    local index=(page-1)*per+i
    local r=i<=per and rows[index] or nil

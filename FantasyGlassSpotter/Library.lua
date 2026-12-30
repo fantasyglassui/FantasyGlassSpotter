@@ -203,7 +203,7 @@ function ns:MakeLibrary(win,parent,pass,detail)
    sub:SetText(r and (r.reference and (idText(r).."    /    Drop list") or "Recent search") or "Search by name, link or ID")
    region:SetText(r and r.reference and "Listed drops only" or "Explore the library")
    source:SetText(r and r.reference and (r.count.." listed droppers") or "Try Copper, 2589 or Blindweed")
-   evidence:SetText(r and r.reference and "No measured route in v39" or "Here limits results to your zone.")
+   evidence:SetText(r and r.reference and "No measured route in v41" or "Here limits results to your zone.")
    help:SetText("Use Zones to explore a different area.")
    if r and r.reference then actions("Droppers","Farm value")
    elseif r then actions("Search again",nil) else actions("Reset search",nil) end

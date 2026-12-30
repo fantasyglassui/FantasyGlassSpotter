@@ -1,4 +1,4 @@
--- DEV03. Two real TOCs and v39 data with simulated player events.
+-- DEV03. Two real TOCs and v41 data with simulated player events.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,click,frames=boot("../")
 local map=1424

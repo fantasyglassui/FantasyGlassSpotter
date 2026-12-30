@@ -3,18 +3,18 @@ local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local main="FantasyGlassSpotter"
 local data=main.."_Data"
 local n,cmd,emit,advance=boot("../")
-assert(n.version=="4.0.1" and n.ReforgedBuild=="Reforged")
-assert(n.CHANGES[1].version==n.version and n.db.seenVersion=="4.0.1")
+assert(n.version=="4.0.2" and n.ReforgedBuild=="Reforged")
+assert(n.CHANGES[1].version==n.version and n.db.seenVersion=="4.0.2")
 local saved=n:FarmProfile().lastPack
 local report=n:CheckInstallation()
 assert(report.title=="Checks passed" and report.issues==0 and #report.rows==6)
 for i=1,2 do
- assert(report.rows[i].status=="Match" and report.rows[i].detail=="4.0.1  /  Reforged")
+ assert(report.rows[i].status=="Match" and report.rows[i].detail=="4.0.2  /  Reforged")
 end
 assert(report.rows[3].detail=="45 functions found")
 assert(report.rows[4].status=="Verified" and report.rows[5].detail=="127 of 127 checks passed")
 local diag=n:ReportText()
-assert(diag:find("4.0.1 Reforged",1,true) and not diag:find("Reforged RC",1,true))
+assert(diag:find("4.0.2 Reforged",1,true) and not diag:find("Reforged RC",1,true))
 -- A file from an earlier build can be readable but lack an essential function.
 for _,key in ipairs({"ReadUnitGUID","RetryDataLoad","After","SetFarmLogoutHandler","ValidateGoldData"}) do
  local fn=assert(n[key])
@@ -46,7 +46,7 @@ n.db.settings.acceptShared=false
 n.db.welcomed=true
 logout(n,emit)
 n,cmd,emit,advance=boot("../","legacy")
-assert(n.version=="4.0.1" and n.ReforgedBuild=="Reforged")
+assert(n.version=="4.0.2" and n.ReforgedBuild=="Reforged")
 assert(not FantasyGlassSpotterWhatsNew and not FantasyGlassSpotterWelcome)
 assert(n:CheckInstallation().title=="Local mode" and not n.dataTried)
 local ok,total=n:SelfTest(true)
@@ -54,7 +54,7 @@ assert(ok==120 and total==120)
 local s=n.db.settings
 assert(not s.network and not s.shareParty and not s.shareGuild and not s.acceptShared)
 s.bundled=true
-assert(n:CheckInstallation().title=="Checks passed" and n.foreverPack.version==39)
+assert(n:CheckInstallation().title=="Checks passed" and n.foreverPack.version==41)
 -- Explicit start and resume both enable the panel before the refresh.
 -- Calling the underlying timer alone must still respect a hidden panel.
 s.goldPanel=false
@@ -80,7 +80,7 @@ for _,mode in ipairs({"normal","legacy","disabled","no-direct-kills"}) do
  CombatLogGetCurrentEventInfo=read
  FantasyGlassSpotterDB=nil;FantasyGlassSpotterFarmDB=nil
  local n,cmd,emit,advance=boot("../",mode)
- assert(n.testRestrictedAttempts==0 and n:ReportText():find("4.0.1 Reforged",1,true))
+ assert(n.testRestrictedAttempts==0 and n:ReportText():find("4.0.2 Reforged",1,true))
  local direct=mode~="no-direct-kills"
  assert(n.farmPartyKillAvailable==direct)
  assert(n:ClientCompatibility().rows[5].status==(direct and "Registered" or "Unavailable"))
