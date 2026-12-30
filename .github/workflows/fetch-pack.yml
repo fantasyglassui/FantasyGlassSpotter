@@ -3,7 +3,7 @@ on:
   push:
     branches: [fetch-pack-v41]
 permissions:
-  contents: read
+  contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -13,8 +13,15 @@ jobs:
           curl -fsSL --max-filesize 50000000 -o pack.zip https://wowaddons.gg/petit-oeil/wowforever-donnees.zip
           sha256sum pack.zip
           ls -l pack.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: pack
-          path: pack.zip
-          retention-days: 1
+          path: repo
+      - name: Commit the pack to this temporary branch
+        run: |
+          cd repo
+          mkdir -p pack && mv ../pack.zip pack/pack.zip
+          git config user.name "DustyMouse"
+          git config user.email "fantasyglassui@users.noreply.github.com"
+          git add pack/pack.zip
+          git commit -m "Community pack [skip ci]"
+          git push origin HEAD:fetch-pack-v41
