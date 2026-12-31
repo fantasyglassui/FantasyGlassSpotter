@@ -1,4 +1,4 @@
-"""Verify a 4.3 Reforged RC3 cumulative ZIP without extracting it or loading addon code.
+"""Verify a 4.3 Reforged Final cumulative ZIP without extracting it or loading addon code.
 
 Run the verifier from the reviewed developer source tree. Supply --baseline
 if the original project's Tools/DEV49.json lives elsewhere.
@@ -46,7 +46,7 @@ def main():
                 and "\\" not in name and ":" not in name, "Malformed developer manifest")
         target[name] = sha
     require(len(target) == 291 and len({s.casefold() for s in target}) == len(target),
-            "Incomplete or conflicting 4.3 Reforged RC3 manifest")
+            "Incomplete or conflicting 4.3 Reforged Final manifest")
     require(baseline.keys() <= target.keys(), "This merge would require deleting a base file")
     expected = {n for n, sha in target.items() if baseline.get(n) != sha}
     with zipfile.ZipFile(args.archive) as archive:
@@ -59,7 +59,7 @@ def main():
             with archive.open(e) as stream:
                 require(digest(stream) == target[e.filename], "Changed archive member " + e.filename)
     with args.archive.open("rb") as stream:
-        print(f"4.3 Reforged RC3 verified {len(expected)} merge files, {len(target)} resulting files, SHA-256 {digest(stream)}")
+        print(f"4.3 Reforged Final verified {len(expected)} merge files, {len(target)} resulting files, SHA-256 {digest(stream)}")
 
 
 if __name__ == "__main__":

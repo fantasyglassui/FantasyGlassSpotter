@@ -1,4 +1,4 @@
-Fantasy Glass Spotter 4.3 Reforged RC3   /   Cumulative developer merge
+Fantasy Glass Spotter 4.3 Reforged Final   /   Cumulative developer merge
 WoW: Forever   /   Interface 16001   /   Community v39
 
 APPLY THE CUMULATIVE MERGE
@@ -16,11 +16,19 @@ Do not use this archive for a clean installation.
    into Interface/AddOns, overwriting matching files including both TOCs.
    Keep the existing folders and leave WTF in place. Player installations
    omit some historical developer files needed for source verification.
-3. Start WoW and enable both addons. Run /fgs check. Expect 4.3 / Reforged RC3
+3. Start WoW and enable both addons. Run /fgs check. Expect 4.3 / Reforged Final
    for both addons, 79 functions and Community Data v39 verified.
    With bundled data enabled, /fgs selftest should report 127/127.
 4. To roll back, quit WoW and restore both folders and the saved variables
    from the same backup.
+
+4.3 REFORGED FINAL
+This release retains RC3 behavior, saved settings and Community Data v39.
+Run /fgs check after updating both folders. Each should report version
+4.3 and build Reforged Final. Use /fgs quick to plan a farm, /fgs report
+to review a session and /fgs bug for a diagnostic report.
+
+DEVELOPMENT HISTORY
 
 4.3 RC3    RELEASE CANDIDATE
 Map previews skip unavailable controls and respect combat lockdown.
@@ -243,7 +251,7 @@ Paste a single item link in the farming item lookup. Verify a personal
 kill and pickup after login. The HF1 and HF2 fixes are included.
 
 HOTFIX 2   /   ENGLISH RESOURCE NAMES
-Use /fgs diag to check for 4.3 Reforged RC3. English clients use
+Use /fgs diag to check for 4.3 Reforged Final. English clients use
 Forever item and gathering names, including Tin Vein and Earthroot.
 Existing tracking and saved node references follow the corrected names.
 The English aliases use QuestieDB 1.1.17 data under GPLv3. The original
@@ -253,7 +261,7 @@ HOTFIX 1   /   LOGIN
 
 This update uses the direct PARTY_KILL event for Forever. No combat
 log registration is attempted, even when direct kill events are missing.
-Use /fgs diag to check for 4.3 Reforged RC3. Verify login and /reload,
+Use /fgs diag to check for 4.3 Reforged Final. Verify login and /reload,
 then check one personal kill and a loot pickup on the actual client.
 
 FINAL RELEASE
