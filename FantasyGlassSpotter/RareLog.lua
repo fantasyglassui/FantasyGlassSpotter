@@ -72,10 +72,7 @@ local function makeRow(i)
 		elseif IsShiftKeyDown() then
 			ns:ToggleWatch(e.id)
 		else
-			ns:Preview(e.id, e.m)
-			if ns.OpenMap and ns.OpenMap.Present() then
-				ns.After(0.1, function() ns.OpenMap.FlyTo(e.m, { { x = e.x, y = e.y } }) end)
-			end
+			ns:Preview(e.id, e.m, e)
 		end
 	end)
 	row:SetScript("OnEnter", function(self)

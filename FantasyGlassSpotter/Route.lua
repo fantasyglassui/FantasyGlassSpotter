@@ -1029,8 +1029,7 @@ function ns:EditRoute(on)
  if on then self.farmLoop=nil end
 	if on then
 		self:Print(L["Editing the route on the world map: drag a stop to move it, shift-click to remove it, alt-click the map to add one after the current stop."])
-		if WorldMapFrame and not WorldMapFrame:IsShown() and OpenWorldMap then OpenWorldMap(R.mapID)
-		elseif WorldMapFrame and WorldMapFrame.SetMapID and WorldMapFrame:IsShown() then WorldMapFrame:SetMapID(R.mapID) end
+		self.OpenMap.ShowMap(R.mapID)
 	end
 	if self.MarkMapDirty then self:MarkMapDirty() end
 	if self.UpdateRouteBar then self:UpdateRouteBar() end

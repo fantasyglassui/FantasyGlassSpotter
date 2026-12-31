@@ -47,7 +47,7 @@ function ns:CheckInstallation()
   local state,line=build(id)
   local fix
   if state=="Mismatch" then fix=repair
-  elseif state=="Unknown" then fix="This client could not confirm both build tags. Check both TOC files for version 4.3 and the Reforged RC2 build tag." end
+  elseif state=="Unknown" then fix="This client could not confirm both build tags. Check both TOC files for version 4.3 and the Reforged RC3 build tag." end
   add(name,state,line,fix)
  end
  folder("Spotter",addon)

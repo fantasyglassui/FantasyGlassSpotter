@@ -30,6 +30,35 @@ function OMx.HostMap()
  local ok,id=pcall(f.GetMapID,f)
  if ok and ns.ValidID(ns.clean(id)) then return id end
 end
+-- A later map action supersedes any queued animation, even for the same mob.
+local request
+local function openFrame(f,id)
+ if not f:IsShown() then
+  if id and OpenWorldMap then OpenWorldMap(id)
+  elseif ToggleWorldMap then ToggleWorldMap()
+  elseif ShowUIPanel then ShowUIPanel(f) end
+ end
+ if not f:IsShown() then return false end
+ if id and f.SetMapID then f:SetMapID(id) end
+ return f:IsShown()
+end
+function OMx.ShowMap(id)
+ request=nil
+ local f=WorldMapFrame
+ if not f or (id~=nil and not ns.ValidID(id)) or (InCombatLockdown and InCombatLockdown()) then return end
+ local ok,shown=pcall(openFrame,f,id)
+ if not ok or not shown then return end
+ request={frame=f,host=OMx.HostMap()}
+ return request
+end
+function OMx.CanFocus(token)
+ if not token or token~=request or token.frame~=WorldMapFrame or (InCombatLockdown and InCombatLockdown()) then return false end
+ local ok,shown=pcall(token.frame.IsShown,token.frame)
+ if not ok or not shown then return false end
+ if not token.frame.GetMapID then return true end
+ local current=OMx.HostMap()
+ return current~=nil and (not token.host or current==token.host)
+end
 local function validPair(x,y)
  return type(x)=="number" and type(y)=="number" and math.abs(x)<math.huge and math.abs(y)<math.huge
 end

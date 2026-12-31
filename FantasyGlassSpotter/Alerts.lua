@@ -311,24 +311,13 @@ local function canAct(c,a)
   and not ns:AlertSkipReason(a.npcID,a.kind,a.guid)
 end
 local function focus(c,a)
- local f=WorldMapFrame
- if not f then return ns:Print("World map unavailable.") end
  local map=a.mapID
- local function show()
-  if not f:IsShown() then
-   if OpenWorldMap then OpenWorldMap(map)
-   elseif ToggleWorldMap then ToggleWorldMap()
-   elseif ShowUIPanel then ShowUIPanel(f) end
-  end
-  if f:IsShown() and f.SetMapID then f:SetMapID(map) end
- end
- if not pcall(show) or not f:IsShown() then return ns:Print("Open the world map and try again.") end
+ local token=ns.OpenMap.ShowMap(map)
+ if not token then return ns:Print("Open the world map and try again.") end
  ns:MarkMapDirty()
  if ns.OpenMap and ns.OpenMap.Present() then
   ns.After(.05,function()
-   if not canAct(c,a) or a.mapID~=map or not f:IsShown() then return end
-   local ok,current=pcall(f.GetMapID,f)
-   if not f.GetMapID or (ok and current==map) or ns.OpenMap.Stitched() then
+   if canAct(c,a) and a.mapID==map and ns.OpenMap.CanFocus(token) then
     ns.OpenMap.FlyTo(map,{{x=a.x,y=a.y}})
    end
   end)

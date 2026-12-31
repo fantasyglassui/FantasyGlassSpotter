@@ -22,6 +22,8 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
 
 ## Features
 
+- **Farming home and Quick plan** (`/fgs home`, `/fgs quick`): pick a goal and start one farm from an item, mob or zone.
+  Favorites, presets, a mini tracker and a session report (`/fgs report`) follow your runs.
 - **Farming dashboard** (`/fgs farmui`): **Plan** picks targets, compares sources and builds a route;
   **Farm** gives directions and counts live loot; **Review** shows what dropped, what it earned and which
   prices are missing. **Browse** opens the farming library, spawn book and gathering book.
@@ -77,7 +79,7 @@ Mob spawns, rares, patrol routes, herbs, ore and farming routes on your maps, fo
   AetherGuide fill gaps on your maps; AetherGuide gets Spotter's spots in return; and any add-on can read
   Spotter's spawns, rares and nodes, and hear about sightings, through `FantasyGlassSpotter_API`
   ([API.md](FantasyGlassSpotter/API.md)).
-- Interface in **English, German and French** (the 4.0 farming screens are in English for now); mob and item names in 10 languages.
+- Interface in **English, German and French** (the farming screens added in 4.0 and 4.3 are in English for now); mob and item names in 10 languages.
 - **Light**: scanning pauses in dungeons, battlegrounds and cities; `/fgs perf` shows memory and what
   takes time; `/fgs health` lists zones where the data is thin; settings can be kept per character.
 - **Contribute data**: an opt-in code with what your recordings add to the database, for the
@@ -131,7 +133,7 @@ See `contributions/README.md`.
 
 ## Reporting problems
 
-Open an issue with the **Bug report** form. In the game, **Report a problem** (Settings, or `/fgs report`)
+Open an issue with the **Bug report** form. In the game, **Report a problem** (Settings, or `/fgs bug`)
 builds a report you can copy straight into it.
 
 ## Data and license

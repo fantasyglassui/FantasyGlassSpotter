@@ -1,4 +1,4 @@
-"""Check a 4.3 Reforged RC2 source tree. Optionally rebuild the v39 data in temporary storage."""
+"""Check a 4.3 Reforged RC3 source tree. Optionally rebuild the v39 data in temporary storage."""
 from pathlib import Path
 import os
 import hashlib
@@ -14,8 +14,8 @@ def main():
     if len(sys.argv) > 2:
         raise SystemExit("Usage: verify_3_1.py [original-v39.zip]")
     entries = (here / "3.1.sha256").read_text(encoding="utf-8").splitlines()
-    if len(entries) != 289:
-        raise SystemExit("Expected all 289 entries in the 4.3 Reforged RC2 manifest")
+    if len(entries) != 290:
+        raise SystemExit("Expected all 290 entries in the 4.3 Reforged RC3 manifest")
     bad = []
     names = {}
     folders = ("FantasyGlassSpotter", "FantasyGlassSpotter_Data")
@@ -39,7 +39,7 @@ def main():
             bad.append("Missing TOC  " + toc)
             continue
         lines = [s.strip() for s in (root / toc).read_text(encoding="utf-8-sig").splitlines()]
-        fields = {"Version": "4.3", "X-Build": "Reforged RC2", "Interface": "16001"}
+        fields = {"Version": "4.3", "X-Build": "Reforged RC3", "Interface": "16001"}
         if folder == folders[0]:
             fields.update(SavedVariables="FantasyGlassSpotterDB",
                           SavedVariablesPerCharacter="FantasyGlassSpotterFarmDB")
@@ -71,7 +71,7 @@ def main():
             bad.append("Missing or reordered required modules in " + toc)
     if bad:
         raise SystemExit("\n".join(bad))
-    print(f"Version 4.3 Reforged RC2 verified {len(entries)} merged files", flush=True)
+    print(f"Version 4.3 Reforged RC3 verified {len(entries)} merged files", flush=True)
     if len(sys.argv) == 2:
         pack = Path(sys.argv[1]).resolve()
         if hashlib.sha256(pack.read_bytes()).hexdigest() != "ea7cc0c1cc613fe60b0acc26db076ad34d2034fddc164639a53efca44c221511":

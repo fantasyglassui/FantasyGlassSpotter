@@ -781,7 +781,7 @@ end)
 
 -- Show one mob on the world map without tracking it, and open the map on
 -- the zone where it has the most spawn points.
-function ns:Preview(npcID, onMap)
+function ns:Preview(npcID, onMap, sight)
 	local info = npcID and self:MobInfo(npcID)
 	if not info then return self:Print(L["Not found."]) end
 	self.previewID = npcID
@@ -794,23 +794,19 @@ function ns:Preview(npcID, onMap)
 		if m == cur then c = c + 100000 end -- prefer the zone you're in
 		if not bestCount or c > bestCount then bestMap, bestCount = m, c end
 	end
-	if onMap and self:MapsFor(npcID)[onMap] then bestMap = onMap end
+	local exact=sight and self.ValidID(onMap) and self.ValidCoordinate(sight.x) and self.ValidCoordinate(sight.y)
+ if onMap and (exact or self:MapsFor(npcID)[onMap]) then bestMap = onMap end
 	if not bestMap then
 		return self:Print(info.name .. L[": no spawn points known."])
 	end
-	if InCombatLockdown() then
-		self:Print(L["Previewing "] .. info.name .. L[" - open your map to see it."])
-		return
-	end
-	if not WorldMapFrame:IsShown() then
-		if ToggleWorldMap then ToggleWorldMap() else ShowUIPanel(WorldMapFrame) end
-	end
-	WorldMapFrame:SetMapID(bestMap)
-	-- with OpenMap, glide the seamless map onto this mob's spawns
-	if self.OpenMap and self.OpenMap.Present() then
-		local pts = self:PointsFor(npcID, bestMap)
-		ns.After(0.05, function() self.OpenMap.FlyTo(bestMap, pts) end)
-	end
+ local token=self.OpenMap.ShowMap(bestMap)
+ if not token then return self:Print(L["Previewing "] .. info.name .. L[" - open your map to see it."]) end
+ if self.OpenMap.Present() then
+  local pts=exact and {{x=sight.x,y=sight.y}} or self:PointsFor(npcID,bestMap)
+  ns.After(.05,function()
+   if self.previewID==npcID and self.OpenMap.CanFocus(token) then self.OpenMap.FlyTo(bestMap,pts) end
+  end)
+ end
 	if self.db.tracked[npcID] then
 		self:Print(L["Showing "] .. info.name .. L[" in "] .. self.GetMapName(bestMap) .. ".")
 	else
@@ -835,11 +831,7 @@ function ns:PreviewMany(ids, label)
 		if not bestN or n > bestN then best, bestN = m, n end
 	end
 	if not best then return self:Print(L["No spawn points known."]) end
-	if InCombatLockdown() then return self:Print(L["Showing "] .. (label or L["mobs"]) .. L[" - open your map to see them."]) end
-	if not WorldMapFrame:IsShown() then
-		if ToggleWorldMap then ToggleWorldMap() else ShowUIPanel(WorldMapFrame) end
-	end
-	WorldMapFrame:SetMapID(best)
+ if not self.OpenMap.ShowMap(best) then return self:Print(L["Showing "] .. (label or L["mobs"]) .. L[" - open your map to see them."]) end
 	self:Print(L["Showing "] .. #ids .. L[" mobs"] .. (label and (L[" that drop "] .. label) or "") .. L[". /fgs clearpreview to hide."])
 end
 

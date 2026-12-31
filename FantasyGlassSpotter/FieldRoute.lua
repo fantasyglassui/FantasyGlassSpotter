@@ -113,21 +113,13 @@ local function frameRoute(r)
  if locked() or not WorldMapFrame or not ns.db.settings.worldmap then
   return ns:Print("Enable world map pins and frame the route outside combat.")
  end
- local frame=WorldMapFrame
- local function show()
-  if not frame:IsShown() then
-   if OpenWorldMap then OpenWorldMap(r.mapID)
-   elseif ToggleWorldMap then ToggleWorldMap()
-   elseif ShowUIPanel then ShowUIPanel(frame) end
-  end
-  if frame:IsShown() and frame.SetMapID then frame:SetMapID(r.mapID) end
- end
- if not pcall(show) or not frame:IsShown() then return ns:Print("Open the world map to see this route.") end
+ local token=ns.OpenMap.ShowMap(r.mapID)
+ if not token then return ns:Print("Open the world map to see this route.") end
  ns:MarkMapDirty()
  if ns.OpenMap and ns.OpenMap.Present() then
   local order,serial=r.stops,r.lapSerial
   ns.After(.05,function()
-   if ns.route==r and r.stops==order and serial==r.lapSerial and frame:IsShown() and not locked() then
+   if ns.route==r and r.stops==order and serial==r.lapSerial and ns.OpenMap.CanFocus(token) and not locked() then
     ns.OpenMap.FlyTo(r.mapID,order)
    end
   end)

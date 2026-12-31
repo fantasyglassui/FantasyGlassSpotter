@@ -1109,9 +1109,7 @@ local function buildGathering(parent)
 	g.mapBtn:SetPoint("LEFT", g.routeBtn, "RIGHT", 8, 0)
 	g.mapBtn:SetScript("OnClick", function()
 		if InCombatLockdown() then return end
-		local m = ns.CurrentMap()
-		if not WorldMapFrame:IsShown() then ToggleWorldMap() end
-		if m then WorldMapFrame:SetMapID(m) end
+		ns.OpenMap.ShowMap(ns.CurrentMap())
 	end)
 
 	local function makeRow(col, i)

@@ -1,9 +1,17 @@
-## 4.0.3
+## 4.3.0 Reforged
 
-- **Skinning is recorded.** Loot you take right after a Skinning cast is counted as skinning for that creature, once per corpse. It goes into your Contribute data code, so it reaches everyone with the nightly players' data. Herbs, ore and fishing are still left out.
-- **Players' skinning and drops fill gaps in the community data.** Where the WoW Forever pack has no record of an item from a mob, what players skinned or looted is used, with the mob's spawn points from the spawn database when the pack has none. That is how Devilsaur Leather can show up in the spawn book, the farming library and the planner's Skinning list. Where the pack has a record, its numbers stay, and the install check still counts the pack alone.
-- Drops players sent on the website count again. Since the community pack arrived they were added to a table Spotter no longer read.
-- Skinning travels in your code in the existing drops format, so the website accepts it as it is.
+- **Farming home** (/fgs home) suggests goals, and **Quick plan** (/fgs quick) starts one farm from an item, a mob or a zone. /fgs plan advanced keeps the full planner. /fgs tutorial lets you practise without starting a run.
+- **Favorites and presets** (/fgs favorites, /fgs presets): save, rename and reorder farms, with three built-in goals and three character slots.
+- **Picks** (/fgs picks, /fgs nearby, /fgs suggest, /fgs repeat): farms near you, suggestions for your character and your recent goals, with ready gathering stops and a map density overlay.
+- **Session report** (/fgs report): target pace, personal bests and other spots to try. Problem reports moved to **/fgs bug**.
+- **Mini tracker and reminders** (/fgs mini, /fgs reminders, /fgs notifications): a small movable tracker, plus time, pace, bag and goal notices.
+- **Smart sightings** (/fgs sightings): recent rare alerts as cards with age, distance, Pin and Map. Pin guides you there, and /fgs return ends it.
+- **World map filters** (/fgs mapfilters): layer filters, grouped sites and estimated returns. On the stitched OpenMap a picked herb or ore stays dimmed with its return time; on the standard map it still disappears. Both can be switched On, Off or Auto.
+- **Skinning is recorded.** Loot you take right after a Skinning cast counts as skinning for that creature, once per corpse. It goes into your Contribute data code, so it reaches everyone with the nightly players' data.
+- **Players' skinning and drops fill gaps in the community data.** Where the WoW Forever pack has no record of an item from a mob, players' records are used, with the mob's spawn points from the spawn database when the pack has none. That is how Devilsaur Leather can appear in the spawn book, the farming library and the planner. Where the pack has a record, its numbers stay. Drops players sent on the website count again; they had been going into a table Spotter no longer read.
+- **Safer map opening.** The world map is never opened in combat, and a newer map action cancels an older one that is still waiting.
+- Wilted Peacebloom now shows by name, and 89 community creatures use their English names on English clients.
+- The new screens are in English for now.
 
 ## 4.0.2
 
