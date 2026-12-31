@@ -18,7 +18,7 @@ end
 function ns:ContributionCode()
 	self:EnsureData()
 	local parts = { CODE, "v=" .. tostring(self.version), "loc=" .. tostring(GetLocale and GetLocale() or "?") }
-	local stats = { mobs = 0, newMobs = 0, spots = 0, respawns = 0, patrols = 0, moved = 0, confirmed = 0, drops = 0, levels = 0, nodeSpots = 0, nodeConfirmed = 0, nodeRespawns = 0 }
+	local stats = { mobs = 0, newMobs = 0, spots = 0, respawns = 0, patrols = 0, moved = 0, confirmed = 0, drops = 0, skins = 0, levels = 0, nodeSpots = 0, nodeConfirmed = 0, nodeRespawns = 0 }
 	local ids = {}
 	for id in pairs(self.db.mobs) do ids[#ids + 1] = id end
 	table.sort(ids)
@@ -106,6 +106,21 @@ function ns:ContributionCode()
 			stats.drops = stats.drops + 1
 		end
 	end
+	-- what skinning mobs gave you, in the drops format with the mob's ID moved up by ns.SKIN_CODE_OFFSET
+	-- (D<90000000 + npcID>=<skinned>:item.count,...), so the website's submit service takes it as it is
+	local sids = {}
+	for id in pairs(self.db.skins or {}) do sids[#sids + 1] = id end
+	table.sort(sids)
+	for _, id in ipairs(sids) do
+		local e = self.db.skins[id]
+		if (e.k or 0) > 0 then
+			local items = {}
+			for item, c in pairs(e.i or {}) do items[#items + 1] = item .. "." .. c end
+			table.sort(items)
+			parts[#parts + 1] = "D" .. (ns.SKIN_CODE_OFFSET + id) .. "=" .. e.k .. ":" .. table.concat(items, ",")
+			stats.skins = stats.skins + 1
+		end
+	end
 	-- levels you saw outside the database's range (L<npcID>=min,max)
 	for _, id in ipairs(ids) do
 		local mob, b = self.db.mobs[id], self.bundled and self.bundled[id]
@@ -163,7 +178,7 @@ function ns:ContributionCode()
 		stats.nodeRespawns = stats.nodeRespawns + 1
 	end
 	if stats.mobs == 0 and stats.respawns == 0 and stats.patrols == 0 and stats.moved == 0
-		and stats.confirmed == 0 and stats.drops == 0 and stats.levels == 0
+		and stats.confirmed == 0 and stats.drops == 0 and stats.skins == 0 and stats.levels == 0
 		and stats.nodeSpots == 0 and stats.nodeConfirmed == 0 and stats.nodeRespawns == 0 then return nil, stats end
 	return table.concat(parts, ";"), stats
 end

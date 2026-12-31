@@ -581,6 +581,7 @@ end
 function ns:EnsureData()
 	if type(self.bundled)=="table" then
 		self.dataFailure,self.dataRetry=nil,nil
+		if not self.playerLayer and self.MergePlayerRecords then self:MergePlayerRecords() end
 		return true
 	end
 	if self.dataTried then return false end
@@ -613,6 +614,7 @@ function ns:EnsureData()
 		return false
 	end
 	self.dataFailure,self.dataRetry=nil,nil
+	if self.MergePlayerRecords then self:MergePlayerRecords() end
 	return true
 end
 

@@ -2,6 +2,8 @@
 // usage: node tools/merge_contributions.js <folder with codes> <Community.lua> [--min-players 2] [--min-sightings 5] [--radius 1.5]
 // (tools/review_contributions.js uses analyze() to show what this would do)
 const fs = require('fs');
+// skinning travels in the drops block with the mob's ID moved up by this much (ns.SKIN_CODE_OFFSET in the add-on)
+const SKIN_CODE_OFFSET = 90000000;
 const path = require('path');
 
 const RANK = { normal: 0, elite: 1, rareelite: 2, worldboss: 3, rare: 4 };
@@ -39,6 +41,7 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
   const moved = new Map();    // "id:map" -> [{ x, y, player }]
   const confirm = new Map();  // "id:map:x:y" (x, y 0-1000: the database spot) -> Set(players)
   const drops = new Map();    // id -> { looted, items: Map(item -> drops), players: Set }
+  const skins = new Map();    // id -> { looted (times skinned), items: Map(item -> times), players: Set }
   const levels = new Map();   // id -> [{ min, max, player }]
   const nodeSpots = new Map(); // "name|map" -> [{ x, y, n, player }]
   const nodeConf = new Map();  // "name|map|x|y" -> Set(players)
@@ -91,10 +94,15 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
       if (cm) {
         const looted = +cm[2];
         if (looted <= 0 || looted > 100000) continue;
-        const d = drops.get(+cm[1]) || { looted: 0, items: new Map(), players: new Set() };
+        // skinning comes in the same block, with the mob's ID moved up by SKIN_CODE_OFFSET
+        const skin = +cm[1] >= SKIN_CODE_OFFSET;
+        const id = skin ? +cm[1] - SKIN_CODE_OFFSET : +cm[1];
+        if (id <= 0 || id >= SKIN_CODE_OFFSET) continue;
+        const into = skin ? skins : drops;
+        const d = into.get(id) || { looted: 0, items: new Map(), players: new Set() };
         d.looted += looted; d.players.add(player);
         for (const p of cm[3].matchAll(/(\d+)\.(\d+)/g)) if (+p[2] <= looted) d.items.set(+p[1], (d.items.get(+p[1]) || 0) + +p[2]);
-        drops.set(+cm[1], d);
+        into.set(id, d);
         continue;
       }
       cm = block.match(/^L(\d+)=(\d+),(\d+)$/);
@@ -141,7 +149,7 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
     }
   }
 
-  const result = { codes: codes.size, mobs: new Map(), spots: [], patrols: [], moved: [], respawn: [], confirmed: [], drops: [], levels: [], nodeSpots: [], nodeConfirmed: [], nodeRespawn: [], minPlayers, minSightings };
+  const result = { codes: codes.size, mobs: new Map(), spots: [], patrols: [], moved: [], respawn: [], confirmed: [], drops: [], skins: [], levels: [], nodeSpots: [], nodeConfirmed: [], nodeRespawn: [], minPlayers, minSightings };
   // herb and ore spots: clustered like mobs' (25 yards is about 1 map unit in most zones)
   for (const [key, pts] of [...nodeSpots.entries()].sort()) {
     const [name, mapID] = [key.slice(0, key.lastIndexOf('|')), +key.slice(key.lastIndexOf('|') + 1)];
@@ -169,6 +177,10 @@ function analyze(codes, { minPlayers = 2, minSightings = 5, radius = 1.5 } = {})
   // drops: everyone's counts added up (kept from 10 looted corpses on)
   for (const [id, d] of [...drops.entries()].sort((a, b) => a[0] - b[0])) {
     result.drops.push({ id, looted: d.looted, items: [...d.items.entries()].sort((a, b) => b[1] - a[1]), players: d.players.size, kept: d.looted >= 10 });
+  }
+  // skinning: the same, kept from 10 skinned corpses on
+  for (const [id, d] of [...skins.entries()].sort((a, b) => a[0] - b[0])) {
+    result.skins.push({ id, looted: d.looted, items: [...d.items.entries()].sort((a, b) => b[1] - a[1]), players: d.players.size, kept: d.looted >= 10 });
   }
   // levels: the middle of what players saw, when enough players saw it
   for (const [id, list] of [...levels.entries()].sort((a, b) => a[0] - b[0])) {
@@ -256,6 +268,7 @@ function toLua(r) {
     conf.set(c.id, m);
   }
   const loot = r.drops.filter(d => d.kept).map(d => `[${d.id}]={${[d.looted, ...d.items.flat()].join(',')}}`);
+  const skin = (r.skins || []).filter(d => d.kept).map(d => `[${d.id}]={${[d.looted, ...d.items.flat()].join(',')}}`);
   const lvl = r.levels.filter(l => l.kept).map(l => `[${l.id}]={${l.min},${l.max}}`);
   const nspots = new Map();
   for (const s of r.nodeSpots) if (s.kept) {
@@ -356,6 +369,12 @@ for id, d in pairs(loot) do
 \t\tns.dropRates[item] = list
 \tend
 end
+-- with the community pack, these drops fill its gaps when the data loads (ns:MergePlayerRecords)
+ns.communityLoot = loot
+-- what skinning mobs gave players: [npcID] = { skinned, itemID, times, itemID, times, ... }
+ns.communitySkins = {
+${skin.join(',\n')}
+}
 -- levels players saw on WoW: Forever: [npcID] = { minLevel, maxLevel }
 local levels = {
 ${lvl.join(',\n')}
@@ -402,6 +421,6 @@ if (require.main === module) {
   const r = analyze(readCodes(inDir), a);
   fs.writeFileSync(outFile, toLua(r));
   const k = list => list.filter(x => x.kept).length;
-  console.log(`${r.codes} codes, ${new Set(r.spots.filter(s => s.kept).map(s => s.id)).size} mobs, ${k(r.spots)} spots, ${k(r.respawn)} respawn times, ${k(r.patrols)} patrols, ${k(r.moved)} moved spots, ${r.confirmed.length} confirmed spots, drops for ${k(r.drops)} mobs, ${k(r.levels)} level fixes, ${k(r.nodeSpots)} herb and ore spots, ${r.nodeConfirmed.length} confirmed, ${k(r.nodeRespawn)} node respawn times -> ${outFile}`);
+  console.log(`${r.codes} codes, ${new Set(r.spots.filter(s => s.kept).map(s => s.id)).size} mobs, ${k(r.spots)} spots, ${k(r.respawn)} respawn times, ${k(r.patrols)} patrols, ${k(r.moved)} moved spots, ${r.confirmed.length} confirmed spots, drops for ${k(r.drops)} mobs, skinning for ${k(r.skins)} mobs, ${k(r.levels)} level fixes, ${k(r.nodeSpots)} herb and ore spots, ${r.nodeConfirmed.length} confirmed, ${k(r.nodeRespawn)} node respawn times -> ${outFile}`);
 }
-module.exports = { readCodes, analyze, toLua, parseArgs, RANK };
+module.exports = { readCodes, analyze, toLua, parseArgs, RANK, SKIN_CODE_OFFSET };

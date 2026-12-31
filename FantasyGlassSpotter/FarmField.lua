@@ -227,21 +227,31 @@ function ns:FieldCheck(inspectOnly)
   a.flags=a.flags+1
   return {}
  end
+ -- rows and spawns from players' records (ns.playerLayer) aren't part of the pack
+ local layer=self.playerLayer or {loot={},skins={},spawns={}}
  for npc,maps in pairs(self.foreverSpawns) do
+  if not layer.spawns[npc] then
   a.mapped=a.mapped+1
   if not self.ValidID(npc) then a.flags=a.flags+1 end
   for map,v in pairs(layers(maps)) do
    if not self.ValidID(map) then a.flags=a.flags+1 end
    count(layers(v),"mobs")
   end
+  end
  end
  for field,source in pairs({loot=self.foreverLoot,skins=self.foreverSkinning}) do
   for id,rows in pairs(source) do
-   for npc,r in pairs(layers(rows)) do
+   local mine=layer[field][id]
+   local pack=0
+   for npc in pairs(type(rows)=="table" and rows or {}) do if not (mine and mine[npc]) then pack=pack+1 end end
+   -- an item only players recorded is skipped whole; an empty pack entry is still flagged
+   for npc,r in pairs((pack>0 or not mine) and layers(rows) or {}) do
+    if not (mine and mine[npc]) then
     a[field]=a[field]+1
     if not self.ValidID(id) or not self.foreverSpawns[npc] or type(r)~="table" or
      not self.FarmUInt(r[2],1e12) or r[2]<1 or not self.FarmUInt(r[1],r[2]) or
      not self.FarmUInt(r[3],1e15) or r[3]<r[1] then a.flags=a.flags+1 end
+    end
    end
   end
  end

@@ -6,6 +6,10 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
  {
+  version = "4.0.3",
+  { L["Skinning is recorded"], L["Spotter now counts what you skin, and your website code shares it. Skinning players send fills gaps in the community data, such as Devilsaur Leather, and drops players send count again."], "Interface\\Icons\\INV_Misc_LeatherScrap_02" },
+ },
+ {
   version = "4.0.2",
   { L["Community data v41"], L["Fresher drop rates and spawn points from the WoW Forever Community Data Pack v41, with Arthas' Tears and Gromsblood spots added."], "Interface\\Icons\\INV_Misc_Herb_09" },
  },

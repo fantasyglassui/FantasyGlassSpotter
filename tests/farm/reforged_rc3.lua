@@ -5,7 +5,7 @@ local function fresh()
  return boot("../")
 end
 local n,cmd,emit,advance,_,frames=fresh()
-assert(n.ReforgedBuild=="Reforged" and n.version=="4.0.2")
+assert(n.ReforgedBuild=="Reforged" and n.version=="4.0.3")
 local function update()
  function Minimap:IsVisible()return false end
  for i=1,#frames do

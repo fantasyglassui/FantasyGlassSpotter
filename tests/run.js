@@ -127,8 +127,8 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   const { execFileSync } = require('child_process');
   const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) failed = true; };
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsc2-'));
-  fs.writeFileSync(path.join(tmp, 'a.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=8:2318.3,2770.1;L448=9,13;C448=1415:100.100;GSPeacebloom=1429:105.105.2,700.700.1;GCPeacebloom=1429:356.694;GRPeacebloom=600,620;GSCopper_Vein=1429:120.880.6');
-  fs.writeFileSync(path.join(tmp, 'b.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=4:2318.2;L448=9,13;D9=50:99.999;GSPeacebloom=1429:106.106.1;GCPeacebloom=1429:356.694;GRPeacebloom=640;GSPeacebloom=1415:500.500.9');
+  fs.writeFileSync(path.join(tmp, 'a.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=8:2318.3,2770.1;L448=9,13;C448=1415:100.100;GSPeacebloom=1429:105.105.2,700.700.1;GCPeacebloom=1429:356.694;GRPeacebloom=600,620;GSCopper_Vein=1429:120.880.6;D90006498=6:15417.6,4304.2;D90006500=3:15417.3');
+  fs.writeFileSync(path.join(tmp, 'b.txt'), 'FGSC1;v=2.3.0;loc=enUS;C448=1429:250.929;D3100=4:2318.2;L448=9,13;D9=50:99.999;GSPeacebloom=1429:106.106.1;GCPeacebloom=1429:356.694;GRPeacebloom=640;GSPeacebloom=1415:500.500.9;D90006498=5:15417.5');
   const out = path.join(tmp, 'Community.lua');
   execFileSync('node', ['tools/merge_contributions.js', tmp, out]);
   const gen = fs.readFileSync(out, 'utf8');
@@ -136,6 +136,9 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   ok(/\[448\]=\{\[1429\]=\{25,92\.9,2\}\}/.test(gen) && !gen.includes('[1415]='), 'a spot two players confirmed is listed with 2 players; continent maps are left out');
   ok(/\[3100\]=\{12,2318,5,2770,1\}/.test(gen), 'drop counts add up across players (12 looted)');
   ok(/\[9\]=\{50\}/.test(gen), 'a drop count above what was looted is dropped');
+  const skinPart = gen.split('ns.communitySkins = {')[1].split('\n}\n')[0];
+  ok(/\[6498\]=\{11,15417,11,4304,2\}/.test(skinPart), 'skinning adds up across players (11 skinned Devilsaurs) and goes to communitySkins');
+  ok(!skinPart.includes('[6500]=') && !gen.includes('[90006498]') && !/\[6498\]=\{11,/.test(gen.split('ns.communitySkins')[0]), 'skinning under 10 is left out, and skinning never counts as drops');
   ok(/\[448\]=\{9,13\}/.test(gen), 'levels two players saw are kept');
   ok(/\["Peacebloom"\]=\{\[1429\]=\{10\.5,10\.5\}\}/.test(gen) && /\["Copper Vein"\]=\{\[1429\]=\{12,88\}\}/.test(gen), 'herb spots two players picked, and ore picked 6 times by one, are kept; a lone single pick is not');
   ok(/\["Peacebloom"\]=\{\[1429\]=\{35\.6,69\.4,2\}\}/.test(gen), 'a database herb spot two players gathered at is listed as confirmed');
@@ -148,6 +151,7 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
     + 'assert(ns.dropRates[2318][2] == 15 and ns.dropRates[2318][3] == 52, "drops added to the pack counts: " .. ns.dropRates[2318][2] .. "/" .. ns.dropRates[2318][3])\n'
     + 'assert(ns.dropRates[2770][1] == 3100 and ns.dropRates[2770][2] == 1 and ns.dropRates[2770][3] == 12, "a new item for the mob")\n'
     + 'assert(ns.communityConfirmed[448][1429][3] == 2, "confirmations")\n'
+    + 'assert(ns.communityLoot[3100][1] == 12 and ns.communitySkins[6498][2] == 15417, "players\' drops and skinning kept for the pack")\n'
     + 'assert(#ns.nodes["Peacebloom"][4][1429] == 4 and ns.nodes["Peacebloom"][4][1429][3] == 10.5, "herb spots added to the database")\n'
     + 'assert(ns.communityNodeRespawn["Peacebloom"] == 620, "node respawn")';
   const st = lauxlib.luaL_dostring(L, to_luastring(prog));
@@ -156,12 +160,13 @@ console.log(failed ? 'syntax / TOC / forbidden calls: FAILED' : 'syntax / TOC / 
   const sv = path.join(tmp, 'FantasyGlassSpotter.lua');
   fs.writeFileSync(sv, 'FantasyGlassSpotterDB = {\n["mobs"] = {\n[99800] = {\n["name"] = "Saved \\"Find\\"",\n["minLevel"] = 7,\n["maxLevel"] = 8,\n["class"] = "normal",\n'
     + '["maps"] = {\n[1429] = {\n{\n["x"] = 0.41,\n["y"] = 0.42,\n["n"] = 6,\n["mine"] = true,\n["t"] = 1766000000,\n},\n},\n[1415] = {\n{\n["x"] = 0.5,\n["y"] = 0.5,\n["n"] = 9,\n["mine"] = true,\n},\n},\n},\n},\n},\n'
-    + '["drops"] = {\n[3100] = {\n["k"] = 4,\n["i"] = {\n[2318] = 3,\n},\n},\n},\n["settings"] = {\n},\n}\n');
+    + '["drops"] = {\n[3100] = {\n["k"] = 4,\n["i"] = {\n[2318] = 3,\n},\n},\n},\n["skins"] = {\n[6498] = {\n["k"] = 3,\n["i"] = {\n[15417] = 3,\n},\n},\n},\n["settings"] = {\n},\n}\n');
   try {
     const { savedToCode } = require('../tools/saved_code');
     const { code } = savedToCode(sv);
     ok(code.startsWith('FGSC1;') && code.includes('99800=Saved_"Find"^7^8^normal~1429:410.420.6') && !code.includes('1415:'), 'a saved-data file becomes a contribution code (continent spots left out): ' + code.slice(0, 120));
     ok(code.includes('D3100=4:2318.3'), 'with its drop counts');
+    ok(code.includes('D90006498=3:15417.3'), 'and its skinning, in the drops format with the mob ID moved up by 90000000');
   } catch (e) { ok(false, 'saved-data file to code: ' + e.message); }
   fs.rmSync(tmp, { recursive: true, force: true });
 }

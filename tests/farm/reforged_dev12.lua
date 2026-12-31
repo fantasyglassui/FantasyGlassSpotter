@@ -200,7 +200,7 @@ n:AfterLoginIntro(function()shown=shown+1 end)
 advance(5);assert(shown==0)
 combat=false;emit("PLAYER_REGEN_ENABLED");emit("PLAYER_REGEN_ENABLED");assert(shown==1)
 for _,mode in ipairs({"disabled","mixed"}) do
- FantasyGlassSpotterDB={welcomed=true,seenVersion="4.0.2"}
+ FantasyGlassSpotterDB={welcomed=true,seenVersion="4.0.3"}
  FantasyGlassSpotterFarmDB=nil
  n,cmd,emit,advance,_,frames=boot("../",mode)
  cmd("check");top=FantasyGlassSpotterFarmDashboard

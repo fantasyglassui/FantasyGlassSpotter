@@ -562,6 +562,12 @@ for id, d in pairs(loot) do
 		ns.dropRates[item] = list
 	end
 end
+-- with the community pack, these drops fill its gaps when the data loads (ns:MergePlayerRecords)
+ns.communityLoot = loot
+-- what skinning mobs gave players: [npcID] = { skinned, itemID, times, itemID, times, ... }
+ns.communitySkins = {
+
+}
 -- levels players saw on WoW: Forever: [npcID] = { minLevel, maxLevel }
 local levels = {
 [2070]={10,17}

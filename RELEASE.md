@@ -1,3 +1,10 @@
+## 4.0.3
+
+- **Skinning is recorded.** Loot you take right after a Skinning cast is counted as skinning for that creature, once per corpse. It goes into your Contribute data code, so it reaches everyone with the nightly players' data. Herbs, ore and fishing are still left out.
+- **Players' skinning and drops fill gaps in the community data.** Where the WoW Forever pack has no record of an item from a mob, what players skinned or looted is used, with the mob's spawn points from the spawn database when the pack has none. That is how Devilsaur Leather can show up in the spawn book, the farming library and the planner's Skinning list. Where the pack has a record, its numbers stay, and the install check still counts the pack alone.
+- Drops players sent on the website count again. Since the community pack arrived they were added to a table Spotter no longer read.
+- Skinning travels in your code in the existing drops format, so the website accepts it as it is.
+
 ## 4.0.2
 
 - **WoW Forever Community Data Pack v41** (2026-12-30): 3 more creatures, 25 more drop-rate records and more herb spots, including Arthas' Tears in Western Plaguelands and Gromsblood in Desolace. Herbs and ore keep their English names, and creatures the pack leaves out keep their spawn points from earlier packs.
