@@ -54,7 +54,7 @@ assert(ok==120 and total==120)
 local s=n.db.settings
 assert(not s.network and not s.shareParty and not s.shareGuild and not s.acceptShared)
 s.bundled=true
-assert(n:CheckInstallation().title=="Checks passed" and n.foreverPack.version==41)
+assert(n:CheckInstallation().title=="Checks passed" and n.foreverPack.version==42)
 -- Explicit start and resume both enable the panel before the refresh.
 -- Calling the underlying timer alone must still respect a hidden panel.
 s.goldPanel=false
@@ -102,7 +102,7 @@ for _,mode in ipairs({"normal","legacy","disabled","no-direct-kills"}) do
 end
 print("HF1 first login and reload, no protected registration, direct player and pet kills, duplicates, absent event and loot passed")
 
--- Hotfix 2. Exercise ID and text lookup on the real bundled TOCs and v41 data.
+-- Hotfix 2. Exercise ID and text lookup on the real bundled TOCs and v42 data.
 do
  local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
  local old="Filon d'étain"
@@ -116,7 +116,7 @@ do
    assert(fi.objects[1732]=="Tin Vein" and n.nodes["Tin Vein"] and not n.nodes[old] and not n.ResourceKey)
   else
    local a=n:FieldCheck(true)
-   assert(a.complete and a.nodes==1120 and a.materials==47 and a.duplicates==0)
+   assert(a.complete and a.nodes==1121 and a.materials==47 and a.duplicates==0)
    assert(n:ReportText():find("4.3.0 Reforged",1,true))
    assert(fi.objects[1732]=="Tin Vein" and fi.objects[3764]=="Tin Vein" and fi.objects[1733]=="Silver Vein")
    assert(fi.objects[1619]=="Earthroot" and fi.objects[1622]=="Bruiseweed" and fi.objects[2043]=="Khadgar's Whisker")

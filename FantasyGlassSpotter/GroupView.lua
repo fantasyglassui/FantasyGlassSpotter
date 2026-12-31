@@ -343,7 +343,7 @@ local function data(f,ui,w)
  refresh=function()
   local q=ns:CommunitySummary()
   local a=q.pack
-  txt(state,a and (a.complete and "v41   /   Checks passed" or "v41   /   Review needed") or "Data unavailable")
+  txt(state,a and (a.complete and "v42   /   Checks passed" or "v42   /   Review needed") or "Data unavailable")
   txt(origin,a and ("Pack ID   "..a.digest:sub(1,16)) or "Enable the matching Data addon and bundled data.")
   for i,k in ipairs({"mapped","mobs","nodes","rare","loot","skins"}) do txt(lines[i],a and tostring(a[k]) or "-") end
   txt(detail,a and fmt("%d flags   /   %d duplicates   /   %d chest pins",a.flags,a.duplicates,a.chest) or "Local records remain available.")

@@ -1,7 +1,7 @@
 -- Forever community observations, CC BY 4.0. See ForeverCommunityNotice.txt.
 local ns=FantasyGlassSpotter
 if not ns then return end
-ns.fieldIndex={version="41",digest="4e7e676f09343d5f1d0ee56179d405095fc487382eed7fabaff7b93eef9b6789",
+ns.fieldIndex={version="42",digest="713aabf5b23fa0ada2435a4f0f1ed69ef22925a7c792925b96b1b0fbe9655776",
 rare={[1425]=true,[1531]=true,[3270]=true,[3295]=true,[3398]=true,[5346]=true,[5350]=true,[5798]=true,[5835]=true,[5836]=true,[8201]=true,[8202]=true,[8208]=true,[8278]=true,[10356]=true,[10358]=true,[10559]=true,[10639]=true,[10826]=true,[14229]=true,[14275]=true,[14276]=true,[14278]=true,[14427]=true,[14445]=true,[249238]=true,[259394]=true},objects={
 [324]="Small Thorium Vein",
 [1617]="Silverleaf",

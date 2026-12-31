@@ -208,7 +208,7 @@ local audit,scan=n.FieldCheck,n.GroupRows
 function n:FieldCheck(...)audits=audits+1;return audit(self,...)end
 function n:GroupRows(...)scans=scans+1;return scan(self,...)end
 cmd("community");check()
-assert(has("Checks passed") and has("8087") and has("1120") and audits==1)
+assert(has("Checks passed") and has("8098") and has("1121") and audits==1)
 local frameCount=#frames
 for i=1,20 do tick() end
 assert(#frames==frameCount and audits==1 and scans==0)

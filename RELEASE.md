@@ -10,6 +10,7 @@
 - **Skinning is recorded.** Loot you take right after a Skinning cast counts as skinning for that creature, once per corpse. It goes into your Contribute data code, so it reaches everyone with the nightly players' data.
 - **Players' skinning and drops fill gaps in the community data.** Where the WoW Forever pack has no record of an item from a mob, players' records are used, with the mob's spawn points from the spawn database when the pack has none. That is how Devilsaur Leather can appear in the spawn book, the farming library and the planner. Where the pack has a record, its numbers stay. Drops players sent on the website count again; they had been going into a table Spotter no longer read.
 - **Safer map opening.** The world map is never opened in combat, and a newer map action cancels an older one that is still waiting.
+- **WoW Forever Community Data Pack v42** (2026-12-31): one more creature, two more drop-rate records and another Rich Thorium Vein spot. Herbs and ore keep their English names.
 - Wilted Peacebloom now shows by name, and 89 community creatures use their English names on English clients.
 - The new screens are in English for now.
 

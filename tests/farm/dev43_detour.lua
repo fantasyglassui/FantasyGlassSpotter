@@ -1,4 +1,4 @@
--- Use the full client harness, real v41 routes and synthetic loot events.
+-- Use the full client harness, real v42 routes and synthetic loot events.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,_,frames=boot("../")
 local map,x,y=1425,.2,.2
@@ -114,7 +114,7 @@ local rows,note=n:PreviewCoachDetour()
 assert(#rows==0 and note:find("13464") and n.route==active)
 for name,v in pairs(saved) do n.foreverNodes[name][map]=v[1] end
 cmd("farm stop");n:StopRoute();clean(n)
--- Independently check every v41 assignment after a simulated empty first stop.
+-- Independently check every v42 assignment after a simulated empty first stop.
 local catalog={}
 for _,v in pairs(n.fieldIndex.materials) do catalog[v]=true end
 local alternatives,optionsSeen,unknown=0,0,0

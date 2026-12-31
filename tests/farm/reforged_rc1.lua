@@ -12,7 +12,7 @@ local function run(account,record,change)
  reset()
  local n,cmd,emit,advance=boot("../")
  assert(n.version=="4.3.0" and n.ReforgedBuild=="Reforged")
- assert(n:CheckInstallation().title=="Checks passed" and n.foreverPack.version==41)
+ assert(n:CheckInstallation().title=="Checks passed" and n.foreverPack.version==42)
  local shared=n.db.settings
  shared.record=account
  shared.network=false;shared.shareParty=false;shared.shareGuild=false

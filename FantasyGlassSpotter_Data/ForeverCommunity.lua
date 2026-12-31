@@ -1,7 +1,7 @@
 -- WoW Forever community observations, CC BY 4.0. See ForeverCommunityNotice.txt.
 local ns=FantasyGlassSpotter
 if not ns then return end
-ns.ForeverCommunityDigest="4e7e676f09343d5f1d0ee56179d405095fc487382eed7fabaff7b93eef9b6789"
+ns.ForeverCommunityDigest="713aabf5b23fa0ada2435a4f0f1ed69ef22925a7c792925b96b1b0fbe9655776"
 local function addPoints(native,bundled,maps,radius2)
  for zone,flat in pairs(maps) do
   local observed=native[zone] or {}
@@ -9268,15 +9268,20 @@ ns.foreverLoot[6444]=ns.foreverLoot[6444] or {}; ns.foreverLoot[6444][249490]={1
 link(6444,249490)
 ns.foreverLoot[6826]=ns.foreverLoot[6826] or {}; ns.foreverLoot[6826][249490]={2,4,2}
 link(6826,249490)
-add(249491,"Saute-vents des montagnes",58,59,0,{[2482]={41.69,51.99,43.79,35.34,45.81,55.48,78.48,38.55}})
-ns.foreverLoot[4590]=ns.foreverLoot[4590] or {}; ns.foreverLoot[4590][249491]={1,4,1}
+add(249491,"Saute-vents des montagnes",58,59,0,{[2482]={41.69,51.99,43.79,35.34,45.81,55.48,70.54,46.9,75.3,27.39,76.08,46.31,78.48,38.55,79.1,40.1}})
+ns.foreverLoot[4590]=ns.foreverLoot[4590] or {}; ns.foreverLoot[4590][249491]={1,7,1}
 link(4590,249491)
-ns.foreverLoot[8146]=ns.foreverLoot[8146] or {}; ns.foreverLoot[8146][249491]={1,4,1}
+ns.foreverLoot[8146]=ns.foreverLoot[8146] or {}; ns.foreverLoot[8146][249491]={1,7,1}
 link(8146,249491)
-ns.foreverLoot[11420]=ns.foreverLoot[11420] or {}; ns.foreverLoot[11420][249491]={2,4,2}
+ns.foreverLoot[11420]=ns.foreverLoot[11420] or {}; ns.foreverLoot[11420][249491]={3,7,3}
 link(11420,249491)
-ns.foreverLoot[15420]=ns.foreverLoot[15420] or {}; ns.foreverLoot[15420][249491]={2,4,3}
+ns.foreverLoot[15420]=ns.foreverLoot[15420] or {}; ns.foreverLoot[15420][249491]={4,7,5}
 link(15420,249491)
+add(249493,"Sabre-de-nuit gardien",57,59,0,{[2482]={69.62,32.52,71.88,26.56,72.09,42.34,72.75,38.45,75.57,30.96,75.7,32.63}})
+ns.foreverLoot[1688]=ns.foreverLoot[1688] or {}; ns.foreverLoot[1688][249493]={1,1,1}
+link(1688,249493)
+ns.foreverLoot[12202]=ns.foreverLoot[12202] or {}; ns.foreverLoot[12202][249493]={1,1,1}
+link(12202,249493)
 add(249551,"Sectateur noirépine",60,60,0,{[2482]={70.55,32.5,71.14,33.75,71.48,37.9,72.79,38.52,73.3,33.93,75.7,32.63,76.9,32.8,76.98,34.0}})
 ns.foreverLoot[10306]=ns.foreverLoot[10306] or {}; ns.foreverLoot[10306][249551]={1,7,1}
 link(10306,249551)
@@ -10454,16 +10459,16 @@ add(263380,"Ghostmaw",42,42,1,{[2548]={47.8,54.68,49.21,67.28,52.13,52.71,56.67,
 ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][263380]={2,2,2}
 ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][263380]={1,3,1}
 link(5128,263380)
-add(264570,"Adepte noirépine",60,60,0,{[2482]={70.55,32.5,71.14,33.75,71.48,37.9,72.79,38.52,73.3,33.95,75.7,32.63,76.9,32.8,76.98,34.0}})
-ns.foreverLoot[8766]=ns.foreverLoot[8766] or {}; ns.foreverLoot[8766][264570]={1,7,1}
+add(264570,"Adepte noirépine",60,60,0,{[2482]={70.55,32.5,71.14,33.75,71.22,26.22,71.48,37.9,72.79,38.52,73.3,33.95,75.7,32.63,76.9,32.8,76.98,34.0}})
+ns.foreverLoot[8766]=ns.foreverLoot[8766] or {}; ns.foreverLoot[8766][264570]={1,8,1}
 link(8766,264570)
-ns.foreverLoot[8952]=ns.foreverLoot[8952] or {}; ns.foreverLoot[8952][264570]={1,7,1}
+ns.foreverLoot[8952]=ns.foreverLoot[8952] or {}; ns.foreverLoot[8952][264570]={1,8,1}
 link(8952,264570)
-ns.foreverLoot[13446]=ns.foreverLoot[13446] or {}; ns.foreverLoot[13446][264570]={1,7,1}
+ns.foreverLoot[13446]=ns.foreverLoot[13446] or {}; ns.foreverLoot[13446][264570]={1,8,1}
 link(13446,264570)
-ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][264570]={4,7,7}
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][264570]={5,8,9}
 link(14047,264570)
-ns.foreverLoot[273828]=ns.foreverLoot[273828] or {}; ns.foreverLoot[273828][264570]={1,7,1}
+ns.foreverLoot[273828]=ns.foreverLoot[273828] or {}; ns.foreverLoot[273828][264570]={1,8,1}
 link(273828,264570)
 add(266357,"Barton",36,36,0,{[1416]={63.51,45.2}})
 ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][266357]={1,1,1}

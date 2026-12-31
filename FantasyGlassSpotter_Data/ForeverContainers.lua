@@ -1,7 +1,7 @@
 -- WoW Forever community observations, CC BY 4.0. See ForeverCommunityNotice.txt.
 local ns=FantasyGlassSpotter
 if not ns then return end
-ns.ForeverContainersDigest="4e7e676f09343d5f1d0ee56179d405095fc487382eed7fabaff7b93eef9b6789"
+ns.ForeverContainersDigest="713aabf5b23fa0ada2435a4f0f1ed69ef22925a7c792925b96b1b0fbe9655776"
 local function addPoints(native,bundled,maps,radius2)
  for zone,flat in pairs(maps) do
   local observed=native[zone] or {}

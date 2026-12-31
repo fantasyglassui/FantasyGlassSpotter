@@ -1,4 +1,4 @@
--- Exercise the actual v41 routes and compare the selector with exhaustive
+-- Exercise the actual v42 routes and compare the selector with exhaustive
 -- search on small independent fixtures. Run from FantasyGlassSpotter.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,_,frames=boot("../")
@@ -112,7 +112,7 @@ local blocked,why=n:CoachZones()
 assert(#blocked==0 and why:find("Resume"))
 n.farmSession=saved
 clean(n)
-print("DEV06 v41 coverage, travel, partial progress, history, confirmation and UI passed")
+print("DEV06 v42 coverage, travel, partial progress, history, confirmation and UI passed")
 
 -- Compare the exact order with brute force. Each row has one route per map.
 local seed=183

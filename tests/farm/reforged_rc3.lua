@@ -63,7 +63,7 @@ assert(n:CheckInstallation().rows[4].detail:find("combat") and tries==1)
 for i=1,1000 do assert(not n:EnsureData()) end
 assert(tries==1 and not n.bundled)
 busy=false;emit("PLAYER_REGEN_ENABLED");assert(tries==1)
-assert(n:EnsureData() and tries==2 and n.foreverPack.version==41 and not n.dataFailure)
+assert(n:EnsureData() and tries==2 and n.foreverPack.version==42 and not n.dataFailure)
 assert(n:CheckInstallation().title=="Checks passed" and tries==2)
 clean(n)
 n,cmd,emit,advance=fresh()

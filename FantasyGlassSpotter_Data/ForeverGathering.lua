@@ -1,7 +1,7 @@
 -- WoW Forever community observations, CC BY 4.0. See ForeverCommunityNotice.txt.
 local ns=FantasyGlassSpotter
 if not ns then return end
-ns.ForeverGatheringDigest="4e7e676f09343d5f1d0ee56179d405095fc487382eed7fabaff7b93eef9b6789"
+ns.ForeverGatheringDigest="713aabf5b23fa0ada2435a4f0f1ed69ef22925a7c792925b96b1b0fbe9655776"
 local function addPoints(native,bundled,maps,radius2)
  for zone,flat in pairs(maps) do
   local observed=native[zone] or {}
@@ -74,7 +74,7 @@ add(142142,"Sungrass","herb",{[1419]={59.88,49.94},[1423]={26.01,60.92,42.62,20.
 add(142143,"Blindweed","herb",{[1435]={53.97,56.29,57.34,56.52,72.66,67.3}})
 add(142145,"Gromsblood","herb",{[1419]={50.92,29.03}})
 add(165658,"Dark Iron Deposit","ore",{[1427]={25.12,75.55,38.88,51.32}})
-add(175404,"Rich Thorium Vein","ore",{[1428]={61.04,38.52,69.62,36.29},[1452]={49.13,44.33,64.64,60.9,66.66,60.06,69.4,38.44},[2482]={10.27,53.22,23.98,66.16,35.16,55.69}})
+add(175404,"Rich Thorium Vein","ore",{[1428]={61.04,38.52,69.62,36.29},[1452]={49.13,44.33,64.64,60.9,66.66,60.06,69.4,38.44},[2482]={10.27,53.22,23.98,66.16,35.16,55.69,68.43,27.32}})
 add(176583,"Golden Sansam","herb",{[1425]={24.91,58.22},[1444]={53.36,55.68},[1447]={14.94,73.01,38.96,45.4,39.73,41.51,40.57,33.18},[1449]={60.56,20.76}})
 add(176584,"Dreamfoil","herb",{[1428]={67.22,35.71},[1447]={35.15,43.17},[1451]={62.58,20.5}})
 add(176643,"Small Thorium Vein","ore",{[1448]={33.96,51.28,34.41,66.61,36.24,55.53,38.06,53.98,38.33,70.57,38.85,55.13,42.86,84.03,63.15,10.27}})

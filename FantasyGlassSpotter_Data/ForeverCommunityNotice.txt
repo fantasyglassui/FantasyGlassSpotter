@@ -1,22 +1,22 @@
-WoW Forever Community Data Pack v41, 2026-12-30, game build 1.60.1.71619
+WoW Forever Community Data Pack v42, 2026-12-31, game build 1.60.1.71619
 Community observations © 2026 Solar Beam Studio (WowAddons) and Petit Oeil contributors.
 https://wowaddons.gg/data
 CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
 See ForeverPackLicense.txt for the original terms.
 
-The native farming tables use a fresh v41 snapshot. NPCs require a mapped location,
+The native farming tables use a fresh v42 snapshot. NPCs require a mapped location,
 no recorded service role and observed non-quest loot or skinning. Exclusions include
 quest class 12, quest binding 4, quest starters and the player-created fishing bobber.
 No quest tables were imported. Coordinates are converted to map percentages and rounded
 to two decimal places. Native positions take precedence over nearby legacy pins within
 0.5 percentage points for mobs and 0.2 for gathering and chests. Names shared by
-multiple object IDs combine their positions. Rates use the v41 observations once.
+multiple object IDs combine their positions. Rates use the v42 observations once.
 The earlier item name cache was limited to eligible IDs. No client item table is added.
 Client content remains subject to its own terms. Other datasets retain their notices.
 
 Gathering item IDs are matched against Spotter’s existing node catalog and
 observed profession drops. The unnamed herb 142143 is labeled Blindweed from
-item 8839. Objects 142141 and 142145, which v41 leaves unnamed, are
+item 8839. Objects 142141 and 142145, which the pack leaves unnamed, are
 Arthas' Tears and Gromsblood. The developer comparison of the v33 and v36 community observations
 uses the nearest same-ID point on the same map. It does not establish movement.
 v36-to-v39.csv lists the 133 earlier coordinates without an exact match and
@@ -25,6 +25,6 @@ All mapped NPCs, gathering IDs, rares and loot and skinning pairs were retained.
 The comparison CSV files are never loaded in game.
 
 Archive SHA-256
-1e1cc7ea26cf5eb13acda1a4625fe1204f02a9b9c3a197eb5721387a013e05a3
+0db5d366bfba470627be5856aa95d1fd7c659e412ed1ef1a6c14550df49ec975
 Database SHA-256
-4e7e676f09343d5f1d0ee56179d405095fc487382eed7fabaff7b93eef9b6789
+713aabf5b23fa0ada2435a4f0f1ed69ef22925a7c792925b96b1b0fbe9655776

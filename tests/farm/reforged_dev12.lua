@@ -78,7 +78,7 @@ welcome:Hide();assert(n.db.welcomed)
 cmd("settings");top=FantasyGlassSpotterFarmDashboard;check()
 click("Maps");tick();assert(calls==0)
 click("Check install")
-assert(calls==1 and has("Checks passed") and has("79 functions") and has("127 of 127") and has("1206 mobs"))
+assert(calls==1 and has("Checks passed") and has("79 functions") and has("127 of 127") and has("1207 mobs"))
 local built=#frames
 for i=1,20 do tick() end
 assert(#frames==built and calls==1)
