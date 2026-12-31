@@ -80,6 +80,14 @@ function ns:ReadRunDetail(d,run)
   if not self.FarmUInt(d.chart[i],1e12) then return end
   out.chart[i]=d.chart[i]
  end
+ local t=d.plan
+ if #out.goals==1 and type(t)=="table" and self.ValidID(t.map) and self.FarmUInt(t.minutes,180) and t.minutes>=5 then
+  if t.kind=="Gather" and type(t.node)=="string" and #t.node>0 and #t.node<=160 and not t.node:find("[|%c]") then
+   out.plan={kind=t.kind,map=t.map,node=t.node,minutes=t.minutes}
+  elseif (t.kind=="Loot" or t.kind=="Skin") and self.ValidID(t.npc) then
+   out.plan={kind=t.kind,map=t.map,npc=t.npc,minutes=t.minutes}
+  end
+ end
  if run and self.ReadReviewLedger and d.sales then
   out.sales=self:ReadReviewLedger(d.sales,run,out)
  end
@@ -87,7 +95,15 @@ function ns:ReadRunDetail(d,run)
 end
 function ns:SaveRunDetail(s,q,ledger)
  if not self.db.settings.record then return end
- local out=self:ReadRunDetail({label=self.route and self.route.label,goals=self:RunTargets(s),
+ local c,r=self:FarmProfile().coach,self.route
+ local plan
+ if c.key and r and r.coachPlan==c.key and type(r.coachSource)=="string" and not s.skipLootDetails then
+  local key=r.coachSource
+  if (c.mode=="Gather" and key:sub(1,1)=="g") or (c.mode~="Gather" and key:match("^m%d+$")) then
+   plan={kind=c.mode,map=r.mapID,minutes=c.minutes,node=key:sub(2),npc=tonumber(key:sub(2))}
+  end
+ end
+ local out=self:ReadRunDetail({plan=plan,label=self.route and self.route.label,goals=self:RunTargets(s),
   net=q.auctionNetEstimate,missing=q.unknown,chart=self:RunChart(s)})
  if out and ledger then out.sales=self:FreezeReviewLedger(s,q,ledger,out) end
  return out
@@ -96,7 +112,13 @@ end
 -- Match the existing plan parser, including its source and quantity checks.
 -- Resolve names only on an explicit submission, never in the update loop.
 function ns:SetRunPlan(raw,minutes,mode)
- if #raw>200 or raw:find("[|%c]") then return false,"Use plain item names or IDs." end
+ if type(raw)~="string" or #raw>200 or raw:find("[%c]") then return false,"Use item names, IDs or one item link." end
+ if raw:find("|",1,true) or raw:match("^%s*item:") then
+  local ref,amount=raw:match("^%s*(.-)%s*[xX*]%s*(%d+)%s*$")
+  local id=self.FarmLinkID(ref or raw)
+  if not id then return false,"Paste one complete item link or use plain IDs." end
+  raw=tostring(id).."x"..(amount or "1")
+ end
  local ids={}
  for token in (raw..","):gmatch("([^,]*),") do
   if #ids==5 then return false,"Choose up to five items." end

@@ -76,7 +76,7 @@ function ns:MakeRunReview(f,ui,w)
  local latest=btn(f,507,77,100,31,"Latest",function()move(-offset)end)
  local newer=btn(f,615,77,96,31,"Newer",function()move(-1)end)
  local older=btn(f,719,77,99,31,"Older",function()move(1)end)
- for i,label in ipairs({"Overview","Loot","Profit"}) do
+ for i,label in ipairs({"Overview","Loot","Profit",ns.MakeSessionReport and "Report" or nil}) do
   local k=i
   local b=btn(f,22+(i-1)*109,119,103,30,label,function()open(k)end,"ghost",({"chart","leaf","coin"})[i])
   tabs[i]=b
@@ -84,7 +84,8 @@ function ns:MakeRunReview(f,ui,w)
   p.left=box(p,0,0,469,281,"panel");p.right=box(p,484,0,312,281,"panel")
   p:Hide();pages[i]=p
  end
- local status=ns.Theme.FitLine(f,text(f,355,127,461,12,"accent","","RIGHT"),10)
+ local report=pages[4] and ns:MakeSessionReport(pages[4],ui,w)
+ local status=ns.Theme.FitLine(f,text(f,462,127,354,12,"accent","","RIGHT"),10)
  local more=box(f,22,451,796,92,"panel")
  local notice=ns.Theme.FitLine(more,text(more,15,12,766,12,"dim"),10)
  local inspect=btn(more,15,39,145,36,"Run costs",function()
@@ -372,7 +373,7 @@ function ns:MakeRunReview(f,ui,w)
   local s=ns.farmSession
   local stamp=s and s.start
   if reset then
-   page=reset=="loot" and 2 or reset=="profit" and 3 or 1
+   page=reset=="report" and report and 4 or reset=="loot" and 2 or reset=="profit" and 3 or 1
    offset,at,selection=0,1,nil
    filterMissing,quantity,onlyFarm,showValue=false,false,false,false
    forget()
@@ -397,7 +398,7 @@ function ns:MakeRunReview(f,ui,w)
    txt(eyebrow,"LIVE SESSION    /    "..w.zone(s.startMap))
    txt(title,ns.route and ns.route.label or "Free farming")
   elseif target then
-   txt(eyebrow,fmt("SESSION %d OF %d    /    %s%s",offset+1,total,date("%d %b   %H:%M",target.at),target.auto and "    /    AUTO" or ""))
+   txt(eyebrow,fmt("SESSION %d OF %d    /    %s%s",offset+1,total,type(target.at)=="number" and date("%d %b   %H:%M",math.floor(target.at)) or "Date unavailable",target.auto and "    /    AUTO" or ""))
    txt(title,target.detail and target.detail.label or w.zone(target.map))
   else
    txt(eyebrow,"SESSION REVIEW");txt(title,"No runs yet")
@@ -412,12 +413,16 @@ function ns:MakeRunReview(f,ui,w)
    d.kinds>#d.items and fmt("Showing %d of %d item types. Totals include every item. Prices reflect the end of this run.",#d.items,d.kinds) or
    current and "Live estimates update with loot and prices. Enter travel expenses under Profit." or
    "Item values use prices at session close. Current price edits apply to live and future sessions."
+  if page==1 and report and target and not target.auto and run.goals and #run.goals==1 and d and d.kinds==#d.items and ns.db.settings.record then
+   local result=ns:SessionReport(run)
+   note=(result.note:find("Personal best",1,true) and result.note.."  " or "").."Open Report to compare target pace, try another spot or repeat this run."
+  end
   txt(notice,note)
   for i,b in ipairs(tabs) do
    selected(b,i==page)
    pages[i]:SetShown(i==page)
   end
-  if page==1 then overview(run) elseif page==2 then loot(run) else profit(run) end
+  if page==1 then overview(run) elseif page==2 then loot(run) elseif page==4 then report(run) else profit(run) end
  end
  return review
 end

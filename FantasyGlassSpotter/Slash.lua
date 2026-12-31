@@ -42,8 +42,19 @@ local HELP = {
 	L["/fgs coach pace  - current yield, needed rate and projected shortages"],
 	L["/fgs coach split, remind, cancel  - compare two farms and manage a reminder"],
 	"/fgs  - Spotter Reforged      /fgs plan | live | review  - open a farming page",
-	"/fgs review [overview|loot|profit]  - review sessions, item prices and net earnings",
+	"/fgs mapfilters [reset]  - world map layers and respawn estimates",
+	"/fgs sightings  - recent targets and alert style. /fgs return  - end target guidance",
+	"/fgs mini [on|off|reset]  - toggle mini tracker. /fgs reminders  - tracker and sighting preferences",
+	"/fgs report  - target pace, personal bests and alternative spots",
+	"/fgs review [overview|loot|profit|report]  - review sessions, item prices and net earnings",
 	"/fgs browse [name or ID]  - farming library, maps, spawns and settings",
+	"/fgs nearby | /fgs suggest | /fgs repeat  - local farms, personal picks or recent goals",
+	"/fgs home  - browse farming goals. /fgs tutorial  - practice without starting a run",
+	"/fgs simple | /fgs full  - switch farming views. /fgs basics  - common settings",
+	"/fgs notifications  - time, pace, bag and goal notices",
+	"/fgs favorites | /fgs presets  - saved farms or reusable goals",
+	"/fgs quick [item, mob or zone]  - start one farm. /fgs plan advanced  - multiple targets and comparisons",
+	"/fgs picks   - farming suggestions and results",
 	"/fgs group [reports | routes | sharing]   /   /fgs community  - group farming and data",
 	"/fgs gather | herbalism | mining | skinning [name or ID]  - profession farming",
 	"/fgs spawns | tracked | hunt [mob name or ID]  - locations, timers and rare routes",
@@ -63,7 +74,7 @@ local HELP = {
 	L["/fgs watch <name>  - add / remove a rare on your watchlist"],
 	L["/fgs rarealerts all | watchlist | off  - which rares alert you"],
 	L["/fgs cooldown <minutes>  - wait before the same rare alerts again"],
-	L["/fgs report  - report a problem (copyable report and the bug form link)"],
+	L["/fgs bug  - report a problem (copyable report and the bug form link)"],
 	L["/fgs diag  - print diagnostics in chat"],
 	L["/fgs welcome  - show the welcome panel again"],
 	L["/fgs compact  - switch the window between compact and full"],
@@ -221,11 +232,39 @@ local function handler(msg)
   return ns:ToggleFarmDashboard("Group",cmd=="community" and "Community" or section or "Reports")
  end
  if cmd=="farmui" then return ns:ToggleFarmDashboard() end
- if cmd=="plan" then return ns:ToggleFarmDashboard("Plan") end
+ if cmd=="picks" then return ns:ToggleFarmDashboard("Picks",rest:lower()) end
+ if cmd=="simple" or cmd=="full" then
+  ns:SetSimpleView(cmd=="simple")
+  return ns:ToggleFarmDashboard("Farm")
+ end
+ if cmd=="basics" then return ns:ToggleFarmDashboard("Settings","Basics") end
+ if cmd=="nearby" or cmd=="suggest" or cmd=="repeat" then
+  return ns:ToggleFarmDashboard("Home",cmd=="nearby" and 6 or cmd=="suggest" and 7 or 8)
+ end
+ if cmd=="home" or cmd=="tutorial" then return ns:ToggleFarmDashboard("Home",cmd=="tutorial" and "tour" or nil) end
+ if cmd=="notifications" then return ns:ToggleFarmDashboard("Settings","Notices") end
+ if cmd=="favorites" then return ns:ToggleFarmDashboard("Home",5) end
+ if cmd=="presets" then return ns:ToggleFarmDashboard("Quick",{presets=true}) end
+ if cmd=="quick" then return ns:ToggleFarmDashboard("Quick",rest) end
+ if cmd=="plan" then return ns:ToggleFarmDashboard(rest:lower()=="advanced" and "Plan" or "PlanHome") end
  if cmd=="live" then return ns:ToggleFarmDashboard("Farm") end
+ if cmd=="mapfilters" and ns.FarmMapFilters then return ns:FarmMapFilters(rest:lower()) end
+ if cmd=="sightings" then return ns:ToggleFarmDashboard("Settings","Sight") end
+ if cmd=="return" and ns.EndSight then return ns:EndSight("Detour ended") end
+ if cmd=="reminders" then return ns:ToggleFarmDashboard("Settings","Field") end
+ if cmd=="mini" then
+  local s=ns.db.settings
+  local mode=rest:lower()
+  if mode=="reset" and ns.ResetMiniPosition then return ns:ResetMiniPosition() end
+  if mode~="" and mode~="on" and mode~="off" then return ns:Print("Use /fgs mini on, off or reset.") end
+  s.miniTracker=mode=="on" or mode=="" and not s.miniTracker
+  ns:RefreshFarmTracker()
+  return ns:Print(s.miniTracker and "Mini tracker on. Start a route or enable Session details while farming." or "Standard tracker restored.")
+ end
+ if cmd=="report" then return ns:ToggleFarmDashboard("Summary","report") end
  if cmd=="review" then
   local sub=rest:lower()
-  return ns:ToggleFarmDashboard("Summary",(sub=="loot" or sub=="profit" or sub=="overview") and sub or nil)
+  return ns:ToggleFarmDashboard("Summary",(sub=="loot" or sub=="profit" or sub=="overview" or sub=="report") and sub or nil)
  end
  if cmd=="tools" then return ns:ToggleFarmDashboard("Tools",rest) end
  if cmd=="browse" then return ns:OpenSpotterLibrary(nil,rest~="" and rest or nil) end
@@ -238,7 +277,7 @@ local function handler(msg)
  if cmd=="selftest" then return ns:SelfTest() end
  if cmd=="check" or cmd=="compat" then
   if not ns.InstallView or not ns.MakeSettingsView or not ns.ToggleFarmDashboard then
-   return ns:Print("Installation check missing. Reinstall both 4.0 folders in Interface/AddOns and restart WoW.")
+   return ns:Print("Installation check missing. Reinstall both 4.3 folders in Interface/AddOns and restart WoW.")
   end
   return ns:ToggleFarmDashboard("Settings",cmd=="compat" and "Compatibility" or "Install")
  end
@@ -391,7 +430,12 @@ local function handler(msg)
 			ns:Print(r == "none" and L["Gathering nodes hidden."] or (L["Showing "] .. r .. L[" on your maps."]))
 		else
 			local found
-			for _, name in ipairs(ns:NodeTypes()) do if name:lower():find(r, 1, true) then found = name; break end end
+			for _, name in ipairs(ns:NodeTypes()) do
+    local label=name:lower()
+    if label==r then found=name; break end
+    if label:find(r,1,true)==1 and (not found or found:lower():find(r,1,true)~=1) then found=name
+    elseif not found and label:find(r,1,true) then found=name end
+   end
 			if found then
 				ns:SetNodeShown(found, not ns:NodeShown(found))
 				ns:Print(found .. (ns:NodeShown(found) and L[" shown"] or L[" hidden"]) .. L[" on your maps."])
@@ -423,7 +467,7 @@ local function handler(msg)
 		end
 	elseif cmd == "share" or cmd == "export" or cmd == "import" then
 		ns:ToggleShare()
-	elseif cmd == "report" or cmd == "bug" then
+	elseif cmd == "bug" then
 		ns:ToggleReport()
 	elseif cmd == "welcome" or cmd == "tour" then
 		ns:ShowWelcome()
@@ -437,7 +481,7 @@ local function handler(msg)
 	elseif cmd == "diag" or cmd == "diagnostics" then
 		ns:RunDiagnostics()
 	elseif cmd == "settings" or cmd == "profiles" or cmd == "appearance" then
-  ns:ToggleFarmDashboard("Settings",cmd=="profiles" and "Profiles" or "Interface")
+  ns:ToggleFarmDashboard("Settings",cmd=="profiles" and "Profiles" or cmd=="settings" and ns:SimpleView() and "Basics" or "Interface")
  elseif cmd == "options" or cmd == "config" then
   ns:OpenSpotterLibrary("settings")
 	elseif cmd == "zone" or cmd == "nearby" then

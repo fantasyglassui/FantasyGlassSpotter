@@ -6,8 +6,9 @@
 ## X-Website: https://github.com/fantasyglassui/FantasyGlassSpotter
 ## X-Curse-Project-ID: 1882649
 ## Author: DustyMouse
-## Version: 4.0.3
+## Version: 4.3.0
 ## X-Build: Reforged
+
 ## OptionalDeps: OpenMap, TomTom, FantasyGlassUI, Questie, AetherGuide, Auctionator
 ## SavedVariables: FantasyGlassSpotterDB
 ## SavedVariablesPerCharacter: FantasyGlassSpotterFarmDB
@@ -107,6 +108,14 @@ GroupFarm.lua
 GroupView.lua
 InterfaceProfiles.lua
 SettingsView.lua
+FarmPicks.lua
+FieldRoute.lua
+FarmTrends.lua
+QuickPlan.lua
+FarmAssist.lua
+FarmReport.lua
+MiniTracker.lua
+FarmHome.lua
 ReforgedUI.lua
 FarmDashboard.lua
 Installation.lua

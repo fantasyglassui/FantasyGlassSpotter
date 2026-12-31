@@ -9,7 +9,7 @@ ns.OpenMap = OMx
 
 local function api()
 	local OM = _G.OpenMapAPI
-	if OM and OM.major == 1 then return OM end
+	if type(OM)=="table" and OM.major == 1 then return OM end
 end
 
 function OMx.Present() return api() ~= nil end
@@ -24,21 +24,34 @@ end
 
 -- a point on a zone map (0..1) -> position on the world map canvas (0..1 is
 -- the map underneath; values outside are still visible on the stitched view)
-function OMx.CanvasPos(srcMap, x, y)
+function OMx.HostMap()
+ local f=WorldMapFrame
+ if not f or type(f.GetMapID)~="function" then return end
+ local ok,id=pcall(f.GetMapID,f)
+ if ok and ns.ValidID(ns.clean(id)) then return id end
+end
+local function validPair(x,y)
+ return type(x)=="number" and type(y)=="number" and math.abs(x)<math.huge and math.abs(y)<math.huge
+end
+function OMx.CanvasPos(srcMap, x, y, host)
 	local OM = api()
 	if not OM then return end
-	local host = WorldMapFrame and WorldMapFrame:GetMapID()
+	host = host or OMx.HostMap()
 	if not host then return end
 	local ok, u, v = pcall(OM.WorldFromMap, srcMap, x, y)
-	if not ok or not u then return end
+	if not ok or not validPair(u,v) then return end
 	local ok2, cx, cy = pcall(OM.MapFromWorld, host, u, v)
-	if ok2 and cx then return cx, cy end
+	if ok2 and validPair(cx,cy) then return cx,cy end
 end
 
 -- frame level our pins need to sit above OpenMap's stitched art
 function OMx.PinLevel(canvas)
 	local OM = api()
-	local top = OM and OM.version and OM.version >= 2 and OM.ArtTopLevel and OM.ArtTopLevel()
+	local top
+ if OM and type(OM.version)=="number" and OM.version>=2 and type(OM.ArtTopLevel)=="function" then
+  local ok,value=pcall(OM.ArtTopLevel)
+  if ok and type(value)=="number" and value>=0 and value<65515 then top=value end
+ end
 	if type(top) == "number" then return top + 20 end
 	return canvas:GetFrameLevel() + 2000
 end
@@ -50,7 +63,7 @@ function OMx.FlyTo(mapID, points)
 	local u0, v0, u1, v1
 	for _, p in ipairs(points) do
 		local ok, u, v = pcall(OM.WorldFromMap, mapID, p.x, p.y)
-		if ok and u then
+		if ok and validPair(u,v) then
 			u0, v0 = math.min(u0 or u, u), math.min(v0 or v, v)
 			u1, v1 = math.max(u1 or u, u), math.max(v1 or v, v)
 		end
@@ -73,7 +86,7 @@ local function register()
 	if OM.RegisterCallback then
 		pcall(OM.RegisterCallback, OMx, "OpenMap_ViewChanged", fire)
 		pcall(OM.RegisterCallback, OMx, "OpenMap_StitchedChanged", fire)
-		if OM.version and OM.version >= 6 then pcall(OM.RegisterCallback, OMx, "OpenMap_Showing", fire) end
+		if type(OM.version)=="number" and OM.version >= 6 then pcall(OM.RegisterCallback, OMx, "OpenMap_Showing", fire) end
 	end
 	if OM.RegisterMenuToggle then
 		local icon = ns.LOGO

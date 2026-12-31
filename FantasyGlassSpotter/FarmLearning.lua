@@ -33,6 +33,80 @@ ns.FarmKeep=keep
 ns.FarmUInt=uint
 function ns.FarmBonus(p) return p.mounted and (p.mountBonus or 60) or 0 end
 function ns.FarmSpeed(p) return 7*(100+ns.FarmBonus(p))/100 end
+-- Favorites and goal presets belong to the character. Only keep validated fields.
+local function goal(v)
+ if type(v)=="table" and uint(v.qty,1e6) and v.qty>0 and uint(v.minutes,180) and v.minutes>=5 then
+  return {qty=v.qty,minutes=v.minutes}
+ end
+end
+local function farmLabel(raw)
+ if type(raw)~="string" or raw:find("[|%c]") or #raw>160 then return end
+ local s=strtrim(raw)
+ if select(2,s:gsub("[^\128-\191]",""))<=40 then return s end
+end
+local function cleanFavorite(f)
+ local v=goal(f)
+ if not v or not ns.ValidID(f.id) or not ns.ValidID(f.map) then return end
+ if f.kind=="Gather" and type(f.node)=="string" and #f.node>0 and #f.node<=160 and not f.node:find("[|%c]") then
+  v.node=f.node
+ elseif (f.kind=="Skin" or f.kind=="Loot") and ns.ValidID(f.npc) then v.npc=f.npc
+ else return end
+ v.id,v.map,v.kind=f.id,f.map,f.kind
+ local name=farmLabel(f.label)
+ if name and name~="" then v.label=name end
+ return v
+end
+local function indexOf(list,v)
+ for i,t in ipairs(list) do
+  if t.id==v.id and t.kind==v.kind and t.node==v.node and t.map==v.map and t.npc==v.npc and t.qty==v.qty and t.minutes==v.minutes then return i end
+ end
+end
+local function restoreFarms(p,old)
+ p.quickFarms={};p.quickGoals={}
+ local function accept(raw)
+  local v=cleanFavorite(raw)
+  if v and #p.quickFarms<16 and not indexOf(p.quickFarms,v) then p.quickFarms[#p.quickFarms+1]=v end
+ end
+ accept(old.quickFavorite)
+ if type(old.quickFarms)=="table" then for i=1,16 do accept(old.quickFarms[i]) end end
+ p.quickFavorite=p.quickFarms[1]
+ if type(old.quickGoals)=="table" then for i=1,3 do p.quickGoals[i]=goal(old.quickGoals[i]) end end
+end
+function ns:FavoriteIndex(v)
+ if v then return indexOf(self:FarmProfile().quickFarms,v) end
+end
+function ns:EditFavorite(entry,raw,position)
+ local p=self:FarmProfile()
+ local list=p.quickFarms
+ local i=self:FavoriteIndex(entry)
+ if not i or list[i]~=entry or not uint(position,#list) or position<1 then
+  return false,"This favorite changed. Reopen Favorites and try again."
+ end
+ local label=farmLabel(raw)
+ if not label then return false,"Use up to 40 characters without formatting codes or line breaks." end
+ entry.label=label~="" and label or nil
+ if i~=position then table.remove(list,i);table.insert(list,position,entry) end
+ p.quickFavorite=list[1]
+ return true
+end
+function ns:ChangeFavorite(raw,remove)
+ local v=cleanFavorite(raw)
+ if not v then return false,"Check the item, location and goal." end
+ local p=self:FarmProfile()
+ local list=p.quickFarms
+ local i=indexOf(list,v)
+ if remove then
+  if not i then return false,"This favorite has already changed." end
+  table.remove(list,i)
+ else
+  if i then return false,"Already saved." end
+  if #list>=16 then return false,"All 16 slots are full. Open Favorites and remove a farm first." end
+  table.insert(list,1,v)
+ end
+ p.quickFavorite=list[1]
+ return true,remove and "Favorite removed." or "Saved for this character. Open Favorites to see all farms."
+end
+
 local profile
 function ns:FarmProfile()
  if profile then return profile end
@@ -55,6 +129,7 @@ function ns:FarmProfile()
  if self.CleanFarmEconomy then self:CleanFarmEconomy(p,old) end
  if self.CleanFarmField then self:CleanFarmField(p,old) end
  if self.CleanCoach then self:CleanCoach(p,old) end
+ restoreFarms(p,old)
  profile=p; FantasyGlassSpotterFarmDB=p
  return p
 end

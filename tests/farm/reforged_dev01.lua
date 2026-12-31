@@ -70,7 +70,7 @@ cmd("");panel=FantasyGlassSpotterFarmDashboard
 assert(panel.shown and panel.scale*840<=740 and panel.scale*562<=500)
 bounds();assert(message("Ready to farm") and key()=="plan")
 click("Review");assert(message("No runs yet"))
-click("Plan")
+click("Plan");click("Advanced")
 local input=assert(find("EditBox",""))
 input:SetText("2589x2,2589x5");click("Find sources");assert(not p.coach.key)
 input:SetText("Linen Cloth x20");click("Find sources")
@@ -183,7 +183,7 @@ clean(n)
 -- Without the data addon, free farming, history, and the plain item goal still work.
 FantasyGlassSpotterDB=nil;FantasyGlassSpotterFarmDB=nil
 n,cmd,emit,advance,_,frames=boot("../","disabled")
-cmd("plan");panel=FantasyGlassSpotterFarmDashboard
+cmd("plan advanced");panel=FantasyGlassSpotterFarmDashboard
 input=assert(find("EditBox",""));input:SetText("2589x5");click("Find sources")
 assert(not n:FarmProfile().coach.key and message("Data addon"))
 n:FarmSetGoal(2589,5)
@@ -192,4 +192,4 @@ assert(loot(2589,5,27));tick()
 assert(key()=="done" and message("5 / 5"))
 click("Stop session");assert(message("Peak   5"))
 clean(n)
-print("Reforged DEV01 navigation, plan, live advice, stale switches, undo, review, reload and pooled 400-stop map passed")
+print("Reforged DEV02 navigation, plan, live advice, stale switches, undo, review, reload and pooled 400-stop map passed")

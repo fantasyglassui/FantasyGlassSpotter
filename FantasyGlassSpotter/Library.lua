@@ -68,6 +68,7 @@ function ns:MakeLibrary(win,parent,pass,detail)
  local heading=place(text(alternatives,11,"label"),0,5,258)
  local suggestions,samples={},{}
  local showExamples
+ local simple
  local category,scope,recents="All",nil,false
  local results,notes,selected,sources,at,page,per=nil,nil,1,nil,1,1,5
  local visible,compact,inspect,showMap,stamp,waiting=false,false,false,false,0,false
@@ -80,7 +81,7 @@ function ns:MakeLibrary(win,parent,pass,detail)
  end
  local function request(s,area)
   quiet=true;input:SetText(s);input:ClearFocus();quiet=false
-  category,scope,recents="All",area,false
+  category,scope,recents=simple and not area and "Materials" or "All",area,false
   run()
  end
  local inspectNode=button(pane,"Inspect",function()
@@ -123,7 +124,20 @@ function ns:MakeLibrary(win,parent,pass,detail)
  local secondary=button(pane,"",function()action(false)end)
  local function makeRow(i)
   local row={}
-  local b=button(list,"",function()choose(i)end,"ghost")
+  local b=button(list,"",function(_,mouse)
+   local r=results and results[(page-1)*per+i]
+   if mouse=="RightButton" and r and r.plan and not waiting and ns.db.settings.bundled and ns:FieldReady() then
+    local sites=ns:QuickLocations(r)
+    local site=sites[1]
+    if scope then for _,v in ipairs(sites) do if v.map==scope then site=v;break end end end
+    if site and (not scope or site.map==scope) then
+     input:ClearFocus();save()
+     return ns:ToggleFarmDashboard("Quick",{id=r.id,kind=r.plan,node=r.node,map=site.map,npc=site.npc})
+    end
+   end
+   choose(i)
+  end,"ghost")
+  b:RegisterForClicks("LeftButtonUp","RightButtonUp")
   row.b=b
   row.icon=b:CreateTexture(nil,"ARTWORK")
   place(row.icon,9,7,30,30)
@@ -179,6 +193,7 @@ function ns:MakeLibrary(win,parent,pass,detail)
   return true
  end
  local function actions(a,b)
+  if simple and (a=="Plan gather" or a=="Plan skin" or a=="Plan loot") then a="Quick plan" end
   primary:SetText(a or "");primary:SetShown(a~=nil)
   secondary:SetText(b or "");secondary:SetShown(b~=nil)
  end
@@ -235,7 +250,7 @@ function ns:MakeLibrary(win,parent,pass,detail)
    evidence:SetText(v and fmt("%.1f%% hit   /   n=%d   /   %s",v.rate*100,v.samples,pins) or "")
    actions(v and (r.plan=="Skin" and "Plan skin" or "Plan loot") or nil,v and "Mob details" or nil)
   end
-  local hint=r.kind=="Zones" and "Counts cover the zone before mob filters." or
+  local hint=simple and r.plan and "Quick plan previews this farm. Check the location before starting." or r.kind=="Zones" and "Counts cover the zone before mob filters." or
    r.node and r.plan and "Plan searches all measured sources for this material." or
    r.plan and "Plan opens a draft. Choose Find sources to apply it." or
    r.node and "Map visibility also follows your gathering settings." or "Open details for drops, timers and actions."
@@ -247,10 +262,11 @@ function ns:MakeLibrary(win,parent,pass,detail)
   for _,v in ipairs(chips) do
    v.b:SetSelected((v.key=="Here" and scope~=nil) or (recents and v.key=="Recent") or (not recents and v.key==category))
   end
+  chips[1].b:SetText(simple and category~="Materials" and "Farmable" or "All")
   here:SetText(scope and "All zones" or "Here")
   local zone=scope and mapName(scope)
   local title=recents and "Recent searches" or zone or (category=="All" and "All resources" or category)
-  local hint=notes or (zone and ("Showing "..zone.."    /    All zones clears the filter") or "Nearby matches first    /    Browse every source")
+  local hint=notes or (zone and ("Showing "..zone.."    /    All zones clears the filter") or "Right-click a farmable material for Quick plan")
   win:SetSubtitle(compact and "" or hint)
   head:SetText(title)
   total:SetText(#results..(#results==1 and " result" or " results"))
@@ -292,6 +308,12 @@ function ns:MakeLibrary(win,parent,pass,detail)
    notes=#results==0 and "Choose a result or press Enter to save a search." or "Choose a previous search to run it again."
   else
    results,notes=ns:LibrarySearch(input:GetText(),category,scope,pass)
+   if category=="Materials" then
+    local mapped={}
+    for _,v in ipairs(results) do if v.plan then mapped[#mapped+1]=v end end
+    results=mapped
+    notes=#results>0 and "Choose a material to preview a farm." or "No mapped materials. Choose All to include other records."
+   end
   end
   selected,sources,at,inspect=1,nil,1,false
   if old then
@@ -350,7 +372,7 @@ function ns:MakeLibrary(win,parent,pass,detail)
     end
    end
   else
-   recents=false;category=key
+   recents=false;category=simple and key=="All" and category~="Materials" and "Materials" or key
    if key=="Zones" then scope=nil end
   end
   run()
@@ -373,6 +395,9 @@ function ns:MakeLibrary(win,parent,pass,detail)
    else ns:ToggleTrack(r.id);paint() end
   elseif first and r.plan then
    if not ns:FieldReady() then return run() end
+   if simple then
+    return ns:ToggleFarmDashboard("Quick",{id=r.id,kind=r.plan,node=r.node,map=v and v.map,npc=v and v.npc})
+   end
    ns:ToggleFarmDashboard("Plan",{library=r.id,mode=r.plan})
   elseif r.node then
    if first or r.plan then ns:SetNodeShown(r.node,not ns:NodeShown(r.node));describe()
@@ -393,6 +418,11 @@ function ns:MakeLibrary(win,parent,pass,detail)
  end)
  local api={}
  function api:show(query)
+  if simple~=ns:SimpleView() then
+   simple=ns:SimpleView()
+   category,recents,scope=simple and "Materials" or "All",false,nil
+   loaded=false
+  end
   visible=true;frame:Show()
   local changed=layout()
   if query~=nil then request(query)

@@ -195,7 +195,8 @@ local defaults = {
 		autoScan = false,      -- scan the Auction House when it opens (at most once an hour)
 		windowScale = 1,
   glassPalette = "Mint", compact = false,
-  trackerFolded = false, trackerLocked = false,
+  miniTracker = false, goalNotices = true, goalChime = false, farmReminders = true, timeNotices=true, slowNotices=true, bagNotices=true, chatNotices=true, mapGrouping="Auto", mapCooldown="Auto", sightCards = true, sightScale=1, sightAlpha=1, sightSeconds=20, sightSound="Default",
+  simpleFarm = false, trackerFolded = false, trackerLocked = false,
 		filters = { rare = false, elite = false, level = false },
 		buttonAngle = 200,
 	},
@@ -232,11 +233,35 @@ function ns.NormalizeSettings(s,existingCharacter)
   if (existingCharacter or s[k]~=nil) and type(s[k])~="boolean" then s[k]=false end
  end
  repair(s,defaults.settings)
+ -- Only repair presentation fields. Leave custom keys and permissions alone.
+ for _,key in ipairs({"mapGrouping","mapCooldown"}) do
+  if s[key]~="On" and s[key]~="Off" then s[key]="Auto" end
+ end
+ if s.sightScale<.7 or s.sightScale>1.4 then s.sightScale=1 end
+ if s.sightAlpha<.5 or s.sightAlpha>1 then s.sightAlpha=1 end
+ if s.sightSeconds<8 or s.sightSeconds>90 then s.sightSeconds=20 end
+ if s.sightSound~="Ping" and s.sightSound~="Bell" and s.sightSound~="Silent" then s.sightSound="Default" end
+ local function offset(x)return type(x)=="number" and math.abs(x)<10000 end
+ local p=s.miniOffset
+ if type(p)~="table" or not offset(p[1]) or not offset(p[2]) then s.miniOffset=nil end
+ local anchors={TOP=true,TOPLEFT=true,TOPRIGHT=true,CENTER=true,LEFT=true,RIGHT=true,BOTTOM=true,BOTTOMLEFT=true,BOTTOMRIGHT=true}
+ p=s.alertPos
+ if type(p)~="table" or not anchors[p[1]] or not anchors[p[2]] or not offset(p[3]) or not offset(p[4]) then s.alertPos=nil end
  if s.windowScale<.5 or s.windowScale>2 then s.windowScale=1 end
  if s.pinSize<8 or s.pinSize>32 or s.pinSize%1~=0 then s.pinSize=14 end
  if s.rareCooldown<0 or s.rareCooldown>240 or s.rareCooldown%1~=0 then s.rareCooldown=10 end
  if s.goldIdle<0 then s.goldIdle=10 end
  if s.rareAlerts~="all" and s.rareAlerts~="watchlist" and s.rareAlerts~="off" then s.rareAlerts="all" end
+end
+-- Presentation preference only. Scope follows the active settings table.
+function ns:SimpleView()
+ return self.db and self.db.settings and self.db.settings.simpleFarm==true or false
+end
+function ns:SetSimpleView(on)
+ self.db.settings.simpleFarm=on==true
+ self.simpleExpanded=nil
+ self:RefreshFarmTracker()
+ if self.route then self:UpdateRouteBar() end
 end
 function ns.IsPermission(k)return permissions[k] end
 
@@ -580,6 +605,7 @@ end
 
 function ns:EnsureData()
 	if type(self.bundled)=="table" then
+		if self.ApplyResourceNames then self:ApplyResourceNames() end
 		self.dataFailure,self.dataRetry=nil,nil
 		if not self.playerLayer and self.MergePlayerRecords then self:MergePlayerRecords() end
 		return true
@@ -613,6 +639,7 @@ function ns:EnsureData()
 			.. (reason and (" (" .. tostring(reason) .. ")") or "") .. L[". Only your own sightings are available."])
 		return false
 	end
+	if self.ApplyResourceNames then self:ApplyResourceNames() end
 	self.dataFailure,self.dataRetry=nil,nil
 	if self.MergePlayerRecords then self:MergePlayerRecords() end
 	return true
@@ -635,7 +662,9 @@ function ns:MobInfo(npcID)
 	local mob, b = self.db.mobs[npcID], self:Bundled(npcID)
 	if not mob and not b then return nil end
 	local info = { npcID = npcID, recorded = mob ~= nil and next(mob.maps) ~= nil, inDB = b ~= nil }
-	info.name = (mob and mob.name) or self:NpcName(npcID) or (L["NPC "] .. npcID)
+	local observed=mob and mob.name
+ if b and self.oldCommunityLabel and observed==self.oldCommunityLabel[npcID] then observed=nil end
+ info.name = observed or self:NpcName(npcID) or (L["NPC "] .. npcID)
 	info.minLevel = (mob and mob.minLevel) or (b and b[2] ~= 0 and b[2]) or nil
 	info.maxLevel = (mob and mob.maxLevel) or (b and b[3] ~= 0 and b[3]) or nil
 	info.class = (mob and mob.class) or (b and RANKS[b[4]]) or nil

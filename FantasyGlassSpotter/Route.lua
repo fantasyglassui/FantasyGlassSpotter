@@ -441,7 +441,9 @@ function ns:RouteStep(delta,arrival)
  if not (R.node and self.StopPicked and self:StopPicked(R.node,R.mapID,R.stops[R.idx])) then break end
  end
  R.lastRecovery=nil
- if delta==1 and self.AdaptFarmStop then self:AdaptFarmStop(R,"auto") end
+ if delta==1 and R.readyOrder and self.ApplyReadyStop then
+  self:ApplyReadyStop(R)
+ elseif delta==1 and self.AdaptFarmStop then self:AdaptFarmStop(R,"auto") end
  if self.RefreshFarmGuidance then return self:RefreshFarmGuidance(arrival) end
 	self:RouteWaypoint(true)
 	if self.RequestFarmLeg then self.route.terrainPath=nil; self.route.terrainShown=nil; self:RequestFarmLeg() end
@@ -464,6 +466,7 @@ local function waypointLost()
 end
 
 function ns:RestoreRouteWaypoint()
+ if self.sightFollow then return false end
 	if not self.route or self.route.paused or self.route.terrainShown or (InCombatLockdown and InCombatLockdown()) then return false end
 	if waypointLost() then return self:RouteWaypoint(true)==true end
 	return false
@@ -501,14 +504,18 @@ watcher:SetScript("OnUpdate", function(_, elapsed)
   local ok,err=ns:ProfileCall("coach",ns.CoachTick,ns,ns.farmSession)
   if not ok then ns:LogError("Coach",err) end
  end
- if ns.farmSession and ns.RefreshFarmTracker and ns.FarmProfile and ns:FarmProfile().compact then
+ if ns.farmSession and ns.FieldReminders then
+  local ok,err=pcall(ns.FieldReminders,ns,ns.farmSession)
+  if not ok then ns:LogError("Reminders",err) end
+ end
+ if ns.RefreshFarmTracker and ns.FarmProfile and ((ns.farmSession and ns:FarmProfile().compact) or (R and ns.db.settings.miniTracker)) then
   if ns.ProfileCall then
    local ok,err=ns:ProfileCall("farm tracker",ns.RefreshFarmTracker,ns)
    if not ok then ns:LogError("farm tracker",err) end
   else ns:RefreshFarmTracker() end
  end
  if ns.farmSession and ns.farmSession.comparison and ns.CheckFarmComparison then ns:CheckFarmComparison(ns.farmSession) end
-	if not R or R.paused or ns.routeEditing or not ns.db then return end
+	 if ns.sightFollow or not R or R.paused or ns.routeEditing or not ns.db then return end
  if not R.offMap and not R.terrainShown and C_Map and C_Map.HasUserWaypoint then
   local ok,exists=pcall(C_Map.HasUserWaypoint)
   if ok and not exists then pcall(ns.RestoreRouteWaypoint,ns) end
@@ -597,7 +604,10 @@ local function buildBar()
  bar.title=label(37,12,157,14,"strong")
  bar.pin=label(198,13,96,12,"num-money","RIGHT")
  bar.fold=button("Fold",301,8,57,function()
-  ns.db.settings.trackerFolded=not bar.folded;ns:RefreshFarmTracker()
+  if ns:SimpleView() then ns.simpleExpanded=not ns.simpleExpanded
+  else ns.db.settings.trackerFolded=not bar.folded end
+  ns:RefreshFarmTracker()
+  if ns.route then ns:UpdateRouteBar() end
  end,"ghost")
  button("Dashboard",362,8,79,function() ns:ToggleFarmDashboard("Farm") end,"ghost")
  bar.stopText=label(14,38,119,12,"num")
@@ -661,18 +671,21 @@ local function buildBar()
 end
 
 local function reflow(standalone,active)
- if bar.standalone==standalone and bar.active==active and bar.folded==bar.lastFold then return end
+ local simple=ns:SimpleView() and not ns.simpleExpanded
+ if bar.simple==simple and bar.standalone==standalone and bar.active==active and bar.folded==bar.lastFold then return end
  local open=not bar.folded
+ bar.simple=simple
  bar.standalone,bar.active,bar.lastFold=standalone,active,bar.folded
- bar:SetSize(450,not open and 74 or standalone and 116 or active and 187 or 146)
+ bar:SetSize(450,simple and (standalone and 74 or 106) or not open and 74 or standalone and 116 or active and 187 or 146)
  bar.title:SetWidth(standalone and 255 or 157);ns.Theme.Refit(bar.title)
  bar.pin:SetShown(not standalone)
  bar.info:SetShown(open and not standalone);bar.advice:SetShown(open and not standalone)
  writeLabel(bar.fold,open and "Fold" or "Expand")
  for _,b in ipairs(bar.routeControls) do
   local x=b.trackerX
-  b:SetShown(open and not standalone)
-  b:ClearAllPoints();b:SetPoint("TOPLEFT",x,active and -150 or -109)
+  if simple then x=b==bar.pause and 234 or 132 end
+  b:SetShown(not standalone and (open or simple and (b==bar.pause or b==bar.routeControls[2])))
+  b:ClearAllPoints();b:SetPoint("TOPLEFT",x,simple and -69 or active and -150 or -109)
  end
  local function field(t,x,y)
   t:SetShown(active and open);t:ClearAllPoints()
@@ -696,14 +709,15 @@ function ns:RefreshFarmTracker()
  if not self.FarmProfile or not self.Theme or not self.Theme.Glass then return end
  local s,r,p=self.farmSession,self.route,self:FarmProfile()
  local enabled=not not (s and p.compact)
- if not enabled and not r then if bar then bar:Hide() end;return end
+ if not enabled and not r then if bar then bar:Hide() end;if self.MiniReadout then self:MiniReadout(bar,false) end;return end
  if not bar then buildBar() end
- bar.folded=ns.db.settings.trackerFolded==true
+ bar.folded=ns:SimpleView() and not ns.simpleExpanded or not ns:SimpleView() and ns.db.settings.trackerFolded==true
  reflow(not r,enabled)
+ local goals,done,left,m
  if enabled then
   local q=self:FarmSummary(s,true)
-  local goals,done,left=self:RunTargets(s)
-  local m=self:LiveRun(s,q,goals,done,left)
+  goals,done,left=self:RunTargets(s)
+  m=self:LiveRun(s,q,goals,done,left)
   if not r then
    writeLabel(bar.stopText,q.kills.." kills")
    writeLabel(bar.range,q.unknown.." unpriced")
@@ -711,7 +725,7 @@ function ns:RefreshFarmTracker()
   local item=m.item and (m.quantity.."  "..m.item) or done>0 and "All targets complete" or "Free farming"
   writeLabel(bar.title,bar.folded and #goals>0 and item or r and r.label or "Live session")
   local rate=q.priced>0 and m.rate.."/h" or q.unknown>0 and "Unpriced" or "No loot"
-  writeLabel(bar.summary,m.time..(left and " left" or " live").."   /   "..rate)
+  writeLabel(bar.summary,m.time..(left and " left" or " live").."   /   "..(m.eta and m.etaText or bar.simple and (m.units.." items") or rate))
   writeLabel(bar.run,item)
   writeLabel(bar.hint,m.zoneHint or (#goals==0 and "Set targets in Plan" or m.hint))
   local stats=string.format("%s est. after fees   /   %d items   /   %d unpriced   /   %d kills",m.total,m.units,q.unknown,q.kills)
@@ -722,6 +736,11 @@ function ns:RefreshFarmTracker()
   writeLabel(bar.summary,self.GetMapName(r.mapID))
  end
  trackerProgress()
+ if enabled and s.fieldUntil and GetTime()<s.fieldUntil then
+  writeLabel(bar.stats,s.fieldNote)
+  if bar.folded then writeLabel(bar.title,s.fieldNote) end
+ end
+ if self.MiniReadout and self:MiniReadout(bar,enabled,m,goals,left) then bar:Hide();return end
  bar:Show()
 end
 
@@ -762,13 +781,13 @@ end
 function ns:ShowRouteBar()
 	if not bar then buildBar() end
 	self:UpdateRouteBar()
- if self.FarmProfile then self:RefreshFarmTracker() end
-	bar:Show()
+ if self.FarmProfile then self:RefreshFarmTracker() else bar:Show() end
 end
 
 function ns:HideRouteBar()
  if bar then bar.target=nil end
  if self.farmSession and self.FarmProfile then return self:RefreshFarmTracker() end
+ if self.MiniReadout and not self.route then self:MiniReadout(bar,false) end
  if bar then bar:Hide() end
 end
 

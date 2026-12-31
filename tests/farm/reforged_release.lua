@@ -3,30 +3,30 @@ local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local main="FantasyGlassSpotter"
 local data=main.."_Data"
 local n,cmd,emit,advance=boot("../")
-assert(n.version=="4.0.3" and n.ReforgedBuild=="Reforged")
-assert(n.CHANGES[1].version==n.version and n.db.seenVersion=="4.0.3")
+assert(n.version=="4.3.0" and n.ReforgedBuild=="Reforged")
+assert(n.CHANGES[1].version==n.version and n.db.seenVersion=="4.3.0")
 local saved=n:FarmProfile().lastPack
 local report=n:CheckInstallation()
 assert(report.title=="Checks passed" and report.issues==0 and #report.rows==6)
 for i=1,2 do
- assert(report.rows[i].status=="Match" and report.rows[i].detail=="4.0.3  /  Reforged")
+ assert(report.rows[i].status=="Match" and report.rows[i].detail=="4.3.0  /  Reforged")
 end
-assert(report.rows[3].detail=="45 functions found")
+assert(report.rows[3].detail=="79 functions found")
 assert(report.rows[4].status=="Verified" and report.rows[5].detail=="127 of 127 checks passed")
 local diag=n:ReportText()
-assert(diag:find("4.0.3 Reforged",1,true) and not diag:find("Reforged RC",1,true))
+assert(diag:find("4.3.0 Reforged",1,true) and not diag:find("Reforged DEV",1,true))
 -- A file from an earlier build can be readable but lack an essential function.
 for _,key in ipairs({"ReadUnitGUID","RetryDataLoad","After","SetFarmLogoutHandler","ValidateGoldData"}) do
  local fn=assert(n[key])
  n[key]=nil
  local partial=n:CheckInstallation()
  assert(partial.title=="Review needed" and partial.rows[3].status=="Missing")
- assert(partial.rows[3].detail=="Missing "..key and partial.action:find("Reinstall both 4.0 folders",1,true))
+ assert(partial.rows[3].detail=="Missing "..key and partial.action:find("Reinstall both 4.3 folders",1,true))
  n[key]=fn
 end
 local get=C_AddOns.GetAddOnMetadata
 for i,folder in ipairs({main,data}) do
- for _,tag in ipairs({"Reforged RC1","Reforged RC2","Reforged RC3","Reforged DEV14"}) do
+ for _,tag in ipairs({"Reforged DEV12","Reforged DEV11","Reforged DEV10","Reforged DEV09","Reforged DEV08","Reforged DEV07","Reforged DEV06","Reforged DEV05","Reforged DEV04","Reforged DEV03","Reforged DEV02","Reforged DEV01","Reforged RC1","Reforged RC3","Reforged DEV14"}) do
   C_AddOns.GetAddOnMetadata=function(f,k)
    if f==folder and k=="X-Build" then return tag end
    return get(f,k)
@@ -46,7 +46,7 @@ n.db.settings.acceptShared=false
 n.db.welcomed=true
 logout(n,emit)
 n,cmd,emit,advance=boot("../","legacy")
-assert(n.version=="4.0.3" and n.ReforgedBuild=="Reforged")
+assert(n.version=="4.3.0" and n.ReforgedBuild=="Reforged")
 assert(not FantasyGlassSpotterWhatsNew and not FantasyGlassSpotterWelcome)
 assert(n:CheckInstallation().title=="Local mode" and not n.dataTried)
 local ok,total=n:SelfTest(true)
@@ -70,7 +70,7 @@ for _,action in ipairs({"start","resume"}) do
  assert(not n:GoldSession().running)
 end
 cmd("check");cmd("compat");cmd("live");clean(n)
-print("4.0 release identity, stale build detection, partial installs, local mode and saved consent passed")
+print("4.3 release identity, stale build detection, partial installs, local mode and saved consent passed")
 
 -- Hotfix 1. Count attempts at the API boundary so pcall cannot mask regressions.
 for _,mode in ipairs({"normal","legacy","disabled","no-direct-kills"}) do
@@ -80,7 +80,7 @@ for _,mode in ipairs({"normal","legacy","disabled","no-direct-kills"}) do
  CombatLogGetCurrentEventInfo=read
  FantasyGlassSpotterDB=nil;FantasyGlassSpotterFarmDB=nil
  local n,cmd,emit,advance=boot("../",mode)
- assert(n.testRestrictedAttempts==0 and n:ReportText():find("4.0.3 Reforged",1,true))
+ assert(n.testRestrictedAttempts==0 and n:ReportText():find("4.3.0 Reforged",1,true))
  local direct=mode~="no-direct-kills"
  assert(n.farmPartyKillAvailable==direct)
  assert(n:ClientCompatibility().rows[5].status==(direct and "Registered" or "Unavailable"))
@@ -101,3 +101,63 @@ for _,mode in ipairs({"normal","legacy","disabled","no-direct-kills"}) do
  clean(again)
 end
 print("HF1 first login and reload, no protected registration, direct player and pet kills, duplicates, absent event and loot passed")
+
+-- Hotfix 2. Exercise ID and text lookup on the real bundled TOCs and v41 data.
+do
+ local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
+ local old="Filon d'étain"
+ for _,mode in ipairs({"enUS","enGB","frFR"}) do
+  FantasyGlassSpotterDB=nil;FantasyGlassSpotterFarmDB=nil
+  local n,cmd,emit=boot("../",mode)
+  assert(n:EnsureData())
+  local fi=n.fieldIndex
+  if mode=="frFR" then
+   -- Spotter ships English herb and ore names on every client (saved node data uses them since 3.2.0)
+   assert(fi.objects[1732]=="Tin Vein" and n.nodes["Tin Vein"] and not n.nodes[old] and not n.ResourceKey)
+  else
+   local a=n:FieldCheck(true)
+   assert(a.complete and a.nodes==1120 and a.materials==47 and a.duplicates==0)
+   assert(n:ReportText():find("4.3.0 Reforged",1,true))
+   assert(fi.objects[1732]=="Tin Vein" and fi.objects[3764]=="Tin Vein" and fi.objects[1733]=="Silver Vein")
+   assert(fi.objects[1619]=="Earthroot" and fi.objects[1622]=="Bruiseweed" and fi.objects[2043]=="Khadgar's Whisker")
+   assert(fi.objects[656160]=="Wilted Peacebloom" and fi.objects[656161]=="Stunted Silverleaf")
+   assert(fi.objects[2047]=="Truesilver Deposit" and fi.objects[181108]==fi.objects[2047])
+   assert(n.nodes["Tin Vein"][2]==65 and n.nodes["Tin Vein"][3]==2771)
+   assert(not n.nodes[old] and not n.foreverNodes[old] and n.foreverNodes["Tin Vein"])
+   for _,key in pairs(fi.objects) do assert(not key:find("Object #") and n.nodes[key]) end
+   assert(n:ItemName(727)=="Notched Shortsword" and n:ItemName(285264)=="Skyseer's Slippers")
+   assert(n:ItemName(1465)=="Tigerbane" and n:ItemName(2771)=="Tin Ore")
+   assert(n:LibrarySearch("Tigerbane","Loot")[1].id==1465)
+   assert(n:FindItems("Witherbark Mallet")[1]==216483)
+   assert(n:LibrarySearch("1732","Gather")[1].node=="Tin Vein")
+   assert(n:LibrarySearch("earthroot","Gather")[1].plan=="Gather")
+   assert(n:GatherCatalog("herb","terrestrine")[1]==nil)
+   assert(n:GatherCatalog("ore","tin vein")[1].name=="Tin Vein")
+   assert(n.NodeForItem(2770,"ore")=="Copper Vein" and n.NodeForItem(765,"herb")=="Silverleaf")
+   cmd("nodes off");cmd("nodes copper vein")
+   assert(n:NodeShown("Copper Vein") and not n:NodeShown("Poor Copper Vein"))
+   assert(n.ResourceKey(old)=="Tin Vein" and n.ResourceKey(n.WireNode("Poor Copper Vein"))=="Poor Copper Vein")
+   local p=n:FarmProfile()
+   p.presets={{node=old,map=1413}}
+   p.finds={{node=old,map=1413,x=.4,y=.51,at=time(),n=2,gaps={320}}}
+   local db=n.db
+   db.settings.nodes[old]=true
+   db.nodeSpots={[old]={[1413]={{x=.31,y=.3,t=time(),n=2,mine=true}}},["Tin Vein"]={[1413]={{x=.7,y=.3,t=time(),n=1,others=true}}}}
+   db.nodeRespawn={[old]={190,250},["Tin Vein"]={270}}
+   db.picked={[old.."|1413|3100:3000"]=time()}
+   db.savedRoutes.Custom={node={old,"Terrestrine"},mapID=1413,label="My custom title",kind="node",stops={{x=.1,y=.2},{x=.3,y=.4}}}
+   logout(n,emit)
+   n,cmd,emit=boot("../",mode)
+   assert(n:EnsureData() and n:NodeShown("Tin Vein"))
+   assert(#n.db.nodeSpots["Tin Vein"][1413]==2 and #n.db.nodeRespawn["Tin Vein"]==3)
+   assert(n.db.savedRoutes.Custom.label=="My custom title" and n.db.savedRoutes.Custom.node[2]=="Earthroot")
+   assert(n:FarmProfile().presets[1].node=="Tin Vein" and n:FarmProfile().finds[1].node=="Tin Vein")
+   assert(n.db.picked["Tin Vein|1413|3100:3000"])
+   assert(n:SelfTest()==127)
+   assert(n:EnsureData() and #n.db.nodeSpots["Tin Vein"][1413]==2)
+  end
+  clean(n)
+ end
+ print("HF2 English client names, skill data, loot, French locale, saved references, search and community verification passed")
+end
+

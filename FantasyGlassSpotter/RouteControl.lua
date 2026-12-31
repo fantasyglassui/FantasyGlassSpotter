@@ -61,6 +61,7 @@ local function nativePin()
  end
 end
 function ns:ClearFarmWaypoint()
+ if self.sightFollow then return end
  local old=self.farmPin
  self.farmPin=nil
  if not old then return end
@@ -76,6 +77,8 @@ function ns:ClearFarmWaypoint()
 end
 -- takeOver: a route you just started may replace the map pin you had; later legs leave your own pin alone
 function ns:FarmWaypoint(map,x,y,label,quiet,takeOver)
+ if self.sightFollow then return false end
+
  if not self.ValidID(map) or not self.ValidCoordinate(x) or not self.ValidCoordinate(y) then return false end
  self:ClearFarmWaypoint()
  local mode,provider=self.WaypointProvider(true)

@@ -163,7 +163,7 @@ function ns:PerformanceView(f,ui,w)
     errors=errors+s.errors
    end
   end
-  txt(detail,errors>0 and fmt("%d caught errors. Use /fgs report for details.",errors) or
+  txt(detail,errors>0 and fmt("%d caught errors. Use /fgs bug for details.",errors) or
    most and fmt("Most measured time in %s (%.2f ms total). A dash means no calls were sampled.",most,data[most].total) or
    "Try a route, open the world map or collect loot during capture. Times cover these addon functions only.")
  end

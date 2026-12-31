@@ -102,7 +102,7 @@ n.libraryIndex=nil;n.itemNames=nil
 local p=n:FarmProfile()
 n.db.settings.windowW=860;n.db.settings.windowH=540
 UIParent:SetSize(720,480)
-cmd("plan");root=FantasyGlassSpotterFarmDashboard
+cmd("plan advanced");root=FantasyGlassSpotterFarmDashboard
 local draft=assert(find("EditBox",""))
 draft:SetText("2592x7")
 click("Browse");init();check()

@@ -23,10 +23,18 @@ function ns:RankFarmSources(id, skin)
  table.sort(rows,function(a,b) if a.score~=b.score then return a.score>b.score end if a.samples~=b.samples then return a.samples>b.samples end if a.npc~=b.npc then return a.npc<b.npc end return a.map<b.map end)
  return rows
 end
+-- Read only a single complete item reference. Never trust link display text.
+function ns.FarmLinkID(query)
+ local bare=query:match("^%s*(.-)%s*$")
+ bare=bare:match("^|c%x%x%x%x%x%x%x%x(.-)|r$") or bare
+ local link=bare:match("^|Hitem:(%d+):[^|%c]*|h%[[^|%c]*%]|h$") or bare:match("^|Hitem:(%d+)|h%[[^|%c]*%]|h$") or bare:match("^item:(%d+)$")
+ if link and ns.ValidID(tonumber(link)) then return tonumber(link) end
+end
 function ns:ResolveFarmItem(query,skin)
  if type(query)~="string" then return end
  query=query:match("^%s*(.-)%s*$")
  if query=="" then return end
+ if query:find("|",1,true) or query:match("^item:") then return self.FarmLinkID(query) end
  local id=tonumber(query)
  if id then return self.ValidID(id) and id or nil end
  -- Skins can be absent from the normal mob drop index.
@@ -100,7 +108,7 @@ function ns:ToggleFarmDashboard(target,arg)
   return
  end
  local T=self.Theme
- local root=T.Window("FantasyGlassSpotterFarmDashboard",840,562,"Spotter","4.0  /  REFORGED")
+ local root=T.Window("FantasyGlassSpotterFarmDashboard",840,562,"Spotter","4.3  /  DEV04")
  local f=root
  if self.MakeReforged then
   f=CreateFrame("Frame",nil,root);f:SetAllPoints()
@@ -376,8 +384,19 @@ function ns:ToggleFarmDashboard(target,arg)
  end
  if self.MakeReforged then
   function ui:go(name,arg)
+   if name=="Home" and not ns.MakeFarmHome then name="Farm" end
+   if name=="PlanHome" then
+    local c=ns:FarmProfile().coach
+    name=not ns:SimpleView() and (self.advancedPlan or c.key or c.checkpoint or ns.route or ns.db.farmResume or next(ns.db.savedRoutes or {})) and "Plan" or "Quick"
+   end
+   if name=="Quick" and not ns.MakeQuickPlan then
+    ns:Print("Quick plan is missing. Open /fgs check to check both folders.")
+    name="Plan"
+   end
+   if name=="Plan" then self.advancedPlan=true elseif name=="Quick" then self.advancedPlan=nil end
+   if name=="Picks" and not ns.MakeFarmInsights then return ns:Print("Picks is missing. Run /fgs check and verify both folders.") end
    if name=="Tool" then return self:tool(arg) end
-   if name=="Plan" or name=="Farm" or name=="Summary" or name=="Tools" or name=="Group" or name=="Settings" then
+   if name=="Plan" or name=="Farm" or name=="Summary" or name=="Tools" or name=="Group" or name=="Settings" or name=="Picks" or name=="Quick" or name=="Home" then
     release()
     if self.active then
      for _,field in ipairs(self.active.fields) do field:ClearFocus() end
@@ -408,7 +427,8 @@ function ns:ToggleFarmDashboard(target,arg)
    if not ui.requested and not ui.location and ui.active then
     return ui:open(ui.active.title)
    end
-   local page=ui.requested or ui.location or "Farm"
+   local page=ui.requested or ui.location or (ns.FarmLanding and ns:FarmLanding()) or "Farm"
+   if not ui.requested and page=="Home" and ns.FarmLanding then page=ns:FarmLanding() end
    local argument=ui.argument
    ui.requested,ui.argument=nil,nil
    ui:go(page,argument)

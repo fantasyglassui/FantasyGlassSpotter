@@ -519,10 +519,10 @@ BOOM = true; ns:Notify(); ns:Notify(); BOOM = false
 check(#ns.errorLog == 1 and ns.errorLog[1].count == 2, "caught errors are logged and repeats counted")
 txt = ns:ReportText()
 check(txt:find("test failure in a refresh", 1, true) and txt:find("(x2)", 1, true), "report includes the caught error")
-SlashCmdList.FANTASYGLASSSPOTTER("report")
+SlashCmdList.FANTASYGLASSSPOTTER("bug")
 local rep = FantasyGlassSpotterReportFrame
 rep:Fire("OnShow")
-check(rep and rep:IsShown(), "/fgs report opens the report window")
+check(rep and rep:IsShown(), "/fgs bug opens the report window")
 local hasLink = false
 for _, f in ipairs(frames) do if f._st.text == ns.ISSUES_URL then hasLink = true end end
 check(hasLink, "report window shows the bug form link")
@@ -1067,9 +1067,15 @@ do
   -- picking it
   fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-h", 2366)
   check(ns:IsPicked("Peacebloom", 1429, p.x, p.y), "the herb you gather is marked picked")
+  ns.db.settings.mapCooldown = "On"
+  ns:MarkMapDirty(); pump()
+  local dim = worldPinAt()
+  check(dim ~= nil and dim.backAt ~= nil, "with estimated returns on, a picked herb stays, dimmed, with its return time")
+  ns.db.settings.mapCooldown = "Off"
   ns:MarkMapDirty(); pump(); ns:RefreshMinimap()
   check(worldPinAt() == nil, "a picked herb disappears from the world map")
   check(minimapPinAt() == nil, "and from the minimap")
+  ns.db.settings.mapCooldown = "Auto"
   -- a herb route skips the stop you picked
   ns:RouteForNode("Peacebloom", 1429)
   local R = ns.route

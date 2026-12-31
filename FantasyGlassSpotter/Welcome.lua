@@ -4,6 +4,12 @@ local ADDON, ns = ...
 local L = ns.L
 local win
 local chips={}
+local sharing
+function ns:SharingSummary()
+ local s=self.db and self.db.settings or {}
+ local function state(flag) return flag==true and "on" or "off" end
+ return "Party "..state(s.shareParty).."   /   Guild "..state(s.shareGuild).."   /   Network "..state(s.network).."   /   Receive "..state(s.acceptShared)
+end
 
 -- three things to try: a marker, what it is, and where a click takes you
 local ROWS = {
@@ -109,7 +115,14 @@ local function build()
 		prev = b
 	end
 
-	local hint = T.Text(win, 11, "faint")
+	sharing=T.Text(win,11,"dim")
+ sharing:SetPoint("TOPLEFT",16,y-97)
+ sharing:SetWidth(358)
+ sharing:SetJustifyH("LEFT")
+ local permissions=T.Button(win,"Review sharing",140,29)
+ permissions:SetPoint("TOPRIGHT",-16,y-89)
+ permissions:SetScript("OnClick",function()close();ns:ToggleFarmDashboard("Group","Sharing")end)
+ local hint = T.Text(win, 11, "faint")
 	hint:SetPoint("BOTTOMLEFT", 16, 18)
 	hint:SetPoint("RIGHT", -262, 0)
 	hint:SetJustifyH("LEFT")
@@ -117,12 +130,12 @@ local function build()
 	hint:SetText(L["Open it any time with the minimap button or /fgs. /fgs help lists every command; /fgs welcome shows this again."])
 	local go = T.Button(win, L["Get started"], 120, 32, "primary")
 	go:SetPoint("BOTTOMRIGHT", -16, 16)
-	go:SetScript("OnClick", function() close(); ns:ToggleFarmDashboard("Farm") end)
+	go:SetScript("OnClick", function() close(); ns:ToggleFarmDashboard(ns:FarmLanding()) end)
  local farm=T.Button(win,L["Farm planner"],103,32)
  farm:SetPoint("RIGHT",go,"LEFT",-8,0)
- farm:SetScript("OnClick",function()close();ns:ToggleFarmDashboard("Plan")end)
+ farm:SetScript("OnClick",function()close();ns:ToggleFarmDashboard("PlanHome")end)
 	-- closing with the x or Escape also counts as seen
-	win:SetHeight(math.max(528,-y+158))
+	win:SetHeight(math.max(528,-y+194))
 	win:Hide()
 	T.FitDialog(win)
 	win:HookScript("OnHide", function() ns.db.welcomed = true end)
@@ -130,7 +143,8 @@ end
 
 function ns:ShowWelcome()
 	if not win then build() end
-	for _,b in ipairs(chips) do b:SetSelected(b.presetKey==ns.db.settings.preset) end
+	sharing:SetText(self:SharingSummary())
+ for _,b in ipairs(chips) do b:SetSelected(b.presetKey==ns.db.settings.preset) end
 	win:Show()
 end
 

@@ -88,6 +88,17 @@ local function makeFarm(f,ui)
   notify(message)
   return ui.home:tick()
  end
+ local homeButton=btn(f,507,52,85,22,"Home",go("Home"),"ghost")
+ local learnButton=btn(f,599,52,90,22,"Tutorial",function()ui:go("Home","tour")end,"ghost")
+ if ns.FarmHelp then
+  ns:FarmHelp(homeButton,"Farming goals","Browse material suggestions, compare recorded returns or reopen a favorite.")
+  ns:FarmHelp(learnButton,"Practice safely","Learn to choose a goal, preview a circuit and finish a session. Your current run stays active.")
+ end
+ local mode=btn(f,696,52,122,22,"Simple view",function()
+  ns:SetSimpleView(not ns:SimpleView())
+  notify(ns:SimpleView() and "Simple view on. Choose Full view to restore all controls." or "Full view on.")
+  ui.home:tick()
+ end,"ghost")
  local tracker=btn(f,507,77,91,31,"Tracker",function(b)
   local p=ns:FarmProfile();p.compact=not p.compact
   b:SetSelected(p.compact);ns:RefreshFarmTracker()
@@ -113,6 +124,13 @@ local function makeFarm(f,ui)
   else ns:FarmCommand("start") end
   ui.home:tick()
  end)
+ if ns.FarmHelp then
+  ns:FarmHelp(session,"Session timer",function()
+   if session:GetText()=="Save route" then return "Save a reusable copy of this circuit." end
+   return ns.farmSession and "Stop tracking time and personal loot, then open Review. Your route stays available." or "Start or resume tracking personal loot. A route is optional."
+  end)
+  ns:FarmHelp(pause,"Route controls","Pause or resume directions. The loot timer keeps running. Without a route, browse saved circuits.")
+ end
  local mapCard=box(f,22,120,469,312,"inset")
  local render=ns:RunMap(mapCard,2,2,465,224)
  local focused=false
@@ -151,8 +169,9 @@ local function makeFarm(f,ui)
  local icon=ns.Theme.Icon(empty,"route",38,"accent");icon:SetPoint("TOP",0,-43)
  local startTitle=text(empty,15,99,439,20,"title","Your next circuit","CENTER")
  local startHint=text(empty,15,136,439,13,"dim","Set a target or choose a route to see it here.","CENTER")
- btn(empty,71,234,154,36,"Saved routes",go("Plan"))
- btn(empty,236,234,162,36,"Browse gathering",function()ns.libraryReturn="Farm";ns:OpenGatherBook()end)
+ local savedRuns=btn(empty,71,234,154,36,"Saved routes",go("Plan"))
+ local browseNodes=btn(empty,236,234,162,36,"Browse gathering",function()ns.libraryReturn="Farm";ns:OpenGatherBook()end)
+ local begin=btn(empty,132,188,205,39,"Choose a material",go("Quick"),"primary")
  local chart=box(empty,16,14,437,204)
  text(chart,4,0,234,11,"label","Items looted per minute")
  local window=text(chart,239,0,192,12,"accent",nil,"RIGHT")
@@ -206,14 +225,14 @@ local function makeFarm(f,ui)
    units=text(row,165,0,115,12,"num",nil,"RIGHT"),set=meter(row,0,16,280)}
  end
  local progress=block(card,16,56,280,51,14,"dim")
- local manage=btn(card,16,113,155,31,"Choose targets",go("Plan"))
+ local manage=btn(card,16,113,155,31,"Quick plan",go("Quick"))
  local pace=ns.Theme.FitLine(card,text(card,16,175,280,12,"accent"),10)
  stripe(card,16,197,280,1,"border",.24)
  local timeLabel=text(card,16,206,91,11,"label")
  local timeValue=ns.Theme.FitLine(card,text(card,16,222,94,17,"num"),12)
- text(card,113,206,90,11,"label","Auction est.")
+ local valueLabel=text(card,113,206,90,11,"label","Auction est.")
  local value=ns.Theme.FitLine(card,text(card,113,222,89,17,"num"),12)
- text(card,208,206,90,11,"label","Gold / hr")
+ local rateLabel=text(card,208,206,90,11,"label","Gold / hr")
  local rate=ns.Theme.FitLine(card,text(card,208,222,91,17,"num-money"),12)
  local price=ns.Theme.FitLine(card,text(card,16,246,284,11,"dim"),10)
  local edit=btn(card,15,270,134,30,"Edit targets",function()
@@ -223,13 +242,16 @@ local function makeFarm(f,ui)
  local loot=btn(card,157,270,139,30,"Live loot",function()
   ui:tool(ns.farmSession and "LiveLoot" or "Prices")
  end)
+ local report=btn(card,16,97,280,34,"Session report",function()ui:go("Summary","report")end,"ghost")
+ if ns.FarmHelp then ns:FarmHelp(report,"Farming efficiency","Compare target pace with saved runs, check records and explore other spots.") end
  local function displayGoals(s,goals,done,m)
+  report:SetShown(s~=nil and #goals==1 and ns.MakeSessionReport~=nil)
   local n=#goals
   txt(goalTitle,n==0 and "Farming targets" or "Shopping list")
   txt(total,n==0 and "" or done==n and "Complete" or fmt("%d / %d ready",done,n))
   manage:SetShown(n==0);progress:SetShown(n==0)
   if n==0 then
-   txt(progress,s and "Tracking personal loot and kills. Add a material to follow its progress." or "Choose up to five materials to track quantities and time remaining.")
+   txt(progress,s and "Tracking personal loot and kills. Add a material to follow its progress." or "Choose a material to get a route and start tracking your loot.")
   end
   for i,row in ipairs(rows) do
    local g=goals[i]
@@ -242,16 +264,18 @@ local function makeFarm(f,ui)
   edit:SetShown(n~=0)
   txt(edit,s and ns:FarmProfile().coach.key and "Target pace" or "Edit targets")
   txt(loot,s and "Live loot" or "Prices")
-  txt(pace,m.zoneHint or (m.focus and m.gap and m.hint.."   /   "..m.item or m.hint))
+  local detail=m.eta and (m.etaText.."   /   "..fmt("%.1f per hour",m.targetRate)..(n>1 and "  /  "..m.item or "")) or nil
+  txt(pace,m.zoneHint or detail or (m.focus and m.gap and m.hint.."   /   "..m.item or m.hint))
  end
 
  local mapControls={coords,distance,legend,focus}
  local call=box(f,22,445,796,99,"panel")
  stripe(call,2,11,3,77,"accent",.9)
- text(call,18,11,480,11,"accent","FIELD ADVICE")
+ local adviceLabel=text(call,18,11,480,11,"accent","FIELD ADVICE")
  local adviceTitle=ns.Theme.FitLine(call,text(call,18,28,571,19,"strong"),14)
  local reason=block(call,18,54,572,38,13,"dim")
  local shown
+ local actionButton
  local function act()
   local a=shown
   if not a then return end
@@ -260,8 +284,12 @@ local function makeFarm(f,ui)
   end
   local fresh=ns:FieldAdvice(ns:RunTargets(ns.farmSession))
   if fresh.action~=a.action or fresh.key~=a.key then return ui.home:tick() end
+  if actionButton and actionButton:GetText()=="Browse library" then
+   ns.libraryReturn="Farm";return ns:OpenSpotterLibrary()
+  end
   local k=a.action
   if k=="compare" then return ui:go("Plan","compare")
+  elseif k=="Plan" and a.key=="plan" then return ui:go("Quick")
   elseif k=="continue" then local ok,msg=ns:CoachResume();if not ok then notify(msg) end
   elseif k=="resume" then ns:ResumeFarmRoute()
   elseif k=="start" then ns:FarmCommand("start")
@@ -277,6 +305,7 @@ local function makeFarm(f,ui)
   ui.home:tick()
  end
  local action=btn(call,604,18,175,33,"",act,"primary")
+ actionButton=action
  local shownUndo
  local extra=btn(call,604,57,175,28,"Route options",function()
   local s=ns.farmSession
@@ -342,6 +371,28 @@ local function makeFarm(f,ui)
   txt(adviceTitle,a.title);txt(reason,GetTime()<noteUntil and notice or a.note)
   txt(action,a.button)
   shownUndo=s and s.yieldUndo and GetTime()-s.yieldUndo.at<=60 and s.yieldUndo or nil
+  local simple=ns:SimpleView()
+  txt(mode,simple and "Full view" or "Simple view")
+  txt(adviceLabel,simple and "NEXT STEP" or "FIELD ADVICE")
+  local first=simple and not route and not s and #goals==0 and not visibleCheckpoint
+  begin:SetShown(first)
+  savedRuns:SetShown(not first)
+  browseNodes:SetShown(not simple)
+  txt(startTitle,first and "Start your first farm" or "Your next circuit")
+  txt(startHint,first and "Pick a material, check the suggested spot and start farming." or "Set a target or choose a route to see it here.")
+  manage:SetShown(#goals==0 and not first)
+  if first then txt(progress,"Your item count and time will appear here. To farm without a target, choose Start session.") end
+  lap:SetShown(r~=nil and (not simple or ns.lapClock~=nil))
+  tracker:SetShown(not simple)
+  pause:SetShown(not simple or r~=nil)
+  extra:SetShown(not simple or shownUndo~=nil or r~=nil)
+  loot:SetShown(not simple or s~=nil)
+  valueLabel:SetShown(not simple or s~=nil)
+  value:SetShown(not simple or s~=nil)
+  rateLabel:SetShown(not simple);rate:SetShown(not simple)
+  price:SetShown(not simple or s~=nil)
+  if simple and s then txt(price,fmt("%d items collected    /    %d kills",m.units,q.kills)) end
+  if first then txt(action,"Browse library") end
   txt(extra,shownUndo and "Undo switch" or r and "Route options" or "Manage routes")
   shown=a
  end
@@ -459,10 +510,12 @@ end
 -- Preview and filter snapshots only. The original Coach and timed switch
 -- engines still re-evaluate their inputs at confirmation.
 local function makePlan(f,ui)
- text(f,22,63,200,11,"label","Items and quantities")
+ text(f,22,63,120,11,"label","Targets")
+ btn(f,139,56,77,24,"Picks",function()ui:go("Picks")end,"ghost")
  text(f,226,63,77,11,"label","Source")
  text(f,310,63,66,11,"label","Minutes")
- local eyebrow=text(f,502,63,316,11,"accent")
+ local eyebrow=ns.Theme.FitLine(f,text(f,502,63,204,11,"accent"),10)
+ btn(f,714,56,104,24,"Quick plan",function()ui:go("Quick")end,"ghost")
  local mode,rows,page,compare,pending,selected,prompt,sources
  local input,minutes,original,sourceState
  local saved,ranked,choose,secondary,replace
@@ -478,8 +531,8 @@ local function makePlan(f,ui)
  local empty=box(card,15,83,425,160)
  local whyEmpty=block(card,33,108,390,142,15,"dim")
  whyEmpty:SetJustifyH("CENTER")
- text(empty,0,4,425,18,"title","Build your first circuit","CENTER")
- text(empty,0,42,425,13,"dim","Find a source, then save its route for later.","CENTER")
+ text(empty,0,4,425,18,"title","Plan several materials","CENTER")
+ text(empty,0,42,425,13,"dim","For a single item, choose Quick plan above.","CENTER")
  btn(empty,39,89,161,32,"Find drops",function()ui:go("Planner")end)
  btn(empty,214,89,161,32,"Find gathering",function()ns.libraryReturn="Plan";ns:OpenGatherBook()end)
  local bar=box(card,15,275,426,42)
@@ -678,7 +731,7 @@ local function makePlan(f,ui)
    end
    table.sort(rows,function(a,b)return a.name<b.name end)
    prompt=#rows>0 and "Select a route to preview it. Pin a choice for a side-by-side comparison. Loading preserves the saved order." or
-    "Enter up to five names or IDs. For example, try 2589x40,2592x10 and choose Find sources."
+    "Try Linen Cloth x20, Wool Cloth x10. Select Loot, then Find sources. For herbs or ore choose Gather."
   end
   book=ns:PlanBook(kind,rows,sourceState)
   if book.resumable and sources then prompt="Fresh plan preview. Resume your saved run from Farm to include earlier progress." end
@@ -855,7 +908,7 @@ local function makePlan(f,ui)
    input:SetText(arg.library.."x1")
    mode=arg.mode;modeButton:SetText(mode)
    remembered=nil;populate(false)
-   txt(note,"Library draft for "..name(arg.library)..". Edit the quantity and choose Find sources to replace your targets.")
+   txt(note,(arg.pick and "Picks draft for " or "Library draft for ")..name(arg.library)..". Edit the quantity and choose Find sources to replace your targets.")
    return
   end
   undoDraft:SetShown(prior~=nil)
@@ -886,11 +939,11 @@ function ns:MakeReforged(root,ui)
   local page=box(frame,0,0,840,562)
   page:Hide();h.pages[key]=page
   local b=btn(root,163+(i-1)*83,10,80,32,key=="Summary" and "Review" or key,
-   function()ui:go(key)end,"ghost",({"route","leaf","chart"})[i])
+   function()ui:go(key=="Plan" and "PlanHome" or key)end,"ghost",({"route","leaf","chart"})[i])
   b.line=stripe(b,10,30,60,2,"accent",1)
   h.buttons[key]=b
  end
- local group,settings
+ local group,settings,picks,quick,landing
  local groupButton=btn(root,412,10,71,32,"Group",function()ui:go("Group")end,"ghost","share")
  groupButton.line=stripe(groupButton,10,30,51,2,"accent",1)
  h.buttons.Group=groupButton
@@ -943,6 +996,8 @@ function ns:MakeReforged(root,ui)
  function h:hide()
   if group then group.hide() end
   if settings then settings.hide() end
+  if landing then landing.hide() end
+  if quick then quick.clear() end
   if plan then plan.clear() end
   if summary then summary.hide() end
   frame:Hide()
@@ -951,6 +1006,9 @@ function ns:MakeReforged(root,ui)
  end
  function h:resize()if settings then settings.resize() end end
  function h:wheel(d)
+  if ui.location=="Home" then return landing.wheel(d) end
+  if ui.location=="Quick" then return quick.wheel(d) end
+  if ui.location=="Picks" then return picks.wheel(d) end
   if ui.location=="Settings" then return settings.wheel(d) end
   if ui.location=="Group" then return group.wheel(d) end
   if ui.location=="Tools" then return ui.tools:wheel(d) end
@@ -958,6 +1016,9 @@ function ns:MakeReforged(root,ui)
  end
  function h:tick(arg)
   self:status()
+  if ui.location=="Home" then return end
+  if ui.location=="Quick" then return quick.tick() end
+  if ui.location=="Picks" then return end
   if ui.location=="Settings" then return settings.tick() end
   if ui.location=="Group" then return group.tick() end
   if ui.location=="Tools" then return end
@@ -967,8 +1028,10 @@ function ns:MakeReforged(root,ui)
  end
  function h:show(key,arg)
   local returning=self.last==key
+  if landing then landing.hide() end
+  if quick then quick.clear() end
   if plan then plan.clear() end
-  nav(key)
+  nav((key=="Picks" or key=="Quick") and "Plan" or key)
   if group then group.hide() end
   if settings then settings.hide() end
   if summary and key~="Summary" then summary.hide() end
@@ -978,12 +1041,33 @@ function ns:MakeReforged(root,ui)
   if ui.tools then ui.tools:hide();ui.tools:reset() end
   frame:Show()
   for name,page in pairs(self.pages) do page:SetShown(name==key) end
+  if key=="Home" then
+   if not landing then
+    self.pages.Home=box(frame,0,0,840,562)
+    landing=ns:MakeFarmHome(self.pages.Home,ui,common)
+   end
+   self:status();return landing.open(arg)
+  end
+  if key=="Quick" then
+   if not quick then
+    self.pages.Quick=box(frame,0,0,840,562)
+    quick=ns:MakeQuickPlan(self.pages.Quick,ui,common)
+   end
+   self:status();return quick.open(arg)
+  end
+  if key=="Picks" then
+   if not picks then
+    self.pages.Picks=box(frame,0,0,840,562)
+    picks=ns:MakeFarmInsights(self.pages.Picks,ui,common)
+   end
+   self:status();return picks.open(arg)
+  end
   if key=="Settings" then
    if not settings then
     self.pages.Settings=box(frame,0,0,840,562)
     settings=ns:MakeSettingsView(self.pages.Settings,ui,common)
    end
-   self:status();return settings.open(arg)
+   self:status();return settings.open(arg or (ns:SimpleView() and "Basics" or nil))
   end
   if key=="Group" then
    if not group then

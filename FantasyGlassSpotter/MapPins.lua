@@ -12,6 +12,169 @@ local routeLayer, routeLines
 local lastMap, lastScale, lastW, lastH
 local dirty = true
 
+-- World-map visibility is temporary. Never rewrite the user's tracking list.
+local hidden={}
+local filterButton,tray,paint
+local refreshAt
+local countdowns={}
+local function active(mode,stitched)
+ return mode=="On" or (mode~="Off" and stitched)
+end
+local function invalidate()
+ dirty=true
+ if paint then paint() end
+end
+local function mobLayer(id)
+ if hidden.focus then return false end
+ if id==ns.previewID or ns.previewSet and ns.previewSet[id] then return true end
+ if ns.db.tracked[id] then return not hidden.tracked end
+ return not hidden.others
+end
+local function reset()
+ hidden={}
+ ns.db.settings.mapGrouping="Auto"
+ ns.db.settings.mapCooldown="Auto"
+ invalidate()
+end
+local function filters()
+ if filterButton then return end
+ local T=ns.Theme
+ filterButton=T.Button(WorldMapFrame,"Farm pins",110,29,"ghost")
+ filterButton:SetPoint("BOTTOMLEFT",WorldMapFrame,"BOTTOMLEFT",14,28)
+ filterButton:SetFrameStrata("HIGH")
+ tray=CreateFrame("Frame","FantasyGlassSpotterMapFilters",WorldMapFrame)
+ tray:SetSize(264,317);tray:SetFrameStrata("HIGH");tray:SetClampedToScreen(true)
+ tray:SetPoint("BOTTOMLEFT",filterButton,"TOPLEFT",0,5)
+ local function fitTray()
+  local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+  if w>0 and h>0 then
+   local parentScale=WorldMapFrame.GetEffectiveScale and WorldMapFrame:GetEffectiveScale()
+   local uiScale=UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
+   local ratio=parentScale and parentScale>0 and uiScale and uiScale/parentScale or 1
+   local scale=math.min(ns.db.settings.windowScale or 1,w/288,h/395)*ratio
+   filterButton:SetScale(scale);tray:SetScale(scale)
+  end
+ end
+ ns.OptionalEvent(tray,"DISPLAY_SIZE_CHANGED");ns.OptionalEvent(tray,"UI_SCALE_CHANGED")
+ tray:SetScript("OnEvent",fitTray)
+ tray:SetScript("OnShow",fitTray)
+ fitTray()
+ T.Glass(tray,"window")
+ local function label(x,y,width,size,role,content)
+  local t=T.Text(tray,size,role);t:SetWidth(width);t:SetJustifyH("LEFT");t:SetPoint("TOPLEFT",x,-y);t:SetText(content)
+  return t
+ end
+ local function button(x,y,w,caption,fn)
+  local b=T.Button(tray,caption,w,29,"ghost");b:SetPoint("TOPLEFT",x,-y);b:SetScript("OnClick",fn);return b
+ end
+ label(13,12,202,14,"strong","Farming layers")
+ button(220,5,33,"X",function()tray:Hide()end)
+ local layers={{"herb","Herbs"},{"ore","Ore"},{"chest","Chests"},{"live","Live rares"},{"tracked","Tracked"},{"others","Other mobs"}}
+ local buttons={}
+ for i,v in ipairs(layers) do
+  local k=v[1]
+  buttons[i]=button(11+123*((i-1)%2),41+33*math.floor((i-1)/2),119,v[2],function()
+   hidden.focus=nil;hidden[k]=not hidden[k] or nil;invalidate()
+  end)
+ end
+ local focus=button(11,142,119,"Route only",function()hidden.focus=not hidden.focus or nil;invalidate()end)
+ button(134,142,119,"Reset filters",reset)
+ local modes={}
+ for i,v in ipairs({{"mapGrouping","Group pins"},{"mapCooldown","Respawn hints"}}) do
+  local key=v[1]
+  local b=button(11,145+i*34,242,v[2],function()
+   local s=ns.db.settings
+   s[key]=s[key]=="On" and "Off" or s[key]=="Off" and "Auto" or "On"
+   invalidate()
+  end)
+  modes[i]=function()
+   local value=ns.db.settings[key] or "Auto"
+   b:SetText(v[2].."   /   "..value)
+   b:SetSelected(active(value,ns.OpenMap and ns.OpenMap.Stitched()))
+  end
+ end
+ local hint=label(13,251,238,12,"dim","")
+ hint:SetHeight(59);hint:SetWordWrap(true)
+ paint=function()
+  filterButton:SetText(next(hidden) and "Farm pins *" or "Farm pins")
+  for i,v in ipairs(layers) do buttons[i]:SetSelected(not hidden.focus and not hidden[v[1]]) end
+  focus:SetSelected(not not hidden.focus)
+  for _,fn in ipairs(modes) do fn() end
+  hint:SetText(hidden.focus and "Only the route is visible. Choose a layer or Reset filters to leave this view." or
+    "Auto uses stitched OpenMap. Filters narrow enabled layers. Gold times are estimates. Click a group to inspect its sites.")
+ end
+ tray:Hide()
+ filterButton:SetScript("OnClick",function()tray:SetShown(not tray:IsShown());if tray:IsShown() then paint() end end)
+ paint()
+end
+function ns:FarmMapFilters(arg)
+ if arg=="reset" then reset();return self:Print("Farm map filters reset.") end
+ if not WorldMapFrame or not WorldMapFrame:IsShown() or not self.db.settings.worldmap then
+  return self:Print("Open the world map with world map pins enabled first.")
+ end
+ filters();tray:Show();paint()
+end
+
+-- Bin projected positions in screen pixels per identity, source zone and state.
+-- A group retains a real point for context menus, never an averaged waypoint.
+local function group(cells,x,y,down,p,scale,w,h,backAt)
+ if not cells then return end
+ local i=math.floor(x*w*scale/26)
+ local j=math.floor(y*h*scale/26)
+ local key=(i*100000+j)*2+(down and 1 or 0)
+ local first=cells[key]
+ if not first then return key end
+ local list=first.group
+ if backAt then first.backAt=math.min(first.backAt or backAt,backAt) end
+ if not list then list={{x=first.zx,y=first.zy}};first.group=list end
+ list[#list+1]=p
+ return nil,true
+end
+local function badge(pin,scale,updating)
+ local n=pin.group and #pin.group
+ local wait=pin.backAt and math.max(1,math.ceil(pin.backAt-time()))
+ if wait then
+  if not updating then countdowns[#countdowns+1]=pin end
+  -- Wake at the next displayed minute change, then only at expiry.
+  local delay=wait<60 and wait or wait==60 and 1 or ((wait-1)%60)+1
+  refreshAt=math.min(refreshAt or math.huge,GetTime()+delay)
+ end
+ local value=n and tostring(n) or nil
+ if wait then
+  local text=wait>=60 and "~"..math.ceil(wait/60).."m" or "<1m"
+  value=n and (n.." / "..text) or text
+ end
+ local b=pin.farmBadge
+ if not value then if b and b:IsShown() then b:Hide() end;return end
+ if not b then
+  b=pin:CreateFontString(nil,"OVERLAY");pin.farmBadge=b
+  b:SetPoint("BOTTOM",pin,"TOP",0,0)
+ end
+ if pin.badgeScale~=scale then b:SetFont(ns.Theme.FONT,math.max(5,12/scale),"OUTLINE");pin.badgeScale=scale end
+ if b:GetText()~=value then b:SetText(value) end
+ if pin.badgeWait~=(wait~=nil) then
+  pin.badgeWait=wait~=nil
+  if wait then b:SetTextColor(1,.76,.27) else b:SetTextColor(.56,1,.93) end
+ end
+ if not b:IsShown() then b:Show() end
+end
+local function pinInfo(p)
+ if p.group then
+  GameTooltip:AddLine(#p.group.." mapped sites. Click to inspect. Right-click for options.",.56,1,.93,true)
+ end
+ if p.backAt then
+  GameTooltip:AddLine((p.group and "First estimated return in group ~" or "Estimated return ~")..ns.FormatDuration(math.max(0,p.backAt-time()))..". Availability is unconfirmed.",1,.76,.27,true)
+ end
+end
+local function inspect(p,button)
+ if button=="RightButton" or not p.group then return false end
+ if InCombatLockdown and InCombatLockdown() then return true end
+ if ns.OpenMap and ns.OpenMap.Stitched() and ns.OpenMap.FlyTo(p.srcMap,p.group) then return true end
+ ns.db.settings.mapGrouping="Off";invalidate()
+ ns:Print("Showing individual sites. Use Farm pins to group them again.")
+ return true
+end
+
 local function onEnter(self)
 	local info = ns:MobInfo(self.npcID)
 	if not info then return end
@@ -25,7 +188,8 @@ local function onEnter(self)
 		local cls = (info.class and info.class ~= "normal") and (" (" .. info.class .. ")") or ""
 		GameTooltip:AddLine(L["Level "] .. lvl .. cls, 1, 1, 1)
 	end
-	local p = self.point
+	pinInfo(self)
+ local p = self.point
 	if p.from then
 		GameTooltip:AddLine(string.format(L["Spawn point from %s"], p.from), 0.6, 0.8, 1)
 	elseif p.db then
@@ -54,6 +218,7 @@ local function onEnter(self)
 end
 
 local function onClick(self, button)
+ if inspect(self,button) then return end
 	if button == "RightButton" then ns:MobMenu(self.npcID, self.srcMap)
 	else
 		local info = ns:MobInfo(self.npcID)
@@ -75,13 +240,15 @@ local function getNodePin(i)
 	pin.border:SetColorTexture(0, 0, 0, 0.8)
 	pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	pin:SetScript("OnClick", function(self, button)
-		if button == "RightButton" then ns:NodeMenu(self.node, self.srcMap)
+		if inspect(self,button) then return end
+  if button == "RightButton" then ns:NodeMenu(self.node, self.srcMap)
 		else ns:WaypointAt(self.srcMap, self.zx, self.zy, self.node) end
 	end)
 	pin:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine("|T" .. ns:NodeIcon(self.node) .. ":0|t " .. self.node)
-		GameTooltip:AddLine(ns:NodeSkillText(self.node), 0.8, 0.8, 0.8)
+		pinInfo(self)
+  GameTooltip:AddLine(ns:NodeSkillText(self.node), 0.8, 0.8, 0.8)
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", ns.GetMapName(self.srcMap), self.zx * 100, self.zy * 100), 0.8, 0.8, 0.8)
 		GameTooltip:AddLine(L["Click: waypoint here.  Right-click: hide this type, farm route"], 0.4, 0.8, 1)
 		GameTooltip:Show()
@@ -171,7 +338,7 @@ local function hookEditClicks()
 	target:HookScript("OnMouseUp", function(_, button)
 		if button ~= "LeftButton" or not ns.routeEditing or not (IsAltKeyDown and IsAltKeyDown()) then return end
 		local R = ns.route
-		if not R or WorldMapFrame:GetMapID() ~= R.mapID then return end
+		if not R or ns.OpenMap.HostMap() ~= R.mapID then return end
 		local x, y = cursorOnCanvas()
 		if x and x >= 0 and x <= 1 and y >= 0 and y <= 1 then ns:RouteAddStop(x, y) end
 	end)
@@ -277,7 +444,7 @@ local function drawWorld(self,mapID,scale,w,h)
 	local s = self.db.settings
 	if not s.worldmap or not WorldMapFrame:IsShown() then return end
  if not w then
-  mapID=WorldMapFrame:GetMapID()
+  mapID=ns.OpenMap.HostMap()
   w,h=canvas:GetSize()
   scale=canvas:GetScale() or 1
  end
@@ -286,13 +453,18 @@ local function drawWorld(self,mapID,scale,w,h)
 
 	-- which mobs to draw: tracked ones, plus every recorded mob if "show all" is on
 	local show = {}
-	for npcID in pairs(self.db.tracked) do show[npcID] = true end
-	if s.showAll then for npcID in pairs(self.db.mobs) do show[npcID] = true end end
-	if self.previewID then show[self.previewID] = true end
-	if self.previewSet then for id in pairs(self.previewSet) do show[id] = true end end
+	for npcID in pairs(self.db.tracked) do if mobLayer(npcID) then show[npcID] = true end end
+	if s.showAll then for npcID in pairs(self.db.mobs) do if mobLayer(npcID) then show[npcID] = true end end end
+	if not hidden.focus and self.previewID then show[self.previewID] = true end
+	if not hidden.focus and self.previewSet then for id in pairs(self.previewSet) do show[id] = true end end
 
 	local OMx = self.OpenMap
 	local stitched = OMx and OMx.Stitched()
+ local grouping=not self.routeEditing and active(s.mapGrouping,stitched)
+ local cooldown=active(s.mapCooldown,stitched)
+ if tray and tray:IsShown() and (tray.stitched~=stitched or tray.scope~=s) then
+  tray.stitched=stitched;tray.scope=s;paint()
+ end
 	local level = stitched and OMx.PinLevel(canvas) or (canvas:GetFrameLevel() + 2000)
 
 	-- patrol routes, on a layer just under the pins
@@ -309,7 +481,7 @@ local function drawWorld(self,mapID,scale,w,h)
  local function projFor(src,cheapCheck)
   local transform=projections[src]
   if transform==nil then
-   if stitched then transform=function(x,y) return OMx.CanvasPos(src,x,y) end
+   if stitched then transform=function(x,y) return OMx.CanvasPos(src,x,y,mapID) end
    elseif src==mapID or isDescendant(src,mapID) then transform=projector(src,mapID) end
    projections[src]=transform or false
   end
@@ -345,12 +517,23 @@ local function drawWorld(self,mapID,scale,w,h)
 		for srcMap in pairs(self:MapsFor(npcID)) do
    local proj=projFor(srcMap)
 			if proj then
-				local pinSize = (stitched or srcMap == mapID) and size or size * 0.7
+				local cells=grouping and {}
+    local pinSize = (stitched or srcMap == mapID) and size or size * 0.7
 				for _, p in ipairs(self:FarmMobPoints(npcID, srcMap)) do
 					local x, y = proj(p.x, p.y)
 					if x and x >= lo and x <= hi and y >= lo and y <= hi then
-						used = used + 1
-						local pin = getPin(used)
+						local down,backAt
+      if strong and ns.PointStatus then
+       local _,dead,left=ns:PointStatus(npcID,srcMap,p.x,p.y)
+       down=dead
+       if cooldown and dead and left then backAt=time()+left end
+      end
+      local key,merged=group(cells,x,y,down,p,scale,w,h,backAt)
+      if not merged then
+      used=used+1
+      local pin=getPin(used)
+      pin.group=nil;pin.backAt=backAt
+      if key then cells[key]=pin end
 						pin.npcID, pin.point, pin.zx, pin.zy, pin.srcMap = npcID, p, p.x, p.y, srcMap
 						-- database points are drawn a bit smaller than ones you've confirmed
 						local sz = p.db and pinSize * 0.85 or pinSize
@@ -360,12 +543,9 @@ local function drawWorld(self,mapID,scale,w,h)
 						local a = strong and (p.db and 0.85 or 1) or 0.55
 						-- a database spot you keep finding empty: faded
 						if p.db and not p.from and ns.SpotLooksMoved and ns:SpotLooksMoved(npcID, srcMap, p.x, p.y) then a = math.min(a, 0.3) end
-						-- probably still dead (killed recently, respawn not due): dim it
-						if strong and ns.PointStatus then
-							local _, down = ns:PointStatus(npcID, srcMap, p.x, p.y)
-							if down then a = 0.3 end
-						end
-						PA.Opacity(pin,a)
+						if down then a=backAt and .74 or .3 end
+      PA.Opacity(pin,a)
+      end
 					end
 				end
 			end
@@ -373,25 +553,41 @@ local function drawWorld(self,mapID,scale,w,h)
 	end
 
 	-- gathering nodes
-	if s.nodeWorldmap and ns:AnyNodesShown() and (ns.nodes or ns:EnsureData()) and ns.nodes then
+	if not hidden.focus and s.nodeWorldmap and ns:AnyNodesShown() and (ns.nodes or ns:EnsureData()) and ns.nodes then
 		for _, name in ipairs(ns:NodesShownNow()) do
 			if nodeUsed>=MAX_NODE_PINS then break end
    local icon = ns:NodeIcon(name)
 			local kind = ns.nodes[name] and ns.nodes[name][1]
-			for srcMap in pairs(ns:NodeMaps(name)) do
+			if not hidden[kind] then
+   for srcMap in pairs(ns:NodeMaps(name)) do
 				if nodeUsed>=MAX_NODE_PINS then break end
     local proj = projFor(srcMap, true)
 				if proj then
-					local nsz = (stitched or srcMap == mapID) and size * 0.8 or size * 0.55
+					local cells=grouping and {}
+     local nsz = (stitched or srcMap == mapID) and size * 0.8 or size * 0.55
 					for _, p in ipairs(ns:NodePoints(name, srcMap)) do
 						if nodeUsed >= MAX_NODE_PINS then break end
 						local x, y = proj(p.x, p.y)
-						if x and x >= lo and x <= hi and y >= lo and y <= hi and not ns:IsPicked(name, srcMap, p.x, p.y) then
+						if x and x >= lo and x <= hi and y >= lo and y <= hi then
+       local picked=ns:IsPicked(name,srcMap,p.x,p.y)
+       local backAt
+       if picked and cooldown then
+        local t=ns:GatherPickedAt(name,srcMap,p.x,p.y)
+        if t then backAt=t+ns:NodeRespawn(name) end
+       end
+       if not picked or backAt then
+       local key,merged=group(cells,x,y,picked,p,scale,w,h,backAt)
+       if not merged then
 							nodeUsed = nodeUsed + 1
 							local pin = getNodePin(nodeUsed)
+       pin.group=nil;pin.backAt=backAt
+       if key then cells[key]=pin end
+       PA.Opacity(pin,picked and .74 or 1)
 							pin.node, pin.srcMap, pin.zx, pin.zy = name, srcMap, p.x, p.y
        PA.Style(pin,glass,glass and nsz*PA.SCALE or nsz,nil,kind,icon,true)
        PA.Place(pin,canvas,"TOPLEFT",x*w,-y*h,math.max(1,level-2))
+       end
+       end
 						end
 					end
 				end
@@ -399,11 +595,17 @@ local function drawWorld(self,mapID,scale,w,h)
 		end
 	end
 
-	-- farming route: a loop through its stops, with the current stop marked
+	end
+ for i=1,used do badge(pins[i],scale) end
+ for i=1,nodeUsed do badge(nodePins[i],scale) end
+ -- farming route: a loop through its stops, with the current stop marked
 	local R = ns.route
 	if R and routeLines then
-		local proj = projFor(R.mapID)
-		if proj then
+  local proj = projFor(R.mapID)
+  if proj and R.density and self.DrawFarmHeat then
+   self:DrawFarmHeat(R,routeLayer,proj,w,h,lo,hi,scale)
+  end
+  if proj then
 			local n = #R.stops
 			local th = 3 / scale
    local cx,cy,fx,fy
@@ -474,7 +676,7 @@ local function drawWorld(self,mapID,scale,w,h)
 	end
 
 	-- live rares (their marker is up right now)
-	if s.livePins and ns.liveRares then
+	if not hidden.focus and not hidden.live and s.livePins and ns.liveRares then
 		for _, e in pairs(ns.liveRares) do
 			local x, y
    local proj=projFor(e.m)
@@ -501,8 +703,9 @@ local function drawWorld(self,mapID,scale,w,h)
 end
 
 function ns:RefreshWorldMap(mapID,scale,w,h)
- dirty=false
+ dirty=false;refreshAt=nil;wipe(countdowns)
  if not canvas then return end
+ if self.ClearFarmHeat then self:ClearFarmHeat() end
  local oldPins,oldNodes=used,nodeUsed
  used,nodeUsed=0,0
  for i=1,liveUsed do livePins[i]:Hide(); livePins[i].entry=nil end
@@ -513,8 +716,8 @@ function ns:RefreshWorldMap(mapID,scale,w,h)
  if routeLines then routeLines:Begin(true) end
  drawWorld(self,mapID,scale,w,h)
  if routeLines then routeLines:Finish() end
- for i=used+1,oldPins do pins[i]:Hide(); pins[i].point=nil end
- for i=nodeUsed+1,oldNodes do nodePins[i]:Hide() end
+ for i=used+1,oldPins do pins[i]:Hide(); pins[i].point=nil;pins[i].group=nil;pins[i].backAt=nil end
+ for i=nodeUsed+1,oldNodes do nodePins[i]:Hide();nodePins[i].group=nil;nodePins[i].backAt=nil end
 end
 
 ns:OnChange(function() dirty = true end)
@@ -532,11 +735,23 @@ local function poll()
 		if not canvas then return end
 	end
 	if not WorldMapFrame:IsShown() then
+  if lastMap and ns.ClearFarmHeat then ns:ClearFarmHeat() end
 		lastMap = nil
 		return
 	end
-	local mapID = WorldMapFrame:GetMapID()
-	local scale = canvas:GetScale() or 1
+	if ns.db.settings.worldmap then
+  filters()
+  if not filterButton:IsShown() then filterButton:Show() end
+ elseif filterButton then filterButton:Hide();tray:Hide() end
+ if not dirty and refreshAt and GetTime()>=refreshAt then
+  refreshAt=nil
+  for _,pin in ipairs(countdowns) do
+   if not pin.backAt or pin.backAt<=time() then dirty=true;break end
+   badge(pin,pin.badgeScale,true)
+  end
+ end
+ local mapID = ns.OpenMap.HostMap()
+ local scale = canvas:GetScale() or 1
 	local cw,ch=canvas:GetSize()
 	if dirty or mapID ~= lastMap or scale ~= lastScale or cw ~= lastW or ch ~= lastH then
 		lastMap,lastScale,lastW,lastH=mapID,scale,cw,ch
@@ -553,6 +768,7 @@ driver:SetScript("OnUpdate",function(_,elapsed)
  interval=ok and .15 or 1
  if not ok then
   dirty=true
+  if ns.ClearFarmHeat then ns:ClearFarmHeat() end
   for _,pool in ipairs({pins,nodePins,editPins,livePins}) do
    for _,p in ipairs(pool) do if not p.dragging then p:Hide() end end
   end

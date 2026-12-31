@@ -2,7 +2,8 @@
 -- are reported separately so they do not mask mismatched files.
 local addon,ns=...
 ns.ReforgedBuild="Reforged"
-ns.ReforgedVersion="4.0.3"
+ns.ReforgedVersion="4.3.0"
+
 local fmt=string.format
 local modules={
  "MakeReforged","ToggleFarmDashboard","MakeFarmTools","RunTargets","FieldAdvice","RunMap",
@@ -12,7 +13,10 @@ local modules={
  "PreviewInterface","CommitInterface","PerformanceView","ProfileCall","NearbyFarmMobs",
  "AddonMetadata","NormalizeSettings","CurrentMap","MapInfo","PositionXY","WaypointProvider","HasMarkerAPI","GatherSkill",
  "ReadWallet","VendorQuote","CanReadListings","OptionalEvent",
- "ReadUnitGUID","RetryDataLoad","After","SetFarmLogoutHandler","ValidateGoldData"
+ "ReadUnitGUID","RetryDataLoad","After","SetFarmLogoutHandler","ValidateGoldData",
+ "SharingSummary","FarmPicks","MakeFarmInsights","ReadyFarmStop","FarmHeatCells","FarmTrends","FarmEvidenceRows",
+ "QuickMaterials","QuickLocations","MakeQuickPlan","SimpleView","SetSimpleView",
+ "FarmHelp","FarmLanding","MakeFarmHome","PracticeFarm","FarmAdvice","RepeatDraft","GoalPace","SessionReport","OtherFarmSpot","MakeSessionReport","MiniReadout","FieldReminders","SightView","SightHistory","TickSight","EndSight","FarmMapFilters","FavoriteIndex","ChangeFavorite","SmartMaterials","ResetMiniPosition","EditFavorite"
 }
 local function metadata(folder,field)
  if ns.AddonMetadata then return ns.AddonMetadata(folder,field) end
@@ -22,6 +26,7 @@ local function build(folder)
  local tag=metadata(folder,"X-Build")
  if (version and version~=ns.ReforgedVersion) or (tag and tag~=ns.ReforgedBuild) then
   return "Mismatch","Expected "..ns.ReforgedVersion.."  /  "..ns.ReforgedBuild
+
  end
  if not version or not tag then return "Unknown","Build information unavailable" end
  return "Match",version.."  /  "..tag
@@ -37,12 +42,12 @@ function ns:CheckInstallation()
    report.action=report.action or action
   else row.good=true end
  end
- local repair="Close WoW. Reinstall both 4.0 folders directly in Interface/AddOns and restart."
+ local repair="Close WoW. Reinstall both 4.3 folders directly in Interface/AddOns and restart."
  local function folder(name,id)
   local state,line=build(id)
   local fix
   if state=="Mismatch" then fix=repair
-  elseif state=="Unknown" then fix="This client could not confirm both build tags. Check both TOC files for version 4.0 and the Reforged build tag." end
+  elseif state=="Unknown" then fix="This client could not confirm both build tags. Check both TOC files for version 4.3 and the Reforged RC2 build tag." end
   add(name,state,line,fix)
  end
  folder("Spotter",addon)
@@ -105,7 +110,7 @@ function ns:ClientCompatibility()
  local match=id==16001
  add("Client interface",match and "Match" or id and "Different" or "Unknown",
   match and "WoW: Forever  /  16001" or id and ("Client "..id.."  /  Target 16001") or "Target 16001",
-  not match and "Spotter 4.0 targets interface 16001. Check your WoW: Forever build, then test the dashboard and map." or nil)
+  not match and "Spotter 4.3 targets interface 16001. Check your WoW: Forever build, then test the dashboard and map." or nil)
  local m,x,y
  if type(self.PlayerMapPos)=="function" then m,x,y=self.PlayerMapPos() end
  local position=C_Map and type(C_Map.GetBestMapForUnit)=="function" and type(C_Map.GetPlayerMapPosition)=="function"

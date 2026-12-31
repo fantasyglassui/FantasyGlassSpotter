@@ -42,7 +42,7 @@ function ns:DiagnosticLines()
 		add("Unavailable optional events",table.concat(missing,", "))
 	end
 	add("AetherGuide link", ns.aetherGuideLinked and "yes" or "no")
-	add("Farming modules", "4.0.3 Reforged")
+	add("Farming modules", "4.3.0 Reforged")
 
  local enabled=self.db.settings.bundled
  local loaded=enabled and self:EnsureData()
@@ -133,9 +133,9 @@ function ns:RunDiagnostics()
 		self:Print((line:gsub(": NO$", ": " .. ns.Hex("bad") .. "NO|r"):gsub(": NOT ", ": " .. ns.Hex("bad") .. "NOT|r ")))
 	end
 	if #self.errorLog > 0 then
-		self:Print(ns.Hex("bad") .. #self.errorLog .. L[" error(s) caught.|r Use Report a problem (Settings, or /fgs report) to copy them."])
+		self:Print(ns.Hex("bad") .. #self.errorLog .. L[" error(s) caught.|r Use Report a problem (Settings, or /fgs bug) to copy them."])
 	end
-	self:Print(L["To report a problem: /fgs report"])
+	self:Print(L["To report a problem: /fgs bug"])
 end
 
 -- The full text for a bug report

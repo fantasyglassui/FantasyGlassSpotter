@@ -3,6 +3,49 @@ local _,ns=...
 local fmt=string.format
 local function label(b,s) if b:GetText()~=s then b:SetText(s) end end
 local function scope()return ns:UsesCharacterSettings() and "Character" or "Account" end
+local function notifications(f,ui,w)
+ local a=w.box(f,22,123,391,357,"panel")
+ local b=w.box(f,426,123,392,357,"panel")
+ w.text(a,17,16,357,14,"strong","Farming notifications")
+ local opts={{"goalNotices","Goal reached"},{"goalChime","Goal sound"},{"farmReminders","Smart reminders"},
+  {"timeNotices","Time left and time up"},{"slowNotices","No target loot for 3 min"},{"bagNotices","Low bag space"},{"chatNotices","Copy notices to chat"}}
+ local buttons={}
+ local function paint()
+  local s=ns.db.settings
+  for i,v in ipairs(opts) do
+   local on=s[v[1]]
+   local locked=(i==2 and (not s.sound or not s.goalNotices)) or (i>=4 and i<=6 and not s.farmReminders)
+   local button=buttons[i]
+   button:SetEnabled(not locked);button:SetSelected(on and not locked)
+   label(button,v[2]..(locked and "   /   Muted" or on and "   /   On" or "   /   Off"))
+  end
+ end
+ for i,v in ipairs(opts) do
+  local key=v[1]
+  buttons[i]=w.btn(a,16,41+(i-1)*38,359,34,"",function()
+   local s=ns.db.settings;s[key]=not s[key];paint()
+  end,"ghost")
+ end
+ w.block(a,17,309,355,43,12,"dim","Goal sounds use the main alert sound setting. Smart reminders controls the three warnings below it.")
+ w.text(b,17,16,357,14,"strong","Recent farming notices")
+ local rows={}
+ for i=1,5 do
+  rows[i]=ns.Theme.FitLine(nil,w.text(b,16,45+(i-1)*30,359,13,"text"),10)
+ end
+ local function history()
+  local list=ns.recentNotices or {}
+  for i,t in ipairs(rows) do
+   local r=list[i]
+   w.txt(t,r and (ns.RunTime(GetTime()-r.at).." ago   /   "..r.msg) or i==1 and "No farming notices this login." or "")
+  end
+ end
+ w.btn(b,16,201,173,36,"Clear notices",function()ns.recentNotices=nil;history()end)
+ w.btn(b,196,201,179,36,"Sightings",function()ui:go("Settings","Sight")end)
+ w.btn(b,16,245,359,36,"Alert sounds and rare settings",function()ui:go("Settings","Alerts")end)
+ w.btn(b,16,292,359,39,"Tracker and reminders",function()ui:go("Settings","Field")end)
+ return {open=function()paint();history()end,tick=history}
+end
+
 local function controls(f,ui,w,tab)
  local box,btn,text,txt,block=w.box,w.btn,w.text,w.txt,w.block
  local a=box(f,22,123,391,357,"panel")
@@ -62,7 +105,57 @@ local function controls(f,ui,w,tab)
    end)
   end
  end
- if tab=="Interface" then
+ if tab=="Field" then
+  heading(a,"Mini tracker and reminders")
+  local function choice(panel,y,k,title)
+   local b=btn(panel,16,y,359,36,"",function()
+    local s=ns.db.settings;s[k]=not s[k]
+    if k=="miniTracker" then ns:RefreshFarmTracker() end
+    if k=="sightCards" and not s[k] and ns.ClearSightCards then ns:ClearSightCards() end
+    paint()
+   end)
+   watch(function()
+    label(b,title..(ns.db.settings[k] and "   /   On" or "   /   Off"))
+    b:SetSelected(ns.db.settings[k])
+   end)
+  end
+  choice(a,48,"miniTracker","Mini tracker")
+  choice(a,94,"goalNotices","Goal notifications")
+  choice(a,140,"goalChime","Goal sound")
+  choice(a,186,"farmReminders","Smart reminders")
+  block(a,18,235,350,58,13,"dim","Drag the title to move the tracker. Reminders cover time, low bag space and three minutes without target loot.")
+  btn(a,16,299,169,38,"Notifications",function()ui:go("Settings","Notices")end)
+  btn(a,191,299,184,38,"Reset mini position",function()if ns.ResetMiniPosition then ns:ResetMiniPosition() end end)
+  heading(b,"Tracked sightings")
+  choice(b,48,"sightCards","Show tracked cards")
+  block(b,18,100,351,129,13,"dim","Map keeps your waypoint. Pin starts a detour. Select Return to resume your route.\n\nDrag cards to move them. Turning off tracked cards keeps chat alerts and sounds.")
+  btn(b,16,233,359,39,"Sighting history and style",function()ui:go("Settings","Sight")end)
+  btn(b,16,286,359,40,"Back to Interface",function()ui:go("Settings","Interface")end)
+ elseif tab=="Basics" then
+  heading(a,"Farming view")
+  local mode=btn(a,16,48,359,38,"",function()
+   ns:SetSimpleView(not ns:SimpleView());paint()
+  end,"primary")
+  local note=block(a,20,101,350,66,13,"dim")
+  watch(function()
+   local simple=ns:SimpleView()
+   label(mode,simple and "Switch to full view" or "Switch to simple view")
+   txt(note,simple and "Simple view shows the next step and a shorter tracker. Expand on the tracker reveals every control." or "Full view shows all route tools and live rates. Use simple view to focus on your next stop.")
+  end)
+  step(a,178,"windowScale","Window scale",.7,1.4,.05,1,"100%")
+  toggle(a,223,"trackerLocked","Lock tracker position")
+  toggle(a,263,"minimapButton","Minimap button")
+  toggle(a,303,"sound","Alert sounds")
+  heading(b,"What appears on the map")
+  toggle(b,46,"worldmap","Mobs on world map")
+  toggle(b,86,"minimap","Mobs on minimap")
+  toggle(b,126,"nodeWorldmap","Nodes on world map")
+  toggle(b,166,"nodeMinimap","Nodes on minimap")
+  toggle(b,206,"nodesMySkill","Only nodes within skill")
+  btn(b,16,263,170,35,"Choose nodes",function()ns.libraryReturn="Settings";ns:OpenGatherBook()end)
+  btn(b,196,263,177,35,"Review sharing",function()ui:go("Group","Sharing")end)
+  text(b,18,319,354,11,"dim","Open Maps or Alerts for more control.")
+ elseif tab=="Interface" then
   heading(a,"Color and scale")
   choices(a,45,"glassPalette",{"Mint","Tide","Ember","Contrast"},86)
   toggle(a,87,"fguiTheme","Use Fantasy Glass UI theme",true)
@@ -91,7 +184,8 @@ local function controls(f,ui,w,tab)
    local p=ns:FarmProfile();p.compact=not p.compact
    ns:RefreshFarmTracker();paint()
   end)
-  local caption=block(b,177,295,194,53,12,"dim")
+  btn(b,177,294,193,39,"Mini and reminders",function()ui:go("Settings","Field")end)
+  local caption=block(b,16,335,360,19,11,"dim")
   watch(function()
    local on=ns:FarmProfile().compact
    details:SetSelected(on)
@@ -141,7 +235,7 @@ local function controls(f,ui,w,tab)
   toggle(b,162,"tooltipLines","Extra tooltip lines")
   toggle(b,201,"fguiToasts","Fantasy Glass UI notices",true)
   btn(b,16,293,134,38,"Test alert",function()ns:TestAlert()end)
-  block(b,164,291,210,58,12,"dim","Choose individual alert sounds under Advanced.")
+  btn(b,158,293,217,38,"Farming notifications",function()ui:go("Settings","Notices")end)
  end
  return {open=paint,tick=function()
   if not ns:InterfaceMatches(live) or (tab=="Interface" and detailsOn~=ns:FarmProfile().compact) then
@@ -293,9 +387,9 @@ function ns:MakeSettingsView(f,ui,w)
  text(f,21,84,195,23,"title","Settings")
  local pages,tabs={},{}
  local current,tab,show,swap,active,untilTime,summary,other
- for i,k in ipairs({"Interface","Maps","Alerts","Profiles","Performance"}) do
+ for i,k in ipairs({"Basics","Interface","Maps","Alerts","Profiles","Performance"}) do
   local key=k
-  tabs[k]=btn(f,178+(i-1)*104,74,100,35,k,function()show(key)end,"ghost")
+  tabs[k]=btn(f,158+(i-1)*90,74,86,35,k,function()show(key)end,"ghost")
  end
  btn(f,699,74,119,35,"Advanced",function()ns.libraryReturn="Settings";ns:OpenSpotterLibrary("settings")end)
  local footer=box(f,22,491,796,53,"inset")
@@ -339,12 +433,12 @@ function ns:MakeSettingsView(f,ui,w)
    if tab and tab~="Install" then previous=tab end
    tab="Install"
   else
-   tab=tabs[k] and k or (tab=="Install" and previous or tab) or "Interface"
+   tab=(k=="Field" or k=="Notices" or k=="Sight" and ns.SightView) and k or tabs[k] and k or (tab=="Install" and previous or tab) or "Interface"
   end
   check:SetSelected(tab=="Install")
   if not pages[tab] then
    local page=box(f,0,0,840,562)
-   pages[tab]=tab=="Install" and ns:InstallView(page,ui,w,function()show(previous)end) or tab=="Performance" and ns:PerformanceView(page,ui,w) or tab=="Profiles" and profiles(page,ui,w) or controls(page,ui,w,tab)
+   pages[tab]=tab=="Notices" and notifications(page,ui,w) or tab=="Sight" and ns:SightView(page,ui,w) or tab=="Install" and ns:InstallView(page,ui,w,function()show(previous)end) or tab=="Performance" and ns:PerformanceView(page,ui,w) or tab=="Profiles" and profiles(page,ui,w) or controls(page,ui,w,tab)
    pages[tab].frame=page
   end
   for id,b in pairs(tabs) do b:SetSelected(tab==id) end

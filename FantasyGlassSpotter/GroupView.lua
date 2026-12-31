@@ -256,7 +256,7 @@ local function sharing(f,ui,w)
   local b=btn(options,10,y,450,62,"",function()
    local s=ns.db.settings
    if key=="network" and not s.network and (ns.db.net or {}).blocked then
-    notice,untilT="Client blocked this channel. Check /fgs report.",GetTime()+6
+    notice,untilT="Client blocked this channel. Check /fgs bug.",GetTime()+6
    else
     s[key]=not s[key]
     if key=="acceptShared" and not s[key] then ns.Network.StopReceiving() end

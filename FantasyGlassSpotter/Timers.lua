@@ -181,7 +181,8 @@ function ns:PointStatus(npcID, mapID, x, y)
 	if est then
 		local left = est - since
 		if left > 0 then
-			return text .. L[", back in ~"] .. ns.FormatDuration(left), true
+			return text .. L[", back in ~"] .. ns.FormatDuration(left) .. " (local n=" .. count .. ")", true, left
+
 		end
 		return text .. L[", should be back"], false
 	end

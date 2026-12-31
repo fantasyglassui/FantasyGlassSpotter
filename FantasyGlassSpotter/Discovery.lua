@@ -142,7 +142,7 @@ function ns:LibrarySearch(raw,kind,scope,pass)
  end
  if c and kind~="Mobs" and kind~="Zones" then
   for _,r in ipairs(c.materials) do
-   if (kind=="All" or r.kind==kind) and locations(r,scope) then
+   if (kind=="All" or kind=="Materials" or r.kind==kind) and locations(r,scope) then
     local rank=matches(r,q,words,id,object)
     if rank then add(r,rank,here and locations(r,here)) end
    end

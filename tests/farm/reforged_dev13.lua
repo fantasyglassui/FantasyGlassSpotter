@@ -88,7 +88,7 @@ local map=C_Map
 C_Map=nil
 click("Run again");assert(has("Route planning still works") and has("Review needed"))
 assert(checkCalls==0 and #frames==warm)
-click("Installation check");assert(checkCalls==1 and has("Checks passed") and has("45 functions"))
+click("Installation check");assert(checkCalls==1 and has("Checks passed") and has("79 functions"))
 click("Client checks");assert(checkCalls==1 and has("Review needed"))
 click("Back to settings");click("Check install");assert(checkCalls==2 and has("Checks passed"))
 n.FieldCheck=original
@@ -97,7 +97,7 @@ local get=C_AddOns.GetAddOnMetadata
 GetAddOnMetadata=get
 C_AddOns.GetAddOnMetadata=function()error("not implemented")end
 assert(n:CheckInstallation().title=="Checks passed")
-C_AddOns.GetAddOnMetadata=function(_,field)if field=="X-Build" then return "Reforged DEV12" end end
+C_AddOns.GetAddOnMetadata=function(_,field)if field=="X-Build" then return "Reforged DEV11" end end
 assert(n:CheckInstallation().rows[1].status=="Mismatch")
 C_AddOns.GetAddOnMetadata=get;GetAddOnMetadata=nil
 -- A shorter, older core test may pass all of its own checks.

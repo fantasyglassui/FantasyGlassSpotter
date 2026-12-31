@@ -2371,6 +2371,10 @@ local function build()
 		layout()
 	end)
 	win:SetScript("OnSizeChanged", function() layout() end)
+ ns.OptionalEvent(win,"DISPLAY_SIZE_CHANGED");ns.OptionalEvent(win,"UI_SCALE_CHANGED")
+ win:HookScript("OnEvent",function(_,event)
+  if win:IsShown() and (event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED") then layout() end
+ end)
 
 	-- sidebar
 	local rail = T.VLine(win)

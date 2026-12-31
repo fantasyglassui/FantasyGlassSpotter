@@ -2,7 +2,7 @@
 -- API.md describes it for their authors.
 --   * Read-only data comes back as copies: changing what you get changes nothing in Spotter.
 --   * Every function checks its arguments and returns nil (and a reason) instead of raising an error.
---   * Callbacks run inside pcall: a broken handler can't break Spotter (its errors go to /fgs report).
+--   * Callbacks run inside pcall: a broken handler can't break Spotter (its errors go to /fgs bug).
 -- Spotter also registers itself with AetherGuide (when installed) as a source of NPC facts.
 
 local ADDON, ns = ...

@@ -10,11 +10,16 @@
 --   * catch-up: a player who logs in asks once; one player who is online answers by whisper with what they've
 --     learned (new spots, respawn times, confirmations, drop counts and levels), paced and capped
 -- Messages are add-on messages: nothing appears in chat. Each sender is rate-limited and every value is
--- checked. If the game refuses the channel, the network switches itself off and says why in /fgs report.
+-- checked. If the game refuses the channel, the network switches itself off and says why in /fgs bug.
 
 local ADDON, ns = ...
 local L = ns.L
 
+local function readNode(encoded)
+ local name=encoded:gsub("_"," ")
+ return ns.ResourceKey and ns.ResourceKey(name) or name
+end
+local function wire(name) return ns.WireNode and ns.WireNode(name) or name end
 local Net = {}
 ns.Network = Net
 local CHANNEL = "FGSpotterNet"
@@ -159,19 +164,19 @@ end
 -- a herb, vein or chest you gathered (G|name|mapID|x|y): it fades on other players' maps too
 function Net.SharePick(name, mapID, x, y)
 	if not Net.channelID then return end
-	Net.Send(string.format("G|%s|%d|%d|%d", ns.Share.SafeName(name), mapID, coord(x), coord(y)))
+	Net.Send(string.format("G|%s|%d|%d|%d", ns.Share.SafeName(wire(name)), mapID, coord(x), coord(y)))
 end
 
 -- a herb or ore spot you found that the database doesn't have (H|name|mapID|x|y): it goes on everyone's maps
 function Net.ShareNodeSpot(name, mapID, x, y)
 	if not Net.channelID then return end
-	Net.Send(string.format("H|%s|%d|%d|%d", ns.Share.SafeName(name), mapID, coord(x), coord(y)))
+	Net.Send(string.format("H|%s|%d|%d|%d", ns.Share.SafeName(wire(name)), mapID, coord(x), coord(y)))
 end
 
 -- you gathered at a database spot (HC|name|mapID|x|y, the database spot's place): once a day, when it's quiet
 function Net.ShareNodeConfirm(name, mapID, x, y)
 	if not Net.channelID or #queue >= 5 then return end
-	Net.Send(string.format("HC|%s|%d|%d|%d", ns.Share.SafeName(name), mapID, coord(x), coord(y)))
+	Net.Send(string.format("HC|%s|%d|%d|%d", ns.Share.SafeName(wire(name)), mapID, coord(x), coord(y)))
 end
 
 local function receiveNodeConfirm(who, name, mapID, x, y)
@@ -201,7 +206,7 @@ local function receiveNodeRespawn(who, name, secs, count)
 end
 
 local function receivePick(enc, mapID, x, y)
-	local name = enc:gsub("_", " ")
+	local name = readNode(enc)
 	if not ns.nodes or not ns.nodes[name] or ns.PlayerMapPos() ~= mapID then return end
 	local p = ns:NodeNear(name, mapID, x, y, 15)
 	if p and not ns:IsPicked(name, mapID, p.x, p.y) then ns:PickSpot(name, mapID, p, true) end
@@ -525,7 +530,7 @@ function Net.SyncMessages(limit)
 			for _, p in ipairs(list) do
 				if (p.mine or p.others) and #pts < 16 then pts[#pts + 1] = coord(p.x) .. "." .. coord(p.y) end
 			end
-			if #pts > 0 and #out < limit - 10 then out[#out + 1] = string.format("S6|%s|%d|%s", SafeName(name), mapID, table.concat(pts, ",")) end
+			if #pts > 0 and #out < limit - 10 then out[#out + 1] = string.format("S6|%s|%d|%s", SafeName(wire(name)), mapID, table.concat(pts, ",")) end
 		end
 	end
 	-- how long node types take to come back, as you learned it (S7)
@@ -533,7 +538,7 @@ function Net.SyncMessages(limit)
 	for name, list in pairs(ns.db.nodeRespawn or {}) do
 		if #list >= 3 then
 			local secs = ns:NodeRespawn(name)
-			add(string.format("%s,%d,%d", SafeName(name), math.floor(secs + 0.5), #list))
+			add(string.format("%s,%d,%d", SafeName(wire(name)), math.floor(secs + 0.5), #list))
 		end
 	end
 	add(nil)
@@ -541,7 +546,7 @@ function Net.SyncMessages(limit)
 	add = packer(out, "S8|", ";")
 	for key, e in pairs(ns.db.nodeConfirm or {}) do
 		local name, m, x, y = key:match("^(.+)|(%d+)|(%d+)|(%d+)$")
-		if name and now - (e.t or 0) < 30 * 86400 then add(SafeName(name) .. "," .. m .. "," .. x .. "," .. y) end
+		if name and now - (e.t or 0) < 30 * 86400 then add(SafeName(wire(name)) .. "," .. m .. "," .. x .. "," .. y) end
 	end
 	add(nil)
 	-- levels you saw for mobs whose database levels differ (S5)
@@ -659,7 +664,7 @@ function Net.OnSync(text, sender)
 	elseif kind == "S6" then
 		local mapID = tonumber(b)
 		if type(a) ~= "string" or #a > 60 or not mapID or type(c) ~= "string" or not ns:EnsureData() then return end
-		local name = a:gsub("_", " ")
+		local name = readNode(a)
 		if not (ns.nodes and ns.nodes[name]) then return end
 		local count = 0
 		for px, py in c:gmatch("(%d+)%.(%d+)") do
@@ -670,12 +675,12 @@ function Net.OnSync(text, sender)
 		end
 	elseif kind == "S7" and type(a) == "string" then
 		for name, secs, cnt in a:gmatch("([^,;]+),(%d+),(%d+)") do
-			name = name:gsub("_", " ")
+			name = readNode(name)
 			if #name <= 60 and ns:NodeData(name) then receiveNodeRespawn(who, name, tonumber(secs), tonumber(cnt)) end
 		end
 	elseif kind == "S8" and type(a) == "string" then
 		for name, m, x, y in a:gmatch("([^,;]+),(%d+),(%d+),(%d+)") do
-			name = name:gsub("_", " ")
+			name = readNode(name)
 			if #name <= 60 and ns.ValidID(tonumber(m)) and ns:NodeData(name) and tonumber(x) < 1000 and tonumber(y) < 1000 then receiveNodeConfirm(who, name, tonumber(m), tonumber(x), tonumber(y)) end
 		end
 	elseif kind == "SE" then
@@ -726,7 +731,7 @@ function Net.OnMessage(text, sender)
 		local mapID, x, y = tonumber(b), tonumber(c), tonumber(d)
 		if type(a) ~= "string" or #a > 60 or not (mapID and x and y) or x <= 0 or x >= 1000 or y <= 0 or y >= 1000 then return end
 		if not ns:EnsureData() then return end
-		local name = a:gsub("_", " ")
+		local name = readNode(a)
 		if not (ns.nodes and ns.nodes[name]) then return end
 		local who = Ambiguate and Ambiguate(sender, "short") or sender
 		if kind == "HC" then receiveNodeConfirm(who, name, mapID, x, y)

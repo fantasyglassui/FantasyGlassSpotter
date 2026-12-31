@@ -78,7 +78,7 @@ welcome:Hide();assert(n.db.welcomed)
 cmd("settings");top=FantasyGlassSpotterFarmDashboard;check()
 click("Maps");tick();assert(calls==0)
 click("Check install")
-assert(calls==1 and has("Checks passed") and has("45 functions") and has("127 of 127") and has("1206 mobs"))
+assert(calls==1 and has("Checks passed") and has("79 functions") and has("127 of 127") and has("1206 mobs"))
 local built=#frames
 for i=1,20 do tick() end
 assert(#frames==built and calls==1)
@@ -90,10 +90,10 @@ assert(not n.farmSession and n:FarmProfile().lastPack==pack and #sent==0)
 assert(not prefs.network and not prefs.shareParty and not prefs.shareGuild and not prefs.acceptShared)
 local metadata=C_AddOns.GetAddOnMetadata
 C_AddOns.GetAddOnMetadata=function(name,key)
- if name=="FantasyGlassSpotter_Data" and key=="X-Build" then return "Reforged DEV11" end
+ if name=="FantasyGlassSpotter_Data" and key=="X-Build" then return "Reforged DEV10" end
  return metadata(name,key)
 end
-cmd("check");assert(has("Mismatch") and has("Review needed") and has("Reinstall both 4.0"))
+cmd("check");assert(has("Mismatch") and has("Review needed") and has("Reinstall both 4.3"))
 C_AddOns.GetAddOnMetadata=function()error("unsupported")end
 click("Run again");assert(has("Unknown") and has("could not confirm"))
 C_AddOns.GetAddOnMetadata=metadata
@@ -200,7 +200,7 @@ n:AfterLoginIntro(function()shown=shown+1 end)
 advance(5);assert(shown==0)
 combat=false;emit("PLAYER_REGEN_ENABLED");emit("PLAYER_REGEN_ENABLED");assert(shown==1)
 for _,mode in ipairs({"disabled","mixed"}) do
- FantasyGlassSpotterDB={welcomed=true,seenVersion="4.0.3"}
+ FantasyGlassSpotterDB={welcomed=true,seenVersion="4.3.0"}
  FantasyGlassSpotterFarmDB=nil
  n,cmd,emit,advance,_,frames=boot("../",mode)
  cmd("check");top=FantasyGlassSpotterFarmDashboard

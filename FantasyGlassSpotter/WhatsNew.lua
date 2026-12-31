@@ -6,8 +6,26 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
  {
-  version = "4.0.3",
+  version = "4.3.0",
+  { "Organize favorites", "Rename and reorder farms with /fgs favorites. Open /fgs notifications to choose reminders and review missed notices.", "Interface\\Icons\\INV_Misc_Spyglass_03" },
+  { "Practice a run", "Try /fgs tutorial to set a goal, see a real route and learn how to finish a session. Hover over controls for help.", "Interface\\Icons\\INV_Misc_Bag_10" },
+  { "Review your farm", "Stop the session to review loot. In Picks, compare Trends for your account and character or check Evidence for a material.", "Interface\\Icons\\INV_Misc_Note_01" },
   { L["Skinning is recorded"], L["Spotter now counts what you skin, and your website code shares it. Skinning players send fills gaps in the community data, such as Devilsaur Leather, and drops players send count again."], "Interface\\Icons\\INV_Misc_LeatherScrap_02" },
+ },
+ {
+  version = "4.2",
+  { "Ready stops", "Use the Route tab in Picks to find an available gathering stop. Recently picked nodes are skipped while cooling.", "Interface\\Icons\\INV_Misc_Spyglass_03" },
+  { "Map density", "Show a density overlay for your active gathering route. Brighter areas contain more stops.", "Interface\\Icons\\INV_Misc_Bag_10" },
+  { "OpenMap", "Frame the route on the map. Return to the Route tab to turn off the overlay.", "Interface\\Icons\\INV_Misc_Note_01" },
+ },
+ {
+  version = "4.1",
+  { "Find a farm", "Open Picks from Plan to find local gathering opportunities and compare them with your own recorded farms.", "Interface\\Icons\\INV_Misc_Spyglass_03" },
+  { "Compare returns", "Rank comparable runs by estimated net value per hour. Check sample time and missing prices before deciding.", "Interface\\Icons\\INV_Misc_Bag_10" },
+  { "Plan a run", "Select a material to prepare a draft. Review the source before starting a session.", "Interface\\Icons\\INV_Misc_Note_01" },
+  { "English creature names", "89 community creature names now use the English Forever labels on enUS and enGB clients.", "Interface\\Icons\\INV_Misc_Spyglass_03" },
+  { "Sharing at a glance", "Open /fgs welcome to review your party, guild and network settings. You can edit each choice in Group.", "Interface\\Icons\\INV_Misc_Bag_10" },
+  { "Check your build", "Compare both folders with /fgs check. The farming item resolver now accepts a pasted item link.", "Interface\\Icons\\INV_Misc_Note_01" },
  },
  {
   version = "4.0.2",
@@ -90,7 +108,7 @@ ns.CHANGES = {
 		{ L["Works with other add-ons"], L["Spots from Questie and AetherGuide fill gaps on your maps, and other add-ons can read Spotter's spots."], "Interface\\Icons\\INV_Misc_Gear_08" },
 		{ L["German interface"], L["Fantasy Glass Spotter now speaks German on German clients. More languages can follow."], "Interface\\Icons\\INV_Misc_Book_09" },
 		{ L["Contribute data"], L["Your recordings can fill the database's gaps for everyone: Settings > Contribute data. Nothing is sent unless you paste the code yourself."], "Interface\\Icons\\INV_Misc_Note_01" },
-		{ L["Report a problem"], L["A copyable report and a link to the bug form, in Settings or with /fgs report."], "Interface\\Icons\\INV_Misc_QuestionMark" },
+		{ L["Report a problem"], L["A copyable report and a link to the bug form, in Settings or with /fgs bug."], "Interface\\Icons\\INV_Misc_QuestionMark" },
 		{ L["Fixed"], L["The \"blocked from an action\" popup some players saw is gone."], "Interface\\Icons\\Ability_Repair" },
 	},
 }

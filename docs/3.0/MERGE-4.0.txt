@@ -1,11 +1,11 @@
-Fantasy Glass Spotter 4.0 Reforged   /   Final developer merge
+Fantasy Glass Spotter 4.3 Reforged RC2   /   Cumulative developer merge
 WoW: Forever   /   Interface 16001   /   Community v39
 
 APPLY THE CUMULATIVE MERGE
 
-Use this archive once over a complete 3.0 DEV49 or 3.1 DEV22 project,
-any 4.0 DEV01 through DEV14 project, or RC1 through RC3. A clean install
-requires the full installation ZIP. The README covers full installs.
+Merge once over 4.0 Reforged HF2 or a complete 3.0 DEV49 project.
+Earlier milestones in this series are included. Do not stack the ZIPs.
+Do not use this archive for a clean installation.
 
 1. Back up both addon folders and any local edits. For a developer
    project, extract directly into Source. Merge FantasyGlassSpotter and
@@ -16,17 +16,238 @@ requires the full installation ZIP. The README covers full installs.
    into Interface/AddOns, overwriting matching files including both TOCs.
    Keep the existing folders and leave WTF in place. Player installations
    omit some historical developer files needed for source verification.
-3. Start WoW and enable both addons. Run /fgs check. Expect 4.0 / Reforged
-   for both addons, 45 functions and Community Data v39 verified.
+3. Start WoW and enable both addons. Run /fgs check. Expect 4.3 / Reforged RC2
+   for both addons, 79 functions and Community Data v39 verified.
    With bundled data enabled, /fgs selftest should report 127/127.
 4. To roll back, quit WoW and restore both folders and the saved variables
    from the same backup.
+
+4.3 RC2    RELEASE CANDIDATE
+Map pins hide while the displayed map is unavailable and return on recovery.
+Spotter checks the map once per refresh and skips invalid OpenMap coordinates.
+Missing skinning records no longer produce matches from normal loot.
+Incomplete waypoint coordinates pause tracking until the next valid read.
+
+4.3 RC1    RELEASE CANDIDATE
+Features are frozen. Check both folders with /fgs check after merging.
+Use /fgs bug for farming results and /fgs bug for the support form.
+Changed farm previews now need a new search before saving or removing
+a favorite. Unreadable waypoint data pauses the detour update.
+Test login, reload, existing favorites and manual pins with OpenMap.
+
+4.3 DEV12    FAVORITES AND NOTIFICATIONS
+
+Merge over DEV11 Source, keeping unmatched files.
+Choose Organize in /fgs favorites. Select a farm, change its display
+name or position, then Save changes. Clear the name for the item default.
+My farm opens the first favorite. New favorites are added at the top.
+Use /fgs notifications for separate time, slow progress, bags and chat
+options. The five latest farming notices are kept until logout or reload.
+Sighting cards, the map filter panel and library adapt to display changes.
+Check /fgs check for 79 functions and test small screens and UI scale in game.
+
+4.3 DEV11    TRACKER, MAP AND SETTINGS
+
+Merge both folders over DEV10 Source, keeping unmatched files.
+Use /fgs mini reset or /fgs reminders to restore the mini tracker position.
+Changing settings scope now reapplies alert and tracker positions.
+Map badges update at minute boundaries. Expired sites are regrouped.
+Sighting cards share one nameplate scan within each refresh.
+Check /fgs check for 79 functions and verify positions in game.
+
+4.3 DEV10    FAVORITES AND PRESETS
+
+Merge over DEV09 Source. Replace matches and keep other files.
+Use /fgs favorites to reopen or remove saved farms. Your previous
+favorite remains first until you save another. No automatic eviction.
+Use /fgs presets for three built-in goals and three character slots.
+Quick plan supports item links, IDs, materials, creatures and zones.
+Use mob: or zone: to narrow ambiguous names. Recent shares the library
+search list. Right-click a mapped library material for a Quick plan draft.
+Check /fgs check for 79 functions and verify favorites after reload.
+
+4.3 DEV09    OPENMAP FARM PINS
+
+Merge both folders over DEV08 Source. Replace matches and keep other files.
+Open Farm pins on the world map or type /fgs mapfilters with the map open.
+Layer filters narrow existing selections until reload. Reset filters or
+/fgs mapfilters reset clears them and restores both saved modes to Auto.
+Auto enables grouping and estimated returns on stitched OpenMap. On and
+Off override it for either map. Groups contain the same type and state in
+one source zone. Counts represent mapped locations, not live spawns.
+Gold times show estimated returns after pickups or supported local kills.
+OpenMap frames grouped sites. Without zoom support a click ungroups them.
+Check /fgs check for 79 functions and test map zoom in the client.
+
+4.3 DEV08    SMART SIGHTINGS
+
+Merge over DEV07 Source, replacing matches only.
+Use /fgs sightings to reopen recent alerts and customize native cards.
+The last 20 reports stay in memory until reload. After 3 minutes or
+on marker loss, select a report to open details instead of pinning.
+Only a matching live GUID provides moving positions. Other reports show
+last known coordinates. Confirm Pin for a detour and choose Return or
+/fgs return to end it. Combat delays updates. Your session timer continues.
+Guidance ends on death, five seconds of marker loss or two minutes.
+Manual waypoints take priority. Test /fgs check (79 functions) and OpenMap.
+
+4.3 DEV07    MINI TRACKER AND SIGHTINGS
+
+Merge both folders over DEV06 Source. Overwrite matching files only.
+Use /fgs mini on or off. Drag the title to move the mini tracker.
+The tracker lock, session details and preferred scale still apply.
+Finish requires a second click within five seconds. Spots opens a draft.
+Map frames your route in stitched OpenMap or opens the standard zone.
+Use /fgs reminders or Settings > Interface > Mini and reminders.
+Goal notices and smart reminders default on. Goal sound defaults off.
+These settings follow the active settings scope outside named presets.
+Native sighting cards show age, distance, Pin and Map. An existing
+route or waypoint prompts for confirmation. External FGUI notices
+retain their own presentation. Test in game with /fgs check (79 functions).
+
+4.3 DEV06    SESSION REPORT
+
+Merge both folders over DEV05 Source. Overwrite matches and retain other files.
+The live ETA uses current-session target loot after one minute. Carried
+items reduce the remaining goal. Rates include time spent traveling.
+Choose Review > Report or /fgs report. Use Older to inspect saved runs.
+Records compare earlier single-target runs for this item in retained
+character history. Auto-closed runs and runs under one minute are excluded.
+Net per hour includes all loot after expenses and needs complete pricing.
+Compare another spot opens a Quick plan draft. Check the location and
+budget before choosing Start farm. Use Another spot to cycle locations.
+Check /fgs check for 79 functions. Verify compact tracking and OpenMap in game.
+
+4.3 DEV05    FARMING ASSISTANCE
+
+Merge both folders over DEV04 Source. Keep unmatched files.
+Use /fgs nearby for this zone. Distances to community positions are
+straight-line estimates. A mapped site may be empty.
+Use /fgs suggest for character recommendations. Hover for reasons.
+Use /fgs repeat for recorded single-item runs. New runs with a matching
+active Quick plan route preserve source and budget. Older goals use
+an available source and rounded duration (5 to 180 minutes). Preview
+the recalculated route before starting. Use Farm to resume a checkpoint.
+Check /fgs check for 79 functions and test OpenMap in game.
+
+4.3 DEV04    FARMING HOME
+
+Merge both folders over the DEV03 Source tree. Overwrite matching files
+and keep all others. Back up your local edits before merging.
+
+Use /fgs home for suggestions. Home opens on first launch when there is
+no active route, plan or saved progress. Farm opens your dashboard.
+Herbs and ore respect known profession ranks. Creatures and leather
+includes Skinning. Gold ranks fully priced runs by estimated net per hour.
+A starting zone does not prove where every drop was found.
+
+Use /fgs tutorial to practice. Choose an item, set a quantity and time,
+preview the route and answer the last question. Open practice draft
+only prepares Quick plan. Starting the real farm requires another click.
+Hover over category choices, Quick plan fields and Farm controls for help.
+
+Verify in game with /fgs check and /fgs selftest. Expect 79 functions
+and 127 core checks with community data enabled. Check the preview,
+OpenMap, compact layouts and returning to an active farm after practice.
+
+4.3 DEV03    SIMPLE VIEW
+
+Merge both folders into Source over DEV02 or a supported earlier tree.
+Keep all unmatched files. Back up local edits first. No clean install.
+
+1. Open Farm and choose Simple view, or enter /fgs simple. Your current
+   view is preserved until you switch. Use Full view or /fgs full to
+   restore detailed controls. The choice follows account or character
+   settings and does not change sharing permissions.
+2. Choose a material or open Browse. The initial list in Simple view
+   contains farmable materials. All restores the full catalog.
+3. In Quick plan set quantity and minutes, then Preview. Gold marks the
+   suggested start. Save favorite remembers one plan on this character.
+   My farm reopens that plan without changing the running session.
+4. Choose Start farm. Follow the tracker and use Expand for more controls.
+   Stop session in Farm opens Review. Use /fgs basics for common settings.
+   Advanced plans remain under /fgs plan advanced.
+
+In game, test both views, OpenMap, an active pickup, character switching,
+and restoring My farm after /reload. Run /fgs check and /fgs selftest.
+Expect 79 functions and 127 core checks with Community v39 enabled.
+
+4.3 DEV02    QUICK PLAN
+
+Your first farm
+1. Type /fgs quick and click Linen Cloth. You can also enter a name,
+   item link or ID and press Enter. Select the material and method.
+2. Enter the quantity you want and the time you can spend. The starting
+   values are 20 items and 30 minutes. They are goals, not forecasts.
+3. Check the zone and source. Spotter prefers your current zone.
+   Choose Another spot to cycle through mapped alternatives.
+4. Choose Start farm. Follow the tracker to the indicated source, loot
+   or gather, then choose Stop session on Farm to review the results.
+
+Quick plan opens for a new plan. Existing targets and saved routes
+stay accessible in Plan. Choose Quick plan there to switch back.
+Use /fgs quick Copper Ore for a direct search. Use /fgs plan advanced
+to compare routes or plan up to five materials at once.
+ 
+An active farm keeps its loot and elapsed time. Check the confirmation
+before changing targets. Resume a saved run in Farm before changing it.
+Quick plan leaves saved routes in the library. No new settings or data
+sharing are required. Test the tracker and OpenMap in your client.
+
+CUMULATIVE CHANGES AND IN-GAME CHECKS
+
+4.3    Trends and evidence    /fgs picks trends    /fgs picks evidence
+Compare the newer half of your last 20 runs with the rest, overall and
+by starting zone. Each group excludes auto-closed and sub-minute runs.
+A middle run goes in the newer period. Only fully priced runs contribute
+value and time to the estimated rates. Character net includes expenses.
+Account auction estimates exclude trip expenses. Test both scopes and
+an unpriced run. No new history collection or sharing has been enabled.
+Open a Loot or Skinning suggestion and choose Compare evidence. Inspect
+a source and verify that the same creature's pack stats are repeated per
+zone while local loot samples stay separate. Wilson ranges describe hit
+fractions and cannot correct missed loot events. With no selection, use
+the first planned loot target, item goal or recent recorded material.
+
+4.2    Ready order and density    /fgs picks route
+Start a node route. Enable ready order to move a closer eligible stop
+forward on the working circuit. The resume checkpoint follows this
+order. Saved routes are unchanged. Disabling stops further adjustments.
+Refresh after gathering. Test a mixed loop, a pause and a timed lap.
+Show density, then Frame route. Pan and zoom in stitched OpenMap and
+switch back to a standard zone. Brighter blocks indicate more stops,
+including picked sites. Both switches start off on each new circuit.
+
+4.1    Picks in Plan    /fgs picks    /fgs picks rank
+Switch between Gathering, Herbs, Mining, Loot and Skinning. Pick This zone
+or All zones and use Refresh after moving. View a row, draft a material,
+then choose Find sources. Drafting leaves the live route untouched.
+Rankings use this character's last 20 archived runs. A run needs one
+recorded target, a known starting zone, full pricing and at least 60
+seconds. Automatic closures are skipped. Whole-run net includes side
+loot and subtracts entered expenses. It is an estimate of sale proceeds.
+Test a dry run, an unpriced item and Restore draft before merging onward.
+
+4.0.1    HF2 follow-up
+Check /fgs diag and /fgs check for matching builds. Open /fgs welcome
+and Review sharing. Confirm your existing choices survive /reload.
+Search Blacklash and Hyjal Bear on an English client. The 89 corrected
+labels use QuestieDB Forever NPC IDs (GPLv3). No observation was edited.
+Paste a single item link in the farming item lookup. Verify a personal
+kill and pickup after login. The HF1 and HF2 fixes are included.
+
+HOTFIX 2   /   ENGLISH RESOURCE NAMES
+Use /fgs diag to check for 4.3 Reforged RC2. English clients use
+Forever item and gathering names, including Tin Vein and Earthroot.
+Existing tracking and saved node references follow the corrected names.
+The English aliases use QuestieDB 1.1.17 data under GPLv3. The original
+v39 observations remain unchanged. This build includes the login fix.
 
 HOTFIX 1   /   LOGIN
 
 This update uses the direct PARTY_KILL event for Forever. No combat
 log registration is attempted, even when direct kill events are missing.
-Use /fgs diag to check for 4.0 Reforged HF1. Verify login and /reload,
+Use /fgs diag to check for 4.3 Reforged RC2. Verify login and /reload,
 then check one personal kill and a loot pickup on the actual client.
 
 FINAL RELEASE
@@ -48,7 +269,7 @@ DEV14   /   BEFORE RC1
 
 Check /fgs compat for wallet access and Auction House scan support.
 The check never requests listings. If optional client events fail to
-register, the local /fgs report lists their names. Remaining tools can
+register, the local /fgs bug lists their names. Remaining tools can
 still load. Kill counting also works without the bit library when the
 client provides an NPC type flag.
 
@@ -927,7 +1148,7 @@ map addons. Repeat the short run with TomTom on and off. Place your
 own native pin mid-route and check that advancing and stopping leave
 it alone. Retry /fgs compat after a zone change. Compare permissions
 before and after a scope switch and /reload. Check a character with
-only the second profession slot occupied. Review /fgs report locally.
+only the second profession slot occupied. Review /fgs bug locally.
 On the target client, collect a single drop and a stack in the active
 locale. Compare loot quantities, kills and wallet change with Review
 before and after /reload. Hover and select long names at both UI scales.

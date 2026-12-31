@@ -87,6 +87,9 @@ function ns:LiveRun(s,q,goals,done,left)
  end
  if m.focus then
   local item=goals[m.focus]
+  if self.GoalPace and s and q and not s.coachTrip then
+   m.eta,m.targetRate,m.etaText=self:GoalPace(s,item,q.elapsed)
+  end
   m.item=self:ItemName(item.id) or ("Item "..item.id)
   m.quantity=fmt("%d / %d",item.have,item.qty)
  end
