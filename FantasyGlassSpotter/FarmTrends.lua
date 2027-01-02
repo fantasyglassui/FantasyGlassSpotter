@@ -116,7 +116,7 @@ function ns:FarmEvidenceRows(focus)
   if a.npc~=b.npc then return a.npc<b.npc end
   return a.map<b.map
  end)
- return rows,label.."   /   "..(skin and "Skinning" or "Loot").."   /   Community v42, current zone first",hint,
+ return rows,label.."   /   "..(skin and "Skinning" or "Loot").."   /   Community v44, current zone first",hint,
   function(v)
    return {{"Inspect source",function()
      ns.libraryReturn="Plan";ns:OpenSpawnBook("nearby",v.npc,v.map)

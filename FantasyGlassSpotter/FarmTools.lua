@@ -17,8 +17,8 @@ add(2,"Gather","Gather",nil,"Gather","Herbs, ore and chests by zone.","leaf","mi
 add(2,"Favorites","Field","Favorites","Favorites","Start a saved resource farm.","star","field favourite presets","Planner","Gather")
 add(2,"Rares","Field","Rares","Rare mobs","Watch timers and map locations.","eye","field alerts rares","Timers","Favorites")
 add(2,"Finds","Field","My finds","My finds","Revisit your gathering spots.","pin","field personal nodes","Gather","Heat")
-add(2,"Sources","Review","Sources","Drop evidence","Compare your drops with v42.","chart","matched windows source samples","Planner","Best")
-add(2,"Data","Field","Data","Community data","Check installed v42 records.","scroll","field database validate pack","Sources","Gather")
+add(2,"Sources","Review","Sources","Drop evidence","Compare your drops with v44.","chart","matched windows source samples","Planner","Best")
+add(2,"Data","Field","Data","Community data","Check installed v44 records.","scroll","field database validate pack","Sources","Gather")
 
 add(3,"Routes","Routes",nil,"Saved routes","Save, load, resume or rejoin.","route","delete circuit library edit","Circuit","Travel")
 add(3,"Compare","Coach","Compare","Compare sources","Weigh travel and expected loot.","target","coach plan trip costs items","Zones","Switch")

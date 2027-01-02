@@ -167,8 +167,8 @@ click("Recent");assert(has("Group sighting"))
 click("Waypoint");assert(marked[2]==.22 and not n.db.kills[m])
 click("Preview route");assert(not find("Button","Confirm route"):IsEnabled());click("Cancel")
 n.db.settings.record=true
--- v42 source list, confirmed routes and stale action protection.
-open("hunt");click("v42");assert(has("27 mobs"))
+-- v44 source list, confirmed routes and stale action protection.
+open("hunt");click("v44");assert(has("29 mobs"))
 click("Next");assert(has("Page 2"));click("Prev")
 open("hunt 3270");assert(has("Elder Mystic") and has("Database"))
 click("Watch");assert(n.db.watchlist[3270] and not n.db.tracked[3270])
@@ -190,7 +190,7 @@ assert(n.route~=original and n.route.mapID==1413 and #n.route.stops==4 and not n
 assert(n.farmSession==session and not root.shown and FantasyGlassSpotterFarmDashboard.shown)
 local route=n.route
 open("spawns 475");assert(has("Kobold Tunneler"))
-click("Drops");assert(has("Linen Cloth") and has("n=31") and has("35.5%"))
+click("Drops");assert(has("Linen Cloth") and has("n=48") and has("35.4%"))
 click("Loot >");click("< Loot")
 click("Plan loot");root=FantasyGlassSpotterFarmDashboard
 assert(find("EditBox","2589x1") and not n:FarmProfile().coach.key and n.route==route)
@@ -235,7 +235,7 @@ assert(n:AddSighting(id,1429,.1,.7,{name="Watcher",class="rare"}))
 open("hunt");assert(has("Watcher"))
 click("Watch");click("Track");click("Timing");click("Drops");assert(has("No recorded drops"))
 click("Pins");click("Preview route");click("Watch route");assert(not find("Button","Confirm route"):IsEnabled())
-click("Cancel");click("v42");assert(has("Enable matching v42"))
+click("Cancel");click("v44");assert(has("Enable matching v44"))
 assert(not n.route and n.db.watchlist[id] and n.db.tracked[id])
 clean(n)
 print("Reforged DEV07 tracking, local timing, live markers, route previews, rare circuits, drops, idle reuse and reload passed")

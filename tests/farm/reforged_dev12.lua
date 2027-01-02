@@ -78,7 +78,7 @@ welcome:Hide();assert(n.db.welcomed)
 cmd("settings");top=FantasyGlassSpotterFarmDashboard;check()
 click("Maps");tick();assert(calls==0)
 click("Check install")
-assert(calls==1 and has("Checks passed") and has("79 functions") and has("127 of 127") and has("1207 mobs"))
+assert(calls==1 and has("Checks passed") and has("79 functions") and has("127 of 127") and has("1327 mobs"))
 local built=#frames
 for i=1,20 do tick() end
 assert(#frames==built and calls==1)
@@ -200,7 +200,7 @@ n:AfterLoginIntro(function()shown=shown+1 end)
 advance(5);assert(shown==0)
 combat=false;emit("PLAYER_REGEN_ENABLED");emit("PLAYER_REGEN_ENABLED");assert(shown==1)
 for _,mode in ipairs({"disabled","mixed"}) do
- FantasyGlassSpotterDB={welcomed=true,seenVersion="4.3.0"}
+ FantasyGlassSpotterDB={welcomed=true,seenVersion="4.3.1"}
  FantasyGlassSpotterFarmDB=nil
  n,cmd,emit,advance,_,frames=boot("../",mode)
  cmd("check");top=FantasyGlassSpotterFarmDashboard

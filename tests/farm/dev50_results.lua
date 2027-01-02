@@ -1,4 +1,4 @@
--- Use the full client harness, real v42 routes and synthetic loot events.
+-- Use the full client harness, real v44 routes and synthetic loot events.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,_,frames=boot("../")
 local map,x,y=1425,.2,.2

@@ -1,4 +1,4 @@
--- Recover exact v42 pins from a local route's existing Coach tag. Rebuild
+-- Recover exact v44 pins from a local route's existing Coach tag. Rebuild
 -- only on explicit review. No source scans on movement, loot or idle ticks.
 local _,ns=...
 local fmt=string.format

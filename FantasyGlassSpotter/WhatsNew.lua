@@ -6,6 +6,10 @@ local L = ns.L
 -- newest first; each version lists { title, text, icon }
 ns.CHANGES = {
  {
+  version = "4.3.1",
+  { L["Community data v44"], L["The WoW Forever Community Data Pack v44 adds 120 creatures, hundreds of drop and skinning rates, more herb and ore spots, and Devilsaur Leather from Ironhide Devilsaurs."], "Interface\\Icons\\INV_Misc_Herb_09" },
+ },
+ {
   version = "4.3.0",
   { "Organize favorites", "Rename and reorder farms with /fgs favorites. Open /fgs notifications to choose reminders and review missed notices.", "Interface\\Icons\\INV_Misc_Spyglass_03" },
   { "Practice a run", "Try /fgs tutorial to set a goal, see a real route and learn how to finish a session. Hover over controls for help.", "Interface\\Icons\\INV_Misc_Bag_10" },

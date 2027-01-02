@@ -42,7 +42,7 @@ function ns:DiagnosticLines()
 		add("Unavailable optional events",table.concat(missing,", "))
 	end
 	add("AetherGuide link", ns.aetherGuideLinked and "yes" or "no")
-	add("Farming modules", "4.3.0 Reforged")
+	add("Farming modules", "4.3.1 Reforged")
 
  local enabled=self.db.settings.bundled
  local loaded=enabled and self:EnsureData()

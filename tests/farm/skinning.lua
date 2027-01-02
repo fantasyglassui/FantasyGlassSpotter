@@ -58,7 +58,7 @@ assert(rows[1].item==LEATHER and rows[1].mode=="Skin","spawn book rows can plan 
 assert(n.foreverSpawns[DEVILSAUR] and n.foreverSpawns[DEVILSAUR][1449],"the planner uses the database's Devilsaur spots")
 local listed
 for _,r in ipairs(n:FarmBrowse(tostring(LEATHER),true)) do if r.id==LEATHER then listed=r end end
-assert(listed and listed.count==1,"the planner's skinning list has Devilsaur Leather")
+assert(listed and listed.count>=1,"the planner's skinning list has Devilsaur Leather")
 local lib
 for _,r in ipairs((n:LibrarySearch(tostring(LEATHER),"All"))) do if r.id==LEATHER and r.kind=="Skin" then lib=r end end
 assert(lib and lib.plan=="Skin" and lib.maps[1449],"the library lists it, plannable in Un'Goro")

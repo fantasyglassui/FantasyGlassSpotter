@@ -1,4 +1,4 @@
--- Drive all six views using the real v42 tables and mock frame controls.
+-- Drive all six views using the real v44 tables and mock frame controls.
 local ns={L=setmetatable({},{__index=function(_,k) return k end})}
 local now,map=0,1429
 local function noop() end
@@ -107,7 +107,7 @@ C_Map={GetMapArtLayers=function()
  if not art then error("art unavailable") end
  return {{layerWidth=1024,layerHeight=768,tileWidth=256,tileHeight=256}}
  end,GetMapArtLayerTextures=function()return {1,2,3,4,5,6,7,8,9,10,11,12} end}
-for kind,total in pairs({herb=574,ore=482,chest=65}) do
+for kind,total in pairs({herb=594,ore=521,chest=77}) do
  local n=0
  for _,r in ipairs(ns:FarmGatherRows("",kind,false)) do
   local points=ns:FarmPlanPoints(r)
@@ -135,7 +135,7 @@ click("Gather");click("Ore");click("Route");assert(ns.route.kind=="node")
 art=false;click("Chests")
 local r=ns:FarmGatherRows("","chest",false)[1]
 assert(find(ns.GetMapName(r.map).."  /  Pins only","label"))
-click("This zone");assert(find("Route") and r.spots==6)
+click("This zone");assert(find("Route") and r.spots==10)
 map=99999;click("Chests");assert(not find("Route"));map=1429;click("This zone")
 click("Route");click("Routes")
 field("Saved route name","My run");click("Save")
@@ -192,7 +192,7 @@ for _,skin in ipairs({true,false}) do
   end
  end
 end
-print("DEV43 six tabs, layout, trip cost, quote history, best route, drill-down, goals and full v42 sort coverage passed")
+print("DEV43 six tabs, layout, trip cost, quote history, best route, drill-down, goals and full v44 sort coverage passed")
 ns.db.settings.record=true;ns.db.watchlist={};ns.db.rareLog={}
 ns.Now=time;ns.RespawnEstimate=function()return nil,0 end
 ns.ToggleWatch=function(self,id) self.db.watchlist[id]=true end
@@ -204,7 +204,7 @@ click("Field");click("Favorites");click("Start");assert(ns.farmSession)
 click("Remove");assert(#p.presets==0)
 click("My finds");click("Favorite");assert(p.presets[1].mine)
 click("Rares");click("Watch");assert(next(ns.db.watchlist))
-click("Favorite");click("Data");assert(ns:FieldCheck().chest==65)
+click("Favorite");click("Data");assert(ns:FieldCheck().chest==77)
 click("Stop session");click("Planner");click("Recommend");click("Favorite")
 click("Field");click("Favorites");click("Start");assert(ns.route.npc)
 click("Stop session")

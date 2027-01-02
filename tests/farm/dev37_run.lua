@@ -1,4 +1,4 @@
--- Real addon TOCs with mock client events and the v42 community tables.
+-- Real addon TOCs with mock client events and the v44 community tables.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,_,frames=boot("../")
 local map=1425

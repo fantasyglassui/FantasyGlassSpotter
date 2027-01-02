@@ -1,7 +1,7 @@
 -- WoW Forever community observations, CC BY 4.0. See ForeverCommunityNotice.txt.
 local ns=FantasyGlassSpotter
 if not ns then return end
-ns.ForeverCommunityDigest="713aabf5b23fa0ada2435a4f0f1ed69ef22925a7c792925b96b1b0fbe9655776"
+ns.ForeverCommunityDigest="89c53a863fd11e65077e584cdfc96ce329d957fa38be2e1554c33ac4c8fd7d2d"
 local function addPoints(native,bundled,maps,radius2)
  for zone,flat in pairs(maps) do
   local observed=native[zone] or {}
@@ -49,6 +49,11 @@ local function add(i,name,lo,hi,rank,maps)
  ns.foreverSpawns[i]={}
  addPoints(ns.foreverSpawns[i],b[7],maps,0.25)
 end
+add(3,"Flesh Eater",24,25,0,{[1431]={23.88,39.18,25.26,37.95}})
+ns.foreverLoot[887]=ns.foreverLoot[887] or {}; ns.foreverLoot[887][3]={1,3,1}
+link(887,3)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][3]={2,3,3}
+link(2592,3)
 add(6,"Kobold Vermin",1,2,0,{[1429]={47.31,35.96,47.46,37.13,48.87,34.91,49.07,36.42,49.15,37.63,49.77,35.21,51.02,35.64,51.29,36.76}})
 ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][6]={4,49,4}
 link(159,6)
@@ -78,7 +83,7 @@ ns.foreverLoot[3365]=ns.foreverLoot[3365] or {}; ns.foreverLoot[3365][6]={1,49,1
 link(3365,6)
 ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][6]={8,49,8}
 link(4536,6)
-add(30,"Forest Spider",4,6,0,{[1429]={28.12,66.24,38.37,73.96}})
+add(30,"Forest Spider",4,6,0,{[1429]={28.12,66.24,35.86,55.21,38.37,73.96,43.54,60.79,44.08,72.13}})
 ns.foreverLoot[1476]=ns.foreverLoot[1476] or {}; ns.foreverLoot[1476][30]={1,2,1}
 link(1476,30)
 ns.foreverLoot[2590]=ns.foreverLoot[2590] or {}; ns.foreverLoot[2590][30]={2,2,2}
@@ -126,41 +131,68 @@ ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][38]={1,73,
 link(3363,38)
 ns.foreverLoot[3365]=ns.foreverLoot[3365] or {}; ns.foreverLoot[3365][38]={1,73,1}
 link(3365,38)
-add(40,"Kobold Miner",6,7,0,{[1429]={39.86,79.35,40.69,81.96,40.75,80.64,41.62,78.82,58.5,59.1,60.02,57.92,60.99,49.4,61.34,51.84,62.81,54.05}})
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][40]={1,28,1}
+add(40,"Kobold Miner",6,7,0,{[1429]={39.86,79.35,40.6,82.05,40.75,80.77,41.62,78.82,58.5,59.1,60.02,57.92,60.64,61.16,60.77,49.6,61.2,51.44,61.32,52.52,61.43,48.51,61.76,54.14,62.81,54.38}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][40]={1,46,1}
 link(118,40)
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][40]={1,28,1}
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][40]={2,46,2}
 link(159,40)
-ns.foreverLoot[1389]=ns.foreverLoot[1389] or {}; ns.foreverLoot[1389][40]={1,28,1}
+ns.foreverLoot[1389]=ns.foreverLoot[1389] or {}; ns.foreverLoot[1389][40]={3,46,3}
 link(1389,40)
-ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][40]={2,28,2}
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][40]={1,46,1}
+link(1412,40)
+ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][40]={3,46,3}
 link(1413,40)
-ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][40]={2,28,2}
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][40]={2,46,2}
 link(1416,40)
-ns.foreverLoot[1430]=ns.foreverLoot[1430] or {}; ns.foreverLoot[1430][40]={2,28,2}
+ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][40]={1,46,1}
+link(1417,40)
+ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][40]={1,46,1}
+link(1418,40)
+ns.foreverLoot[1422]=ns.foreverLoot[1422] or {}; ns.foreverLoot[1422][40]={1,46,1}
+link(1422,40)
+ns.foreverLoot[1430]=ns.foreverLoot[1430] or {}; ns.foreverLoot[1430][40]={2,46,2}
 link(1430,40)
-ns.foreverLoot[1433]=ns.foreverLoot[1433] or {}; ns.foreverLoot[1433][40]={1,28,1}
+ns.foreverLoot[1433]=ns.foreverLoot[1433] or {}; ns.foreverLoot[1433][40]={1,46,1}
 link(1433,40)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][40]={9,28,14}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][40]={14,46,22}
 link(2589,40)
-ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][40]={1,28,1}
+ns.foreverLoot[2635]=ns.foreverLoot[2635] or {}; ns.foreverLoot[2635][40]={1,46,1}
+link(2635,40)
+ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][40]={1,46,1}
 link(2774,40)
-ns.foreverLoot[2835]=ns.foreverLoot[2835] or {}; ns.foreverLoot[2835][40]={1,28,1}
+ns.foreverLoot[2835]=ns.foreverLoot[2835] or {}; ns.foreverLoot[2835][40]={1,46,1}
 link(2835,40)
-ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][40]={1,28,1}
+ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][40]={4,46,4}
 link(4536,40)
-add(43,"Araignée minière",7,7,1,{[1429]={60.03,48.9}})
+add(43,"Mine Spider",7,7,1,{[1429]={60.03,48.9}})
 ns.foreverLoot[1476]=ns.foreverLoot[1476] or {}; ns.foreverLoot[1476][43]={1,1,1}
 link(1476,43)
-add(46,"Fourrageur murloc",9,10,0,{[1429]={76.63,82.31,79.88,54.03}})
-ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][46]={2,5,2}
+add(46,"Murloc Forager",9,10,0,{[1429]={75.26,85.91,76.63,82.31,78.11,85.09,79.88,54.03}})
+ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][46]={4,9,4}
 link(779,46)
-ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][46]={1,5,1}
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][46]={1,9,1}
 link(3373,46)
-ns.foreverLoot[6303]=ns.foreverLoot[6303] or {}; ns.foreverLoot[6303][46]={1,5,2}
+ns.foreverLoot[6303]=ns.foreverLoot[6303] or {}; ns.foreverLoot[6303][46]={2,9,5}
 link(6303,46)
-ns.foreverLoot[9753]=ns.foreverLoot[9753] or {}; ns.foreverLoot[9753][46]={1,5,1}
+ns.foreverLoot[9753]=ns.foreverLoot[9753] or {}; ns.foreverLoot[9753][46]={1,9,1}
 link(9753,46)
+add(48,"Skeletal Warrior",21,22,0,{[1431]={76.97,72.16,77.82,73.55,77.84,71.38,78.21,67.0,78.64,69.68,78.95,71.76,80.01,71.07,80.31,73.03,80.59,66.72,81.14,68.58}})
+ns.foreverLoot[789]=ns.foreverLoot[789] or {}; ns.foreverLoot[789][48]={1,22,1}
+link(789,48)
+ns.foreverLoot[1796]=ns.foreverLoot[1796] or {}; ns.foreverLoot[1796][48]={1,22,1}
+link(1796,48)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][48]={1,22,1}
+link(2589,48)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][48]={8,22,11}
+link(2592,48)
+ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][48]={3,22,3}
+link(4306,48)
+ns.foreverLoot[4606]=ns.foreverLoot[4606] or {}; ns.foreverLoot[4606][48]={1,22,1}
+link(4606,48)
+ns.foreverLoot[248687]=ns.foreverLoot[248687] or {}; ns.foreverLoot[248687][48]={1,22,1}
+link(248687,48)
+ns.foreverLoot[248689]=ns.foreverLoot[248689] or {}; ns.foreverLoot[248689][48]={1,22,1}
+link(248689,48)
 add(60,"Ruklar le trappeur",8,8,0,{[1429]={65.15,56.2}})
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][60]={1,2,1}
 link(2589,60)
@@ -234,31 +266,31 @@ ns.foreverLoot[248691]=ns.foreverLoot[248691] or {}; ns.foreverLoot[248691][92]=
 link(248691,92)
 ns.foreverLoot[248693]=ns.foreverLoot[248693] or {}; ns.foreverLoot[248693][92]={1,27,1}
 link(248693,92)
-add(95,"Contrebandière défias",11,12,0,{[1436]={45.31,39.67,46.44,46.79,46.87,26.3,47.49,45.9,47.77,47.42,48.31,50.45,48.54,45.59,48.88,41.41,50.27,47.69}})
-ns.foreverLoot[414]=ns.foreverLoot[414] or {}; ns.foreverLoot[414][95]={2,21,2}
+add(95,"Defias Smuggler",11,12,0,{[1436]={45.31,39.67,46.44,46.79,46.66,53.9,46.87,26.3,47.49,45.9,47.77,47.42,48.31,50.45,48.54,45.59,48.88,41.41,50.27,47.69}})
+ns.foreverLoot[414]=ns.foreverLoot[414] or {}; ns.foreverLoot[414][95]={2,22,2}
 link(414,95)
-ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][95]={1,21,1}
+ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][95]={1,22,1}
 link(818,95)
-ns.foreverLoot[1180]=ns.foreverLoot[1180] or {}; ns.foreverLoot[1180][95]={1,21,1}
+ns.foreverLoot[1180]=ns.foreverLoot[1180] or {}; ns.foreverLoot[1180][95]={1,22,1}
 link(1180,95)
-ns.foreverLoot[2455]=ns.foreverLoot[2455] or {}; ns.foreverLoot[2455][95]={1,21,1}
+ns.foreverLoot[2455]=ns.foreverLoot[2455] or {}; ns.foreverLoot[2455][95]={1,22,1}
 link(2455,95)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][95]={4,21,11}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][95]={4,22,11}
 link(2589,95)
-ns.foreverLoot[2763]=ns.foreverLoot[2763] or {}; ns.foreverLoot[2763][95]={1,21,1}
+ns.foreverLoot[2763]=ns.foreverLoot[2763] or {}; ns.foreverLoot[2763][95]={1,22,1}
 link(2763,95)
-ns.foreverLoot[6507]=ns.foreverLoot[6507] or {}; ns.foreverLoot[6507][95]={1,21,1}
+ns.foreverLoot[6507]=ns.foreverLoot[6507] or {}; ns.foreverLoot[6507][95]={1,22,1}
 link(6507,95)
-ns.foreverLoot[7997]=ns.foreverLoot[7997] or {}; ns.foreverLoot[7997][95]={2,21,2}
+ns.foreverLoot[7997]=ns.foreverLoot[7997] or {}; ns.foreverLoot[7997][95]={2,22,2}
 link(7997,95)
-ns.foreverLoot[9746]=ns.foreverLoot[9746] or {}; ns.foreverLoot[9746][95]={1,21,1}
+ns.foreverLoot[9746]=ns.foreverLoot[9746] or {}; ns.foreverLoot[9746][95]={1,22,1}
 link(9746,95)
-add(97,"Riverpaw Runt",8,9,0,{[1429]={25.25,88.95,27.5,88.01,66.91,45.92}})
-ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][97]={1,7,1}
+add(97,"Riverpaw Runt",8,9,0,{[1429]={25.25,88.95,27.5,88.01,27.78,86.49,30.24,82.99,66.91,45.92}})
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][97]={2,9,2}
 link(117,97)
-ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][97]={1,7,1}
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][97]={1,9,1}
 link(1412,97)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][97]={1,7,2}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][97]={1,9,2}
 link(2589,97)
 add(103,"Garrick Padfoot",5,5,0,{[1429]={57.17,48.08}})
 ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][103]={1,4,1}
@@ -269,49 +301,61 @@ ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][103]={3,4,
 link(2589,103)
 ns.foreverLoot[2650]=ns.foreverLoot[2650] or {}; ns.foreverLoot[2650][103]={1,4,1}
 link(2650,103)
-add(113,"Stonetusk Boar",4,6,0,{[1429]={31.3,85.53,33.2,80.37,33.4,86.44,38.37,73.96,40.19,69.37,41.29,78.54,41.61,85.66,41.64,75.03,41.73,88.03,41.86,69.31}})
-ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][113]={7,12,7}
+add(113,"Stonetusk Boar",4,6,0,{[1429]={31.64,85.65,33.05,85.18,33.2,80.37,33.4,86.44,38.37,73.96,38.89,74.82,39.0,86.4,39.2,77.1,40.19,69.37,40.63,72.45,41.29,78.54,41.42,87.88,41.53,85.68,41.86,69.31,41.91,74.75,42.85,70.91}})
+ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][113]={15,21,15}
 link(769,113)
-ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][113]={4,12,4}
+ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][113]={5,21,5}
 link(771,113)
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][113]={6,13,6}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][113]={7,13,7}
-ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][113]={4,12,4}
+ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][113]={7,21,7}
 link(3171,113)
-add(114,"Harvest Watcher",14,15,0,{[1436]={37.4,50.9,43.27,36.4,43.56,35.27,44.4,33.76,45.0,37.46,45.61,35.82,45.95,33.05,46.64,34.4,46.64,35.41,52.24,30.6,54.35,35.22,55.35,33.24}})
-ns.foreverLoot[814]=ns.foreverLoot[814] or {}; ns.foreverLoot[814][114]={12,23,12}
+add(114,"Harvest Watcher",14,15,0,{[1436]={36.46,52.94,37.4,50.9,40.07,54.23,43.27,36.4,43.56,35.27,44.4,33.76,45.0,37.46,45.61,35.82,45.95,33.05,46.64,34.4,46.64,35.41,52.24,30.6,54.35,35.22,55.35,33.24}})
+ns.foreverLoot[814]=ns.foreverLoot[814] or {}; ns.foreverLoot[814][114]={13,24,13}
 link(814,114)
-ns.foreverLoot[1505]=ns.foreverLoot[1505] or {}; ns.foreverLoot[1505][114]={1,23,1}
+ns.foreverLoot[1505]=ns.foreverLoot[1505] or {}; ns.foreverLoot[1505][114]={1,24,1}
 link(1505,114)
-ns.foreverLoot[1513]=ns.foreverLoot[1513] or {}; ns.foreverLoot[1513][114]={1,23,1}
+ns.foreverLoot[1513]=ns.foreverLoot[1513] or {}; ns.foreverLoot[1513][114]={1,24,1}
 link(1513,114)
-ns.foreverLoot[1733]=ns.foreverLoot[1733] or {}; ns.foreverLoot[1733][114]={1,23,1}
+ns.foreverLoot[1733]=ns.foreverLoot[1733] or {}; ns.foreverLoot[1733][114]={1,24,1}
 link(1733,114)
-ns.foreverLoot[1735]=ns.foreverLoot[1735] or {}; ns.foreverLoot[1735][114]={1,23,1}
+ns.foreverLoot[1735]=ns.foreverLoot[1735] or {}; ns.foreverLoot[1735][114]={1,24,1}
 link(1735,114)
-ns.foreverLoot[2763]=ns.foreverLoot[2763] or {}; ns.foreverLoot[2763][114]={1,23,1}
+ns.foreverLoot[2763]=ns.foreverLoot[2763] or {}; ns.foreverLoot[2763][114]={1,24,1}
 link(2763,114)
-ns.foreverLoot[4359]=ns.foreverLoot[4359] or {}; ns.foreverLoot[4359][114]={2,23,2}
+ns.foreverLoot[4359]=ns.foreverLoot[4359] or {}; ns.foreverLoot[4359][114]={2,24,2}
 link(4359,114)
-ns.foreverLoot[4567]=ns.foreverLoot[4567] or {}; ns.foreverLoot[4567][114]={1,23,1}
+ns.foreverLoot[4567]=ns.foreverLoot[4567] or {}; ns.foreverLoot[4567][114]={1,24,1}
 link(4567,114)
-ns.foreverLoot[255007]=ns.foreverLoot[255007] or {}; ns.foreverLoot[255007][114]={8,23,8}
+ns.foreverLoot[255007]=ns.foreverLoot[255007] or {}; ns.foreverLoot[255007][114]={8,24,8}
 link(255007,114)
 add(115,"Harvest Reaper",17,18,0,{[1436]={62.67,57.91,65.17,59.95}})
 ns.foreverLoot[814]=ns.foreverLoot[814] or {}; ns.foreverLoot[814][115]={2,3,2}
 link(814,115)
 ns.foreverLoot[1815]=ns.foreverLoot[1815] or {}; ns.foreverLoot[1815][115]={1,3,1}
 link(1815,115)
-add(116,"Defias Bandit",8,9,0,{[1429]={24.72,58.59,26.35,58.61,30.66,58.65,31.22,57.34,45.49,76.26,52.4,59.62,55.16,59.32,70.28,78.85,70.69,80.7}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][116]={2,16,2}
+add(116,"Defias Bandit",8,9,0,{[1429]={24.72,58.59,26.35,58.61,30.66,58.65,31.22,57.34,45.49,76.26,52.4,59.62,55.16,59.32,69.24,78.17,70.39,79.2,70.69,80.7,88.89,80.04,89.21,76.8,89.4,77.83,89.5,78.84}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][116]={4,39,4}
 link(159,116)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][116]={7,16,11}
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][116]={1,39,1}
+link(774,116)
+ns.foreverLoot[1414]=ns.foreverLoot[1414] or {}; ns.foreverLoot[1414][116]={1,39,1}
+link(1414,116)
+ns.foreverLoot[1415]=ns.foreverLoot[1415] or {}; ns.foreverLoot[1415][116]={1,39,1}
+link(1415,116)
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][116]={1,39,1}
+link(1416,116)
+ns.foreverLoot[2070]=ns.foreverLoot[2070] or {}; ns.foreverLoot[2070][116]={1,39,1}
+link(2070,116)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][116]={10,39,15}
 link(2589,116)
-ns.foreverLoot[2644]=ns.foreverLoot[2644] or {}; ns.foreverLoot[2644][116]={1,16,1}
+ns.foreverLoot[2644]=ns.foreverLoot[2644] or {}; ns.foreverLoot[2644][116]={1,39,1}
 link(2644,116)
-ns.foreverLoot[3370]=ns.foreverLoot[3370] or {}; ns.foreverLoot[3370][116]={1,16,1}
+ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][116]={1,39,1}
+link(2774,116)
+ns.foreverLoot[3370]=ns.foreverLoot[3370] or {}; ns.foreverLoot[3370][116]={1,39,1}
 link(3370,116)
-ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][116]={1,16,1}
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][116]={1,39,1}
 link(3373,116)
 add(117,"Gnoll Rivepatte",11,12,0,{[1436]={40.77,19.0,40.91,20.37,41.95,21.85,42.5,15.17,43.44,16.23}})
 ns.foreverLoot[1495]=ns.foreverLoot[1495] or {}; ns.foreverLoot[1495][117]={1,13,1}
@@ -324,17 +368,28 @@ ns.foreverLoot[2287]=ns.foreverLoot[2287] or {}; ns.foreverLoot[2287][117]={1,13
 link(2287,117)
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][117]={5,13,9}
 link(2589,117)
-add(118,"Prowler",9,10,0,{[1429]={72.91,41.06,75.33,76.68,76.02,74.27,76.08,37.48,76.62,77.42,76.89,76.04,77.38,74.43,77.89,79.3,78.62,64.2,78.76,76.01,83.79,60.46,85.1,60.9}})
-ns.foreverLoot[2075]=ns.foreverLoot[2075] or {}; ns.foreverLoot[2075][118]={1,11,1}
+add(118,"Prowler",9,10,0,{[1429]={72.91,41.06,75.42,77.05,76.08,37.48,76.39,74.51,76.44,75.96,76.5,73.38,76.62,77.42,77.38,74.43,77.89,79.3,78.67,64.5,78.76,76.01,80.38,60.17,83.63,60.45,85.1,60.9,87.39,72.23,89.09,78.0,89.21,76.8}})
+ns.foreverLoot[777]=ns.foreverLoot[777] or {}; ns.foreverLoot[777][118]={1,20,1}
+link(777,118)
+ns.foreverLoot[2075]=ns.foreverLoot[2075] or {}; ns.foreverLoot[2075][118]={1,20,1}
 link(2075,118)
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][118]={6,18,6}
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][118]={9,11,9}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][118]={18,20,18}
 link(2672,118)
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][118]={12,18,12}
-ns.foreverLoot[2959]=ns.foreverLoot[2959] or {}; ns.foreverLoot[2959][118]={1,11,1}
+ns.foreverLoot[2959]=ns.foreverLoot[2959] or {}; ns.foreverLoot[2959][118]={1,20,1}
 link(2959,118)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][118]={1,11,1}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][118]={1,20,1}
+link(3299,118)
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][118]={3,20,3}
 link(3300,118)
+add(124,"Riverpaw Brute",15,16,0,{[1436]={48.48,63.53,49.47,60.43}})
+ns.foreverLoot[826]=ns.foreverLoot[826] or {}; ns.foreverLoot[826][124]={1,10,1}
+link(826,124)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][124]={3,10,4}
+link(2589,124)
+ns.foreverLoot[2777]=ns.foreverLoot[2777] or {}; ns.foreverLoot[2777][124]={1,10,1}
+link(2777,124)
 add(126,"Cours-la-côte murloc",12,13,0,{[1436]={41.02,9.67,42.52,8.8,42.81,12.37}})
 ns.foreverLoot[730]=ns.foreverLoot[730] or {}; ns.foreverLoot[730][126]={1,6,1}
 link(730,126)
@@ -342,20 +397,26 @@ ns.foreverLoot[2976]=ns.foreverLoot[2976] or {}; ns.foreverLoot[2976][126]={1,6,
 link(2976,126)
 ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][126]={1,6,1}
 link(5523,126)
-add(154,"Greater Fleshripper",16,17,0,{[1436]={64.02,56.68}})
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][154]={1,1,1}
+add(154,"Greater Fleshripper",16,17,0,{[1436]={27.15,45.07,64.02,56.68}})
+ns.foreverLoot[729]=ns.foreverLoot[729] or {}; ns.foreverLoot[729][154]={2,3,2}
+link(729,154)
+ns.foreverLoot[5114]=ns.foreverLoot[5114] or {}; ns.foreverLoot[5114][154]={1,3,1}
+link(5114,154)
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][154]={1,3,1}
 link(6889,154)
-add(157,"Goretusk",14,15,0,{[1436]={35.25,70.59,36.4,56.5,37.2,63.98,42.28,36.96,44.58,44.46,45.47,47.13,46.39,44.77,47.7,50.04}})
-ns.foreverLoot[723]=ns.foreverLoot[723] or {}; ns.foreverLoot[723][157]={3,5,3}
+add(157,"Goretusk",14,15,0,{[1436]={35.25,70.59,36.4,56.5,37.2,63.98,42.28,36.96,43.77,61.18,44.58,44.46,45.47,47.13,46.39,44.77,47.7,50.04,48.67,52.38,54.8,66.08}})
+ns.foreverLoot[723]=ns.foreverLoot[723] or {}; ns.foreverLoot[723][157]={3,7,3}
 link(723,157)
-ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][157]={3,5,5}
+ns.foreverLoot[731]=ns.foreverLoot[731] or {}; ns.foreverLoot[731][157]={2,7,2}
+link(731,157)
+ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][157]={5,7,8}
 link(769,157)
-ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][157]={1,5,1}
+ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][157]={1,7,1}
 link(771,157)
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][157]={1,6,1}
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][157]={3,6,5}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][157]={2,6,2}
-ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][157]={2,5,2}
+ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][157]={4,7,4}
 link(3172,157)
 add(199,"Young Fleshripper",10,11,0,{[1436]={48.42,36.02,54.56,38.7,56.25,23.4}})
 ns.foreverLoot[555]=ns.foreverLoot[555] or {}; ns.foreverLoot[555][199]={2,3,2}
@@ -366,9 +427,55 @@ ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][199]={1,3,
 link(4757,199)
 ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][199]={1,3,1}
 link(7096,199)
-add(213,"Starving Dire Wolf",19,20,0,{[1431]={88.09,15.61}})
-ns.foreverLoot[3402]=ns.foreverLoot[3402] or {}; ns.foreverLoot[3402][213]={1,1,1}
+add(202,"Skeletal Horror",23,24,0,{[1431]={14.74,47.62,16.22,45.84,20.71,47.3,21.73,48.67,22.61,40.86,23.33,43.68,24.49,42.53}})
+ns.foreverLoot[1750]=ns.foreverLoot[1750] or {}; ns.foreverLoot[1750][202]={1,7,1}
+link(1750,202)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][202]={3,7,5}
+link(2592,202)
+ns.foreverLoot[4998]=ns.foreverLoot[4998] or {}; ns.foreverLoot[4998][202]={1,7,1}
+link(4998,202)
+add(203,"Skeletal Mage",22,23,0,{[1431]={78.17,75.6,78.68,72.92,79.06,71.82,79.54,74.26,79.95,65.43,80.67,72.61}})
+ns.foreverLoot[929]=ns.foreverLoot[929] or {}; ns.foreverLoot[929][203]={1,18,1}
+link(929,203)
+ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][203]={1,18,1}
+link(1205,203)
+ns.foreverLoot[1795]=ns.foreverLoot[1795] or {}; ns.foreverLoot[1795][203]={1,18,1}
+link(1795,203)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][203]={1,18,1}
+link(2589,203)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][203]={4,18,5}
+link(2592,203)
+ns.foreverLoot[2765]=ns.foreverLoot[2765] or {}; ns.foreverLoot[2765][203]={1,18,1}
+link(2765,203)
+ns.foreverLoot[4606]=ns.foreverLoot[4606] or {}; ns.foreverLoot[4606][203]={1,18,1}
+link(4606,203)
+ns.foreverLoot[211853]=ns.foreverLoot[211853] or {}; ns.foreverLoot[211853][203]={1,18,1}
+link(211853,203)
+add(213,"Starving Dire Wolf",19,20,0,{[1431]={20.35,25.63,35.82,21.1,36.25,20.1,37.55,19.08,40.39,19.6,43.07,20.31,44.08,17.93,48.76,15.96,49.58,14.56,60.9,16.8,88.09,15.61}})
+ns.foreverLoot[893]=ns.foreverLoot[893] or {}; ns.foreverLoot[893][213]={2,11,2}
+link(893,213)
+ns.foreverLoot[1015]=ns.foreverLoot[1015] or {}; ns.foreverLoot[1015][213]={7,11,7}
+link(1015,213)
+ns.foreverLoot[3301]=ns.foreverLoot[3301] or {}; ns.foreverLoot[3301][213]={1,11,1}
+link(3301,213)
+ns.foreverLoot[3402]=ns.foreverLoot[3402] or {}; ns.foreverLoot[3402][213]={1,11,1}
 link(3402,213)
+add(215,"Defias Night Runner",24,24,0,{[1431]={51.61,78.1}})
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][215]={1,1,2}
+link(2592,215)
+add(217,"Venom Web Spider",19,20,0,{[1431]={10.79,45.1,11.06,47.0,14.54,26.69,49.62,17.07,50.8,15.6,52.68,15.46,56.75,15.87,58.54,16.94,63.43,17.76,66.9,18.99}})
+ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][217]={5,10,5}
+link(1081,217)
+ns.foreverLoot[1475]=ns.foreverLoot[1475] or {}; ns.foreverLoot[1475][217]={1,10,1}
+link(1475,217)
+ns.foreverLoot[2251]=ns.foreverLoot[2251] or {}; ns.foreverLoot[2251][217]={2,10,2}
+link(2251,217)
+ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][217]={7,10,7}
+link(3174,217)
+ns.foreverLoot[3182]=ns.foreverLoot[3182] or {}; ns.foreverLoot[3182][217]={1,10,1}
+link(3182,217)
+ns.foreverLoot[4428]=ns.foreverLoot[4428] or {}; ns.foreverLoot[4428][217]={1,10,1}
+link(4428,217)
 add(232,"Ray le fermier",23,23,0,{[1424]={33.31,36.38}})
 ns.foreverLoot[1485]=ns.foreverLoot[1485] or {}; ns.foreverLoot[1485][232]={1,4,1}
 link(1485,232)
@@ -411,88 +518,150 @@ ns.foreverLoot[2656]=ns.foreverLoot[2656] or {}; ns.foreverLoot[2656][257]={2,40
 link(2656,257)
 ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][257]={2,40,2}
 link(4536,257)
-add(285,"Murloc",6,7,0,{[1429]={49.48,65.65,50.2,66.9,50.67,68.48,51.71,66.04,52.16,64.95,54.15,66.61,55.92,65.87,55.93,67.03,56.63,67.35}})
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][285]={1,25,1}
+add(285,"Murloc",6,7,0,{[1429]={49.48,65.65,50.2,66.9,50.67,68.48,50.75,65.19,51.71,66.04,52.59,64.9,54.15,66.61,55.92,65.87,55.93,67.03,56.63,67.35}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][285]={1,28,1}
 link(118,285)
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][285]={1,25,1}
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][285]={1,28,1}
 link(159,285)
-ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][285]={2,25,2}
+ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][285]={2,28,2}
 link(779,285)
-ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][285]={1,25,1}
+ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][285]={1,28,1}
 link(818,285)
-ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][285]={2,25,2}
+ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][285]={2,28,2}
 link(1413,285)
-ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][285]={1,25,1}
+ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][285]={1,28,1}
 link(2774,285)
-add(299,"Young Wolf",1,1,0,{[1429]={45.16,57.63,45.85,38.55,46.24,37.23,46.41,40.59,47.04,37.77,47.18,41.41,47.28,42.35,47.29,39.02,47.86,40.38,48.22,45.75,48.46,38.97,48.77,37.39,49.28,38.26}})
-ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][299]={3,34,3}
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][285]={1,28,1}
+link(3373,285)
+ns.foreverLoot[6303]=ns.foreverLoot[6303] or {}; ns.foreverLoot[6303][285]={1,28,3}
+link(6303,285)
+add(299,"Young Wolf",1,1,0,{[1429]={42.34,62.04,42.48,55.31,43.22,60.74,45.16,57.63,45.85,38.55,46.24,37.23,46.41,40.59,47.04,37.77,47.18,41.41,47.28,42.35,47.29,39.02,47.86,40.38,48.22,45.75,48.46,38.97,48.77,37.39,49.28,38.26}})
+ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][299]={3,40,3}
 link(1366,299)
-ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][299]={1,34,1}
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][299]={1,40,1}
 link(1367,299)
-ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][299]={1,34,1}
+ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][299]={2,40,2}
 link(1369,299)
-ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][299]={1,34,1}
+ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][299]={1,40,1}
 link(1376,299)
-ns.foreverLoot[1377]=ns.foreverLoot[1377] or {}; ns.foreverLoot[1377][299]={1,34,1}
+ns.foreverLoot[1377]=ns.foreverLoot[1377] or {}; ns.foreverLoot[1377][299]={1,40,1}
 link(1377,299)
-ns.foreverLoot[1380]=ns.foreverLoot[1380] or {}; ns.foreverLoot[1380][299]={2,34,2}
+ns.foreverLoot[1380]=ns.foreverLoot[1380] or {}; ns.foreverLoot[1380][299]={2,40,2}
 link(1380,299)
-ns.foreverLoot[2211]=ns.foreverLoot[2211] or {}; ns.foreverLoot[2211][299]={1,34,1}
+ns.foreverLoot[2211]=ns.foreverLoot[2211] or {}; ns.foreverLoot[2211][299]={1,40,1}
 link(2211,299)
-ns.foreverLoot[2649]=ns.foreverLoot[2649] or {}; ns.foreverLoot[2649][299]={2,34,2}
+ns.foreverLoot[2649]=ns.foreverLoot[2649] or {}; ns.foreverLoot[2649][299]={2,40,2}
 link(2649,299)
-ns.foreverLoot[2653]=ns.foreverLoot[2653] or {}; ns.foreverLoot[2653][299]={1,34,1}
+ns.foreverLoot[2653]=ns.foreverLoot[2653] or {}; ns.foreverLoot[2653][299]={1,40,1}
 link(2653,299)
-ns.foreverLoot[2656]=ns.foreverLoot[2656] or {}; ns.foreverLoot[2656][299]={2,34,2}
+ns.foreverLoot[2656]=ns.foreverLoot[2656] or {}; ns.foreverLoot[2656][299]={2,40,2}
 link(2656,299)
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][299]={9,34,9}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][299]={11,40,11}
 link(2672,299)
-ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][299]={23,23,23}
-ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][299]={14,34,14}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][299]={26,26,26}
+ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][299]={18,40,18}
 link(4865,299)
-ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][299]={19,34,19}
+ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][299]={20,40,20}
 link(7073,299)
-ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][299]={4,34,4}
+ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][299]={6,40,6}
 link(7074,299)
-add(330,"Princesse",9,9,0,{[1429]={69.89,79.12}})
+add(330,"Princess",9,9,0,{[1429]={70.17,79.32}})
+ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][330]={1,2,1}
+link(769,330)
+ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][330]={1,2,1}
+link(771,330)
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][330]={1,1,1}
-add(390,"Entourage porcin",7,7,0,{[1429]={69.89,79.12}})
-ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][390]={1,1,1}
+add(345,"Bellygrub",24,24,0,{[1433]={11.28,49.74,12.44,49.9}})
+ns.foreverLoot[723]=ns.foreverLoot[723] or {}; ns.foreverLoot[723][345]={1,2,1}
+link(723,345)
+ns.foreverLoot[2295]=ns.foreverLoot[2295] or {}; ns.foreverLoot[2295][345]={2,2,2}
+link(2295,345)
+ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][345]={1,1,1}
+ns.foreverLoot[2677]=ns.foreverLoot[2677] or {}; ns.foreverLoot[2677][345]={1,2,1}
+link(2677,345)
+ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][345]={1,2,1}
+link(3172,345)
+add(390,"Porcine Entourage",7,7,0,{[1429]={70.1,79.54}})
+ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][390]={1,3,1}
 link(769,390)
+ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][390]={1,3,1}
+link(771,390)
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][390]={1,1,1}
-ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][390]={1,1,1}
+ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][390]={1,3,1}
 link(3171,390)
-add(422,"Murloc Flesheater",18,18,0,{[1433]={35.02,54.6}})
-ns.foreverLoot[730]=ns.foreverLoot[730] or {}; ns.foreverLoot[730][422]={1,1,1}
+ns.foreverLoot[211786]=ns.foreverLoot[211786] or {}; ns.foreverLoot[211786][390]={1,3,1}
+link(211786,390)
+add(422,"Murloc Flesheater",18,19,0,{[1433]={35.29,54.97,35.4,47.2,35.5,45.65,37.87,51.02,38.2,49.01,38.35,53.81}})
+ns.foreverLoot[730]=ns.foreverLoot[730] or {}; ns.foreverLoot[730][422]={4,9,4}
 link(730,422)
-ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][422]={1,1,1}
+ns.foreverLoot[1180]=ns.foreverLoot[1180] or {}; ns.foreverLoot[1180][422]={1,9,1}
+link(1180,422)
+ns.foreverLoot[1468]=ns.foreverLoot[1468] or {}; ns.foreverLoot[1468][422]={2,9,2}
+link(1468,422)
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][422]={4,9,4}
 link(5523,422)
-ns.foreverLoot[5784]=ns.foreverLoot[5784] or {}; ns.foreverLoot[5784][422]={1,1,1}
+ns.foreverLoot[5784]=ns.foreverLoot[5784] or {}; ns.foreverLoot[5784][422]={2,9,2}
 link(5784,422)
-add(442,"Tarantula",15,16,0,{[1433]={3.68,86.5,4.32,73.49,5.25,80.56,6.3,79.81}})
+ns.foreverLoot[6289]=ns.foreverLoot[6289] or {}; ns.foreverLoot[6289][422]={1,9,3}
+link(6289,422)
+ns.foreverLoot[14167]=ns.foreverLoot[14167] or {}; ns.foreverLoot[14167][422]={1,9,1}
+link(14167,422)
+add(423,"Redridge Mongrel",15,16,0,{[1433]={11.55,63.52,12.66,63.52,24.39,84.1,37.95,72.26,38.63,70.85}})
+ns.foreverLoot[858]=ns.foreverLoot[858] or {}; ns.foreverLoot[858][423]={1,17,1}
+link(858,423)
+ns.foreverLoot[1179]=ns.foreverLoot[1179] or {}; ns.foreverLoot[1179][423]={1,17,1}
+link(1179,423)
+ns.foreverLoot[1212]=ns.foreverLoot[1212] or {}; ns.foreverLoot[1212][423]={1,17,1}
+link(1212,423)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][423]={2,17,3}
+link(2589,423)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][423]={5,17,7}
+link(2592,423)
+ns.foreverLoot[2764]=ns.foreverLoot[2764] or {}; ns.foreverLoot[2764][423]={1,17,1}
+link(2764,423)
+add(424,"Redridge Poacher",16,17,0,{[1433]={25.43,81.59,38.42,71.99,38.6,70.76}})
+ns.foreverLoot[1212]=ns.foreverLoot[1212] or {}; ns.foreverLoot[1212][424]={1,3,1}
+link(1212,424)
+ns.foreverLoot[15268]=ns.foreverLoot[15268] or {}; ns.foreverLoot[15268][424]={1,3,1}
+link(15268,424)
+add(440,"Blackrock Grunt",19,20,0,{[1433]={32.24,43.3,35.46,41.19,71.34,84.15}})
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][440]={2,4,3}
+link(2592,440)
+add(442,"Tarantula",15,16,0,{[1433]={3.68,86.5,4.32,73.49,5.25,80.56,6.3,79.81,13.53,71.69,17.52,69.02,30.84,75.01}})
 ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][442]={1,2,1}
 link(1081,442)
 ns.foreverLoot[3167]=ns.foreverLoot[3167] or {}; ns.foreverLoot[3167][442]={1,2,1}
 link(3167,442)
 ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][442]={2,2,2}
 link(3174,442)
-add(454,"Young Goretusk",12,13,0,{[1436]={46.65,41.96,48.05,41.99,49.05,41.47,52.06,38.73,52.65,45.03,52.94,40.09,53.91,45.68,55.01,42.85,55.04,43.77}})
-ns.foreverLoot[723]=ns.foreverLoot[723] or {}; ns.foreverLoot[723][454]={6,11,6}
+add(452,"Riverpaw Bandit",16,17,0,{[1436]={48.53,59.77,49.49,63.62,49.56,60.77,49.88,62.6}})
+ns.foreverLoot[858]=ns.foreverLoot[858] or {}; ns.foreverLoot[858][452]={1,9,1}
+link(858,452)
+ns.foreverLoot[1813]=ns.foreverLoot[1813] or {}; ns.foreverLoot[1813][452]={1,9,1}
+link(1813,452)
+ns.foreverLoot[2455]=ns.foreverLoot[2455] or {}; ns.foreverLoot[2455][452]={1,9,1}
+link(2455,452)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][452]={2,9,3}
+link(2589,452)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][452]={2,9,3}
+link(2592,452)
+add(454,"Young Goretusk",12,13,0,{[1436]={46.65,41.96,48.05,41.99,49.05,41.47,52.06,38.73,52.65,45.03,52.94,40.09,53.91,45.68,55.01,42.85,55.1,43.57}})
+ns.foreverLoot[723]=ns.foreverLoot[723] or {}; ns.foreverLoot[723][454]={7,12,7}
 link(723,454)
-ns.foreverLoot[731]=ns.foreverLoot[731] or {}; ns.foreverLoot[731][454]={5,11,5}
+ns.foreverLoot[731]=ns.foreverLoot[731] or {}; ns.foreverLoot[731][454]={5,12,5}
 link(731,454)
-ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][454]={7,11,7}
+ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][454]={8,12,8}
 link(769,454)
-ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][454]={3,11,3}
+ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][454]={3,12,3}
 link(771,454)
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][454]={1,10,1}
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][454]={5,10,7}
-ns.foreverLoot[2677]=ns.foreverLoot[2677] or {}; ns.foreverLoot[2677][454]={4,11,4}
+ns.foreverLoot[2677]=ns.foreverLoot[2677] or {}; ns.foreverLoot[2677][454]={4,12,4}
 link(2677,454)
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][454]={4,10,4}
-ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][454]={2,11,2}
+ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][454]={2,12,2}
 link(3171,454)
-ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][454]={3,11,3}
+ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][454]={3,12,3}
 link(3172,454)
 add(456,"Oracle mineur murloc",13,14,0,{[1436]={42.98,9.15,43.08,11.36}})
 ns.foreverLoot[730]=ns.foreverLoot[730] or {}; ns.foreverLoot[730][456]={3,7,3}
@@ -501,89 +670,124 @@ ns.foreverLoot[1180]=ns.foreverLoot[1180] or {}; ns.foreverLoot[1180][456]={1,7,
 link(1180,456)
 ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][456]={3,7,3}
 link(5523,456)
-add(471,"Mère Croc",7,7,1,{[1429]={61.72,47.65}})
-ns.foreverLoot[3000]=ns.foreverLoot[3000] or {}; ns.foreverLoot[3000][471]={1,2,1}
+add(471,"Mother Fang",7,7,1,{[1429]={61.95,47.9}})
+ns.foreverLoot[3000]=ns.foreverLoot[3000] or {}; ns.foreverLoot[3000][471]={2,3,2}
 link(3000,471)
-ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][471]={2,2,2}
+ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][471]={2,3,2}
 link(3174,471)
-ns.foreverLoot[5465]=ns.foreverLoot[5465] or {}; ns.foreverLoot[5465][471]={2,2,7}
+ns.foreverLoot[5465]=ns.foreverLoot[5465] or {}; ns.foreverLoot[5465][471]={2,3,7}
 link(5465,471)
-ns.foreverLoot[6148]=ns.foreverLoot[6148] or {}; ns.foreverLoot[6148][471]={2,2,2}
+ns.foreverLoot[6148]=ns.foreverLoot[6148] or {}; ns.foreverLoot[6148][471]={2,3,2}
 link(6148,471)
-add(474,"Defias Rogue Wizard",9,10,0,{[1429]={28.9,62.16,29.72,60.7,71.63,52.12,72.31,54.81,72.49,56.56,72.53,46.44,73.19,54.18,73.65,51.93,73.97,55.56,75.38,52.84,76.1,47.55,76.49,49.54,77.23,51.74}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][474]={1,36,1}
+add(474,"Defias Rogue Wizard",9,10,0,{[1429]={28.9,62.16,29.72,60.7,71.63,52.12,72.36,54.82,72.49,56.56,72.53,46.44,73.19,54.18,73.59,52.21,73.97,55.56,74.12,51.39,74.42,49.79,75.38,52.84,75.46,50.52,76.1,47.55,76.49,49.54,76.66,53.14,77.23,51.74}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][474]={1,45,1}
 link(159,474)
-ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][474]={1,36,1}
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][474]={1,45,1}
 link(1181,474)
-ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][474]={1,36,1}
+ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][474]={1,45,1}
 link(1417,474)
-ns.foreverLoot[1422]=ns.foreverLoot[1422] or {}; ns.foreverLoot[1422][474]={1,36,1}
+ns.foreverLoot[1422]=ns.foreverLoot[1422] or {}; ns.foreverLoot[1422][474]={1,45,1}
 link(1422,474)
-ns.foreverLoot[1433]=ns.foreverLoot[1433] or {}; ns.foreverLoot[1433][474]={1,36,1}
+ns.foreverLoot[1433]=ns.foreverLoot[1433] or {}; ns.foreverLoot[1433][474]={1,45,1}
 link(1433,474)
-ns.foreverLoot[2070]=ns.foreverLoot[2070] or {}; ns.foreverLoot[2070][474]={4,36,4}
+ns.foreverLoot[2070]=ns.foreverLoot[2070] or {}; ns.foreverLoot[2070][474]={4,45,4}
 link(2070,474)
-ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][474]={1,36,1}
+ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][474]={1,45,1}
 link(2138,474)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][474]={6,36,8}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][474]={8,45,10}
 link(2589,474)
-ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][474]={1,36,1}
+ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][474]={1,45,1}
 link(2773,474)
-ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][474]={1,36,1}
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][474]={1,45,1}
 link(3373,474)
-ns.foreverLoot[6520]=ns.foreverLoot[6520] or {}; ns.foreverLoot[6520][474]={1,36,1}
+ns.foreverLoot[4562]=ns.foreverLoot[4562] or {}; ns.foreverLoot[4562][474]={1,45,1}
+link(4562,474)
+ns.foreverLoot[6520]=ns.foreverLoot[6520] or {}; ns.foreverLoot[6520][474]={1,45,1}
 link(6520,474)
-ns.foreverLoot[9743]=ns.foreverLoot[9743] or {}; ns.foreverLoot[9743][474]={1,36,1}
+ns.foreverLoot[9743]=ns.foreverLoot[9743] or {}; ns.foreverLoot[9743][474]={1,45,1}
 link(9743,474)
-add(475,"Kobold Tunneler",5,6,0,{[1429]={37.83,86.71,38.55,81.47,39.43,81.67,39.54,82.67,39.77,80.17,40.48,78.74,40.75,81.45,41.16,80.08,41.44,78.08}})
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][475]={1,31,1}
+ns.foreverLoot[9752]=ns.foreverLoot[9752] or {}; ns.foreverLoot[9752][474]={1,45,1}
+link(9752,474)
+add(475,"Kobold Tunneler",5,6,0,{[1429]={36.77,83.26,36.83,84.63,37.12,79.23,37.47,86.59,37.79,81.55,39.24,81.65,39.54,82.67,39.77,80.17,40.3,78.49,40.54,81.9,41.05,80.19,41.44,78.08}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][475]={1,48,1}
 link(118,475)
-ns.foreverLoot[805]=ns.foreverLoot[805] or {}; ns.foreverLoot[805][475]={1,31,1}
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][475]={1,48,1}
+link(159,475)
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][475]={1,48,1}
+link(774,475)
+ns.foreverLoot[805]=ns.foreverLoot[805] or {}; ns.foreverLoot[805][475]={1,48,1}
 link(805,475)
-ns.foreverLoot[1195]=ns.foreverLoot[1195] or {}; ns.foreverLoot[1195][475]={3,31,3}
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][475]={1,48,1}
+link(1181,475)
+ns.foreverLoot[1195]=ns.foreverLoot[1195] or {}; ns.foreverLoot[1195][475]={4,48,4}
 link(1195,475)
-ns.foreverLoot[1372]=ns.foreverLoot[1372] or {}; ns.foreverLoot[1372][475]={1,31,1}
+ns.foreverLoot[1372]=ns.foreverLoot[1372] or {}; ns.foreverLoot[1372][475]={1,48,1}
 link(1372,475)
-ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][475]={1,31,1}
+ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][475]={1,48,1}
+link(1376,475)
+ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][475]={1,48,1}
 link(1419,475)
-ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][475]={1,31,1}
+ns.foreverLoot[1421]=ns.foreverLoot[1421] or {}; ns.foreverLoot[1421][475]={1,48,1}
+link(1421,475)
+ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][475]={1,48,1}
 link(2138,475)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][475]={11,31,17}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][475]={17,48,26}
 link(2589,475)
-ns.foreverLoot[2651]=ns.foreverLoot[2651] or {}; ns.foreverLoot[2651][475]={1,31,1}
+ns.foreverLoot[2651]=ns.foreverLoot[2651] or {}; ns.foreverLoot[2651][475]={1,48,1}
 link(2651,475)
-ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][475]={1,31,1}
+ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][475]={1,48,1}
+link(3363,475)
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][475]={1,48,1}
+link(3373,475)
+ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][475]={2,48,2}
 link(4536,475)
-add(476,"Kobold Geomancer",7,8,0,{[1429]={61.68,53.39,62.48,58.14,62.81,54.05,65.04,58.23}})
-ns.foreverLoot[1399]=ns.foreverLoot[1399] or {}; ns.foreverLoot[1399][476]={3,8,3}
+add(476,"Kobold Geomancer",7,8,0,{[1429]={60.13,56.68,61.03,49.28,61.12,55.23,61.38,51.95,61.63,57.41,61.68,53.39,62.58,55.47,62.62,58.11,62.81,54.05,64.45,54.68,64.55,56.44,64.97,58.04}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][476]={1,18,1}
+link(159,476)
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][476]={1,18,1}
+link(774,476)
+ns.foreverLoot[1399]=ns.foreverLoot[1399] or {}; ns.foreverLoot[1399][476]={6,18,6}
 link(1399,476)
-ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][476]={1,8,1}
+ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][476]={1,18,1}
 link(1419,476)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][476]={2,8,2}
+ns.foreverLoot[1431]=ns.foreverLoot[1431] or {}; ns.foreverLoot[1431][476]={1,18,1}
+link(1431,476)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][476]={4,18,4}
 link(2589,476)
-ns.foreverLoot[4561]=ns.foreverLoot[4561] or {}; ns.foreverLoot[4561][476]={1,8,1}
+ns.foreverLoot[4561]=ns.foreverLoot[4561] or {}; ns.foreverLoot[4561][476]={1,18,1}
 link(4561,476)
+ns.foreverLoot[247883]=ns.foreverLoot[247883] or {}; ns.foreverLoot[247883][476]={6,18,6}
+link(247883,476)
 add(478,"Riverpaw Outrunner",9,10,0,{[1429]={25.26,88.89,25.82,91.37,26.38,88.5,26.9,80.96,27.0,90.92,27.1,85.14,27.58,88.09,28.45,92.3,66.28,43.23,67.58,45.18,73.8,38.16}})
-ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][478]={3,22,3}
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][478]={4,24,4}
 link(117,478)
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][478]={1,22,1}
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][478]={1,24,1}
 link(118,478)
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][478]={1,22,1}
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][478]={1,24,1}
 link(159,478)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][478]={6,22,9}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][478]={7,24,11}
 link(2589,478)
-ns.foreverLoot[2635]=ns.foreverLoot[2635] or {}; ns.foreverLoot[2635][478]={1,22,1}
+ns.foreverLoot[2635]=ns.foreverLoot[2635] or {}; ns.foreverLoot[2635][478]={1,24,1}
 link(2635,478)
-ns.foreverLoot[6519]=ns.foreverLoot[6519] or {}; ns.foreverLoot[6519][478]={1,22,1}
+ns.foreverLoot[6519]=ns.foreverLoot[6519] or {}; ns.foreverLoot[6519][478]={1,24,1}
 link(6519,478)
-ns.foreverLoot[8178]=ns.foreverLoot[8178] or {}; ns.foreverLoot[8178][478]={2,22,2}
+ns.foreverLoot[8178]=ns.foreverLoot[8178] or {}; ns.foreverLoot[8178][478]={2,24,2}
 link(8178,478)
-add(500,"Eclaireur Rivepatte",12,13,0,{[1436]={41.37,19.32,43.63,16.26}})
+add(485,"Blackrock Outrunner",20,21,0,{[1433]={33.13,41.93,71.34,84.15,71.84,82.63,72.12,64.38,72.51,68.17}})
+ns.foreverLoot[1751]=ns.foreverLoot[1751] or {}; ns.foreverLoot[1751][485]={1,5,1}
+link(1751,485)
+ns.foreverLoot[2287]=ns.foreverLoot[2287] or {}; ns.foreverLoot[2287][485]={1,5,1}
+link(2287,485)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][485]={1,5,1}
+link(2589,485)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][485]={1,5,1}
+link(2592,485)
+add(500,"Riverpaw Scout",12,13,0,{[1436]={41.37,19.32,43.63,16.26}})
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][500]={1,7,1}
 link(2589,500)
 ns.foreverLoot[6267]=ns.foreverLoot[6267] or {}; ns.foreverLoot[6267][500]={1,7,1}
 link(6267,500)
-add(504,"Trappeuse défias",12,13,0,{[1436]={45.45,39.77,45.7,36.34,45.89,40.97,47.53,46.75,47.68,45.73,47.71,44.38,48.65,47.17,49.11,46.13}})
+add(504,"Defias Trapper",12,13,0,{[1436]={45.45,39.77,45.7,36.34,45.89,40.97,47.53,46.75,47.68,45.73,47.71,44.38,48.65,47.17,49.11,46.13}})
 ns.foreverLoot[414]=ns.foreverLoot[414] or {}; ns.foreverLoot[414][504]={1,20,1}
 link(414,504)
 ns.foreverLoot[955]=ns.foreverLoot[955] or {}; ns.foreverLoot[955][504]={1,20,1}
@@ -602,29 +806,99 @@ ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][504]={6,20
 link(2589,504)
 ns.foreverLoot[2778]=ns.foreverLoot[2778] or {}; ns.foreverLoot[2778][504]={1,20,1}
 link(2778,504)
-add(525,"Mangy Wolf",4,6,0,{[1429]={26.38,75.21,28.12,66.24,29.68,72.01,37.11,61.03,37.23,63.75,38.24,64.25,45.16,57.63,47.49,67.38,49.62,60.63,50.41,62.48,50.68,60.67,52.22,64.08}})
-ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][525]={9,19,9}
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][525]={10,14,10}
+add(511,"Insane Ghoul",26,26,0,{[1431]={80.23,71.0}})
+ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][511]={1,1,1}
+link(4306,511)
+add(524,"Rockhide Boar",7,8,0,{[1429]={43.93,79.57,44.24,88.87,51.56,83.98,62.23,79.98,64.23,79.64,65.46,78.66}})
+ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][524]={4,5,4}
+link(769,524)
+ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][524]={2,5,2}
+link(771,524)
+add(525,"Mangy Wolf",4,6,0,{[1429]={26.38,75.21,28.12,66.24,29.68,72.01,33.71,74.87,34.18,72.33,35.34,71.34,37.11,61.03,37.23,63.75,38.24,64.25,42.43,62.25,42.8,55.05,43.4,60.38,45.16,57.63,47.49,67.38,49.15,58.32,50.06,60.7,50.41,62.48,50.68,60.67,51.82,61.79,52.22,64.08,53.48,60.92,56.6,59.24,56.77,60.35}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][525]={15,34,15}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][525]={17,23,17}
 link(2672,525)
-ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][525]={10,19,10}
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][525]={3,14,3}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][525]={19,34,19}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][525]={4,23,4}
 link(3299,525)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][525]={5,14,5}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][525]={8,23,8}
 link(3300,525)
-add(547,"Great Goretusk",16,17,0,{[1433]={3.71,86.54,6.31,80.01}})
-ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][547]={2,2,3}
+add(531,"Skeletal Fiend",24,25,0,{[1431]={14.78,46.28,16.73,46.8,20.45,46.35,22.13,42.73,23.85,44.01}})
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][531]={2,5,2}
+link(2592,531)
+add(539,"Pygmy Venom Web Spider",18,19,0,{[1431]={8.77,39.62,10.38,42.67,47.17,16.83,51.49,13.04,53.69,13.28,55.41,14.92,57.98,15.69,59.76,17.53,65.78,17.22,67.07,18.25}})
+ns.foreverLoot[878]=ns.foreverLoot[878] or {}; ns.foreverLoot[878][539]={2,15,2}
+link(878,539)
+ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][539]={5,15,5}
+link(1081,539)
+ns.foreverLoot[1475]=ns.foreverLoot[1475] or {}; ns.foreverLoot[1475][539]={1,15,1}
+link(1475,539)
+ns.foreverLoot[2020]=ns.foreverLoot[2020] or {}; ns.foreverLoot[2020][539]={1,15,1}
+link(2020,539)
+ns.foreverLoot[2251]=ns.foreverLoot[2251] or {}; ns.foreverLoot[2251][539]={2,15,2}
+link(2251,539)
+ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][539]={7,15,7}
+link(3174,539)
+ns.foreverLoot[3182]=ns.foreverLoot[3182] or {}; ns.foreverLoot[3182][539]={2,15,2}
+link(3182,539)
+ns.foreverLoot[4428]=ns.foreverLoot[4428] or {}; ns.foreverLoot[4428][539]={4,15,4}
+link(4428,539)
+add(547,"Great Goretusk",16,17,0,{[1433]={3.71,86.54,6.31,80.01,11.74,52.46,27.5,74.53,28.2,66.11,28.46,70.47,28.77,61.35,33.75,73.91}})
+ns.foreverLoot[723]=ns.foreverLoot[723] or {}; ns.foreverLoot[723][547]={1,7,1}
+link(723,547)
+ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][547]={6,7,11}
 link(769,547)
-ns.foreverLoot[2677]=ns.foreverLoot[2677] or {}; ns.foreverLoot[2677][547]={1,2,1}
+ns.foreverLoot[2677]=ns.foreverLoot[2677] or {}; ns.foreverLoot[2677][547]={3,7,3}
 link(2677,547)
-add(569,"Green Recluse",21,21,0,{[1431]={74.48,22.84}})
-ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][569]={1,1,1}
+ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][547]={3,7,3}
+link(3172,547)
+add(550,"Defias Messenger",14,15,0,{[1436]={42.72,53.05,43.16,58.3,44.88,69.62}})
+ns.foreverLoot[414]=ns.foreverLoot[414] or {}; ns.foreverLoot[414][550]={1,3,1}
+link(414,550)
+ns.foreverLoot[1507]=ns.foreverLoot[1507] or {}; ns.foreverLoot[1507][550]={1,3,1}
+link(1507,550)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][550]={1,3,2}
+link(2589,550)
+ns.foreverLoot[3375]=ns.foreverLoot[3375] or {}; ns.foreverLoot[3375][550]={1,3,1}
+link(3375,550)
+add(565,"Rabid Dire Wolf",20,21,0,{[1431]={8.77,39.62,11.74,31.88,13.67,30.01,14.42,26.83,16.26,26.79,51.15,19.68,52.56,14.5,59.66,17.69,70.65,26.4,71.22,23.99}})
+ns.foreverLoot[893]=ns.foreverLoot[893] or {}; ns.foreverLoot[893][565]={4,18,4}
+link(893,565)
+ns.foreverLoot[1015]=ns.foreverLoot[1015] or {}; ns.foreverLoot[1015][565]={13,18,13}
+link(1015,565)
+ns.foreverLoot[3301]=ns.foreverLoot[3301] or {}; ns.foreverLoot[3301][565]={3,18,3}
+link(3301,565)
+ns.foreverLoot[3402]=ns.foreverLoot[3402] or {}; ns.foreverLoot[3402][565]={2,18,2}
+link(3402,565)
+ns.foreverLoot[6562]=ns.foreverLoot[6562] or {}; ns.foreverLoot[6562][565]={1,18,1}
+link(6562,565)
+ns.foreverLoot[12978]=ns.foreverLoot[12978] or {}; ns.foreverLoot[12978][565]={1,18,1}
+link(12978,565)
+ns.foreverLoot[211784]=ns.foreverLoot[211784] or {}; ns.foreverLoot[211784][565]={1,18,1}
+link(211784,565)
+ns.foreverLoot[248685]=ns.foreverLoot[248685] or {}; ns.foreverLoot[248685][565]={1,18,1}
+link(248685,565)
+ns.foreverLoot[248702]=ns.foreverLoot[248702] or {}; ns.foreverLoot[248702][565]={1,18,1}
+link(248702,565)
+add(569,"Green Recluse",21,22,0,{[1431]={9.4,38.23,63.05,20.61,64.27,22.42,67.11,22.12,74.48,22.84}})
+ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][569]={1,3,1}
+link(1081,569)
+ns.foreverLoot[2989]=ns.foreverLoot[2989] or {}; ns.foreverLoot[2989][569]={1,3,1}
+link(2989,569)
+ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][569]={3,3,3}
 link(3174,569)
-add(578,"Murloc Scout",20,20,0,{[1433]={33.38,55.54}})
-ns.foreverLoot[1468]=ns.foreverLoot[1468] or {}; ns.foreverLoot[1468][578]={1,1,1}
+ns.foreverLoot[4428]=ns.foreverLoot[4428] or {}; ns.foreverLoot[4428][569]={1,3,1}
+link(4428,569)
+add(578,"Murloc Scout",19,20,0,{[1433]={33.38,55.54,35.19,47.02,35.33,45.99,35.37,48.27,35.48,44.19,36.46,47.91}})
+ns.foreverLoot[730]=ns.foreverLoot[730] or {}; ns.foreverLoot[730][578]={4,9,4}
+link(730,578)
+ns.foreverLoot[1468]=ns.foreverLoot[1468] or {}; ns.foreverLoot[1468][578]={4,9,4}
 link(1468,578)
-ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][578]={1,1,1}
+ns.foreverLoot[3040]=ns.foreverLoot[3040] or {}; ns.foreverLoot[3040][578]={1,9,1}
+link(3040,578)
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][578]={5,9,5}
 link(5523,578)
-ns.foreverLoot[5784]=ns.foreverLoot[5784] or {}; ns.foreverLoot[5784][578]={1,1,1}
+ns.foreverLoot[5784]=ns.foreverLoot[5784] or {}; ns.foreverLoot[5784][578]={4,9,4}
 link(5784,578)
 add(587,"Bloodscalp Warrior",33,34,0,{[1434]={28.66,19.91,29.46,20.52,30.41,17.88,30.5,20.77,30.52,19.05,30.85,19.83,32.7,14.3,33.56,15.67,33.74,17.05,34.34,13.96,34.7,16.2}})
 ns.foreverLoot[1520]=ns.foreverLoot[1520] or {}; ns.foreverLoot[1520][587]={2,27,2}
@@ -678,14 +952,29 @@ ns.foreverLoot[8748]=ns.foreverLoot[8748] or {}; ns.foreverLoot[8748][588]={1,60
 link(8748,588)
 ns.foreverLoot[9826]=ns.foreverLoot[9826] or {}; ns.foreverLoot[9826][588]={1,60,1}
 link(9826,588)
-add(589,"Defias Pillager",14,15,0,{[1436]={37.86,57.35,43.42,68.07,44.11,69.19}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][589]={1,2,1}
+add(589,"Defias Pillager",14,15,0,{[1436]={37.86,57.35,38.78,69.88,42.93,69.63,43.21,70.52,43.42,68.07,44.27,68.96,45.47,69.69}})
+ns.foreverLoot[1505]=ns.foreverLoot[1505] or {}; ns.foreverLoot[1505][589]={1,10,1}
+link(1505,589)
+ns.foreverLoot[1512]=ns.foreverLoot[1512] or {}; ns.foreverLoot[1512][589]={1,10,1}
+link(1512,589)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][589]={1,10,1}
 link(2589,589)
-ns.foreverLoot[4570]=ns.foreverLoot[4570] or {}; ns.foreverLoot[4570][589]={1,2,1}
+ns.foreverLoot[3374]=ns.foreverLoot[3374] or {}; ns.foreverLoot[3374][589]={1,10,1}
+link(3374,589)
+ns.foreverLoot[4570]=ns.foreverLoot[4570] or {}; ns.foreverLoot[4570][589]={1,10,1}
 link(4570,589)
-add(590,"Defias Looter",13,14,0,{[1436]={36.9,54.8,37.23,51.57,42.75,69.87,43.66,67.84}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][590]={2,3,6}
+ns.foreverLoot[7997]=ns.foreverLoot[7997] or {}; ns.foreverLoot[7997][589]={1,10,1}
+link(7997,589)
+add(590,"Defias Looter",13,14,0,{[1436]={36.9,54.8,37.23,51.57,42.33,71.02,43.15,69.69,43.65,69.34,43.66,67.84,45.54,69.23,45.76,67.38}})
+ns.foreverLoot[1733]=ns.foreverLoot[1733] or {}; ns.foreverLoot[1733][590]={1,9,1}
+link(1733,590)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][590]={3,9,9}
 link(2589,590)
+add(594,"Defias Henchman",15,16,1,{[1415]={41.19,79.32}})
+ns.foreverLoot[1210]=ns.foreverLoot[1210] or {}; ns.foreverLoot[1210][594]={1,3,1}
+link(1210,594)
+ns.foreverLoot[15933]=ns.foreverLoot[15933] or {}; ns.foreverLoot[15933][594]={1,3,1}
+link(15933,594)
 add(595,"Bloodscalp Hunter",34,35,0,{[1434]={22.56,12.12,22.7,13.27,23.96,12.2,24.92,13.03,24.93,11.34,25.61,10.02,25.9,8.5,25.96,11.23,26.1,14.2,26.3,13.0,27.56,11.35,28.1,12.8}})
 ns.foreverLoot[1710]=ns.foreverLoot[1710] or {}; ns.foreverLoot[1710][595]={2,56,2}
 link(1710,595)
@@ -709,6 +998,9 @@ ns.foreverLoot[7609]=ns.foreverLoot[7609] or {}; ns.foreverLoot[7609][595]={1,56
 link(7609,595)
 ns.foreverLoot[9825]=ns.foreverLoot[9825] or {}; ns.foreverLoot[9825][595]={1,56,1}
 link(9825,595)
+add(596,"Brainwashed Noble",18,18,2,{[1415]={41.26,79.66}})
+ns.foreverLoot[2984]=ns.foreverLoot[2984] or {}; ns.foreverLoot[2984][596]={1,1,1}
+link(2984,596)
 add(597,"Bloodscalp Berserker",36,37,0,{[1434]={21.6,14.2,22.96,9.77,23.77,8.77,24.26,10.8,24.62,10.1,24.7,8.77,24.92,13.2}})
 ns.foreverLoot[1207]=ns.foreverLoot[1207] or {}; ns.foreverLoot[1207][597]={1,15,1}
 link(1207,597)
@@ -724,6 +1016,57 @@ ns.foreverLoot[7085]=ns.foreverLoot[7085] or {}; ns.foreverLoot[7085][597]={1,15
 link(7085,597)
 ns.foreverLoot[7444]=ns.foreverLoot[7444] or {}; ns.foreverLoot[7444][597]={1,15,1}
 link(7444,597)
+add(623,"Skeletal Miner",17,18,1,{[1415]={41.03,80.04}})
+ns.foreverLoot[1791]=ns.foreverLoot[1791] or {}; ns.foreverLoot[1791][623]={1,12,1}
+link(1791,623)
+ns.foreverLoot[1959]=ns.foreverLoot[1959] or {}; ns.foreverLoot[1959][623]={1,12,1}
+link(1959,623)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][623]={1,12,4}
+link(2589,623)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][623]={1,12,1}
+link(2592,623)
+ns.foreverLoot[2771]=ns.foreverLoot[2771] or {}; ns.foreverLoot[2771][623]={1,12,2}
+link(2771,623)
+ns.foreverLoot[2780]=ns.foreverLoot[2780] or {}; ns.foreverLoot[2780][623]={1,12,1}
+link(2780,623)
+ns.foreverLoot[2836]=ns.foreverLoot[2836] or {}; ns.foreverLoot[2836][623]={1,12,3}
+link(2836,623)
+ns.foreverLoot[2838]=ns.foreverLoot[2838] or {}; ns.foreverLoot[2838][623]={1,12,1}
+link(2838,623)
+ns.foreverLoot[4605]=ns.foreverLoot[4605] or {}; ns.foreverLoot[4605][623]={1,12,1}
+link(4605,623)
+add(624,"Undead Excavator",17,18,1,{[1415]={41.04,80.04}})
+ns.foreverLoot[1816]=ns.foreverLoot[1816] or {}; ns.foreverLoot[1816][624]={1,6,1}
+link(1816,624)
+ns.foreverLoot[4676]=ns.foreverLoot[4676] or {}; ns.foreverLoot[4676][624]={1,6,1}
+link(4676,624)
+ns.foreverLoot[6540]=ns.foreverLoot[6540] or {}; ns.foreverLoot[6540][624]={1,6,1}
+link(6540,624)
+add(625,"Undead Dynamiter",17,18,1,{[1415]={41.05,80.08}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][625]={1,7,1}
+link(2589,625)
+ns.foreverLoot[2973]=ns.foreverLoot[2973] or {}; ns.foreverLoot[2973][625]={1,7,1}
+link(2973,625)
+ns.foreverLoot[4571]=ns.foreverLoot[4571] or {}; ns.foreverLoot[4571][625]={1,7,1}
+link(4571,625)
+ns.foreverLoot[248704]=ns.foreverLoot[248704] or {}; ns.foreverLoot[248704][625]={1,7,1}
+link(248704,625)
+add(626,"Foreman Thistlenettle",20,20,1,{[1415]={41.05,80.13}})
+ns.foreverLoot[1815]=ns.foreverLoot[1815] or {}; ns.foreverLoot[1815][626]={1,3,1}
+link(1815,626)
+ns.foreverLoot[3377]=ns.foreverLoot[3377] or {}; ns.foreverLoot[3377][626]={1,3,1}
+link(3377,626)
+ns.foreverLoot[248683]=ns.foreverLoot[248683] or {}; ns.foreverLoot[248683][626]={1,3,1}
+link(248683,626)
+add(628,"Black Ravager",24,25,0,{[1431]={51.57,60.6,52.64,63.17,54.15,59.16,54.17,62.44,67.08,30.69,67.14,33.53,69.86,37.32}})
+ns.foreverLoot[1015]=ns.foreverLoot[1015] or {}; ns.foreverLoot[1015][628]={3,6,3}
+link(1015,628)
+ns.foreverLoot[3301]=ns.foreverLoot[3301] or {}; ns.foreverLoot[3301][628]={2,6,2}
+link(3301,628)
+ns.foreverLoot[3402]=ns.foreverLoot[3402] or {}; ns.foreverLoot[3402][628]={3,6,3}
+link(3402,628)
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][628]={1,6,1}
+link(5635,628)
 add(660,"Bloodscalp Witch Doctor",37,37,0,{[1434]={23.55,8.57,24.25,10.53,24.63,9.48,25.65,10.71}})
 ns.foreverLoot[863]=ns.foreverLoot[863] or {}; ns.foreverLoot[863][660]={1,19,1}
 link(863,660)
@@ -1148,6 +1491,17 @@ ns.foreverLoot[3940]=ns.foreverLoot[3940] or {}; ns.foreverLoot[3940][709]={2,10
 link(3940,709)
 ns.foreverLoot[4338]=ns.foreverLoot[4338] or {}; ns.foreverLoot[4338][709]={2,10,4}
 link(4338,709)
+add(712,"Redridge Thrasher",14,15,0,{[1433]={11.68,63.56,11.95,65.48}})
+ns.foreverLoot[1212]=ns.foreverLoot[1212] or {}; ns.foreverLoot[1212][712]={1,8,1}
+link(1212,712)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][712]={1,8,1}
+link(2592,712)
+ns.foreverLoot[6546]=ns.foreverLoot[6546] or {}; ns.foreverLoot[6546][712]={1,8,1}
+link(6546,712)
+ns.foreverLoot[15210]=ns.foreverLoot[15210] or {}; ns.foreverLoot[15210][712]={1,8,1}
+link(15210,712)
+add(721,"Rabbit",1,1,0,{[1426]={28.63,73.58,30.2,44.52,81.51,54.77},[1429]={38.09,58.9,47.03,47.22,48.15,42.87},[1433]={21.83,65.83},[1442]={66.9,85.8,72.69,94.63,79.7,95.6},[1450]={51.45,37.97,58.47,71.79},[2548]={29.5,59.9,32.53,62.77,39.59,62.55,49.95,39.98}})
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][721]={2,2,2}
 add(724,"Burly Rockjaw Trogg",2,2,0,{[1426]={19.84,75.73,23.41,76.2,24.3,73.66,26.76,73.78,27.37,71.44,28.7,77.51,29.52,74.88}})
 ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][724]={1,9,1}
 link(117,724)
@@ -1168,29 +1522,33 @@ link(1688,729)
 ns.foreverSkinning[4234]=ns.foreverSkinning[4234] or {}; ns.foreverSkinning[4234][729]={2,2,2}
 ns.foreverLoot[12202]=ns.foreverLoot[12202] or {}; ns.foreverLoot[12202][729]={1,3,1}
 link(12202,729)
-add(732,"Rôdeur murloc",9,10,0,{[1429]={76.62,82.29,77.78,82.97,79.86,54.74,79.87,53.68}})
-ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][732]={2,7,2}
+add(732,"Murloc Lurker",9,10,0,{[1429]={76.62,82.29,77.78,82.97,78.01,85.14,78.92,58.93,79.86,54.74,79.87,53.68}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][732]={1,11,1}
+link(118,732)
+ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][732]={4,11,4}
 link(779,732)
-ns.foreverLoot[2646]=ns.foreverLoot[2646] or {}; ns.foreverLoot[2646][732]={1,7,1}
+ns.foreverLoot[2212]=ns.foreverLoot[2212] or {}; ns.foreverLoot[2212][732]={1,11,1}
+link(2212,732)
+ns.foreverLoot[2646]=ns.foreverLoot[2646] or {}; ns.foreverLoot[2646][732]={1,11,1}
 link(2646,732)
-ns.foreverLoot[6303]=ns.foreverLoot[6303] or {}; ns.foreverLoot[6303][732]={2,7,4}
+ns.foreverLoot[6303]=ns.foreverLoot[6303] or {}; ns.foreverLoot[6303][732]={2,11,4}
 link(6303,732)
-add(735,"Murloc Streamrunner",6,7,0,{[1429]={50.35,62.53,51.19,64.81,51.56,65.97,52.02,64.58,56.23,63.68,57.16,67.92}})
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][735]={2,20,2}
+add(735,"Murloc Streamrunner",6,7,0,{[1429]={50.3,62.64,51.19,64.81,51.56,65.97,52.43,64.7,53.73,63.46,56.23,63.68,57.16,67.92,57.27,61.6}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][735]={2,26,2}
 link(118,735)
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][735]={1,20,1}
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][735]={1,26,1}
 link(159,735)
-ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][735]={3,20,3}
+ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][735]={4,26,4}
 link(779,735)
-ns.foreverLoot[1411]=ns.foreverLoot[1411] or {}; ns.foreverLoot[1411][735]={1,20,1}
+ns.foreverLoot[1411]=ns.foreverLoot[1411] or {}; ns.foreverLoot[1411][735]={1,26,1}
 link(1411,735)
-ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][735]={1,20,1}
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][735]={1,26,1}
 link(1416,735)
-ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][735]={1,20,1}
+ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][735]={1,26,1}
 link(1417,735)
-ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][735]={1,20,1}
+ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][735]={1,26,1}
 link(2774,735)
-ns.foreverLoot[6303]=ns.foreverLoot[6303] or {}; ns.foreverLoot[6303][735]={1,20,3}
+ns.foreverLoot[6303]=ns.foreverLoot[6303] or {}; ns.foreverLoot[6303][735]={2,26,4}
 link(6303,735)
 add(736,"Panther",32,43,0,{[1434]={28.43,11.82,28.43,16.48,28.49,9.24,28.8,13.0,29.13,14.67,29.51,15.46,29.8,7.9,30.26,9.52,30.3,16.9,30.58,15.32,30.75,14.05,30.9,11.3,31.11,12.76,31.5,14.0,37.58,35.97,38.6,35.7}})
 ns.foreverLoot[1686]=ns.foreverLoot[1686] or {}; ns.foreverLoot[1686][736]={12,13,12}
@@ -1201,6 +1559,9 @@ ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319
 ns.foreverSkinning[4232]=ns.foreverSkinning[4232] or {}; ns.foreverSkinning[4232][736]={1,14,1}
 ns.foreverSkinning[4234]=ns.foreverSkinning[4234] or {}; ns.foreverSkinning[4234][736]={8,14,8}
 ns.foreverSkinning[4235]=ns.foreverSkinning[4235] or {}; ns.foreverSkinning[4235][736]={1,14,1}
+add(743,"Wyrmkin Dreamwalker",42,43,0,{[1435]={61.3,50.56}})
+ns.foreverSkinning[4234]=ns.foreverSkinning[4234] or {}; ns.foreverSkinning[4234][743]={1,2,2}
+ns.foreverSkinning[15412]=ns.foreverSkinning[15412] or {}; ns.foreverSkinning[15412][743]={1,2,1}
 add(745,"Scalebane Captain",43,44,0,{[1435]={60.81,43.06,64.03,44.0}})
 ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][745]={1,1,2}
 add(746,"Ancien draconien",45,45,0,{[1435]={77.86,54.58}})
@@ -1293,21 +1654,26 @@ ns.foreverLoot[4599]=ns.foreverLoot[4599] or {}; ns.foreverLoot[4599][784]={1,6,
 link(4599,784)
 ns.foreverLoot[8153]=ns.foreverLoot[8153] or {}; ns.foreverLoot[8153][784]={1,6,1}
 link(8153,784)
-add(822,"Young Forest Bear",8,9,0,{[1429]={20.83,74.79,25.4,91.18,69.26,64.33,73.41,81.25,76.62,77.42,77.89,79.29,80.1,76.4,81.58,59.1}})
+add(822,"Young Forest Bear",8,9,0,{[1429]={20.83,74.79,25.4,91.18,41.92,67.21,42.52,89.89,43.9,79.78,62.6,79.94,63.35,65.57,64.99,79.25,69.26,64.33,73.41,81.25,76.62,77.42,77.89,79.29,78.39,61.05,78.44,62.67,80.1,76.4,81.68,59.02,87.34,69.1,87.36,70.77,88.86,75.36}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][822]={4,7,4}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][822]={3,7,3}
-ns.foreverLoot[2960]=ns.foreverLoot[2960] or {}; ns.foreverLoot[2960][822]={1,7,1}
+ns.foreverLoot[2960]=ns.foreverLoot[2960] or {}; ns.foreverLoot[2960][822]={1,16,1}
 link(2960,822)
-ns.foreverLoot[3169]=ns.foreverLoot[3169] or {}; ns.foreverLoot[3169][822]={1,7,1}
+ns.foreverLoot[3169]=ns.foreverLoot[3169] or {}; ns.foreverLoot[3169][822]={3,16,3}
 link(3169,822)
-ns.foreverLoot[3170]=ns.foreverLoot[3170] or {}; ns.foreverLoot[3170][822]={2,7,2}
+ns.foreverLoot[3170]=ns.foreverLoot[3170] or {}; ns.foreverLoot[3170][822]={3,16,3}
 link(3170,822)
-ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][822]={1,7,1}
+ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][822]={1,16,1}
 link(4865,822)
-ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][822]={5,7,5}
+ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][822]={10,16,10}
 link(7073,822)
-ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][822]={1,7,1}
+ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][822]={5,16,5}
 link(7074,822)
+add(824,"Defias Digger",15,16,0,{[1415]={41.1,79.43}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][824]={1,6,1}
+link(2589,824)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][824]={1,6,2}
+link(2592,824)
 add(833,"Coyote Packleader",11,11,0,{[1436]={40.69,17.48,46.12,21.87}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][833]={2,2,2}
 ns.foreverLoot[2961]=ns.foreverLoot[2961] or {}; ns.foreverLoot[2961][833]={1,1,1}
@@ -1349,12 +1715,61 @@ ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][881]={1,1,
 link(2589,881)
 ns.foreverLoot[6514]=ns.foreverLoot[6514] or {}; ns.foreverLoot[6514][881]={1,1,1}
 link(6514,881)
+add(883,"Deer",5,5,0,{[1416]={80.26,38.68},[1429]={36.61,56.26,40.54,62.23},[1440]={66.9,50.9},[1450]={35.21,63.39,41.6,33.4,44.23,52.37,51.66,38.83,52.24,40.52,54.63,32.2,56.27,32.41},[2482]={10.85,48.52,14.78,55.63,21.34,70.49,24.58,77.15,30.59,74.12,71.49,80.97,71.6,78.91,78.75,69.37}})
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][883]={1,1,1}
 add(905,"Sharptooth Frenzy",31,32,0,{[1434]={35.38,9.11,39.42,29.58,39.68,25.76,40.5,15.3,41.0,17.2}})
 ns.foreverLoot[4860]=ns.foreverLoot[4860] or {}; ns.foreverLoot[4860][905]={2,3,2}
 link(4860,905)
 ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][905]={2,3,2}
 link(17057,905)
 ns.foreverSkinning[17057]=ns.foreverSkinning[17057] or {}; ns.foreverSkinning[17057][905]={2,2,2}
+add(909,"Defias Night Blade",25,26,0,{[1431]={47.67,74.88,49.24,75.41,50.97,77.87}})
+ns.foreverLoot[929]=ns.foreverLoot[929] or {}; ns.foreverLoot[929][909]={1,10,1}
+link(929,909)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][909]={1,10,1}
+link(2589,909)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][909]={5,10,7}
+link(2592,909)
+ns.foreverLoot[7997]=ns.foreverLoot[7997] or {}; ns.foreverLoot[7997][909]={1,10,1}
+link(7997,909)
+add(923,"Young Black Ravager",23,24,0,{[1431]={25.43,64.82,25.88,66.39,27.08,70.34,27.31,63.95,28.38,66.05,30.29,62.29,38.45,65.53,42.95,70.99,47.33,73.55,48.61,66.25}})
+ns.foreverLoot[1015]=ns.foreverLoot[1015] or {}; ns.foreverLoot[1015][923]={4,9,4}
+link(1015,923)
+ns.foreverLoot[3301]=ns.foreverLoot[3301] or {}; ns.foreverLoot[3301][923]={3,9,3}
+link(3301,923)
+ns.foreverLoot[3402]=ns.foreverLoot[3402] or {}; ns.foreverLoot[3402][923]={1,9,1}
+link(3402,923)
+ns.foreverLoot[4709]=ns.foreverLoot[4709] or {}; ns.foreverLoot[4709][923]={1,9,1}
+link(4709,923)
+ns.foreverLoot[211853]=ns.foreverLoot[211853] or {}; ns.foreverLoot[211853][923]={1,9,1}
+link(211853,923)
+add(930,"Black Widow Hatchling",24,25,0,{[1431]={31.03,58.69,33.71,57.8,34.28,58.86,80.69,62.62}})
+ns.foreverLoot[878]=ns.foreverLoot[878] or {}; ns.foreverLoot[878][930]={2,6,2}
+link(878,930)
+ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][930]={2,6,2}
+link(1081,930)
+ns.foreverLoot[1288]=ns.foreverLoot[1288] or {}; ns.foreverLoot[1288][930]={1,6,1}
+link(1288,930)
+ns.foreverLoot[2251]=ns.foreverLoot[2251] or {}; ns.foreverLoot[2251][930]={2,6,2}
+link(2251,930)
+ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][930]={4,6,4}
+link(3174,930)
+add(948,"Rotted One",25,26,0,{[1431]={25.26,37.95,25.27,33.67,25.88,36.81}})
+ns.foreverLoot[887]=ns.foreverLoot[887] or {}; ns.foreverLoot[887][948]={1,6,1}
+link(887,948)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][948]={2,6,2}
+link(2592,948)
+ns.foreverLoot[4606]=ns.foreverLoot[4606] or {}; ns.foreverLoot[4606][948]={1,6,1}
+link(4606,948)
+add(1007,"Mosshide Gnoll",20,21,0,{[1437]={57.65,71.85,59.53,72.54}})
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1007]={1,2,1}
+link(2592,1007)
+add(1008,"Mosshide Mongrel",21,22,0,{[1437]={60.59,72.98}})
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1008]={2,3,4}
+link(2592,1008)
+add(1010,"Mosshide Fenrunner",22,23,0,{[1437]={62.06,58.21}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1010]={1,1,2}
+link(2589,1010)
 add(1038,"Veilleur des ombres Dragonmaw",28,29,0,{[1437]={49.7,46.2}})
 ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][1038]={1,1,2}
 link(4306,1038)
@@ -1428,20 +1843,20 @@ link(262889,1096)
 add(1097,"Venture Co. Mechanic",34,35,0,{[1434]={42.34,18.55}})
 ns.foreverLoot[4377]=ns.foreverLoot[4377] or {}; ns.foreverLoot[4377][1097]={1,3,1}
 link(4377,1097)
-add(1109,"Fleshripper",13,14,0,{[1436]={44.58,44.24,44.62,47.16,47.16,50.66,48.28,49.79}})
-ns.foreverLoot[555]=ns.foreverLoot[555] or {}; ns.foreverLoot[555][1109]={3,9,3}
+add(1109,"Fleshripper",13,14,0,{[1436]={44.58,44.24,44.62,47.16,45.33,63.91,47.16,50.66,48.28,49.79}})
+ns.foreverLoot[555]=ns.foreverLoot[555] or {}; ns.foreverLoot[555][1109]={4,10,4}
 link(555,1109)
-ns.foreverLoot[729]=ns.foreverLoot[729] or {}; ns.foreverLoot[729][1109]={4,9,4}
+ns.foreverLoot[729]=ns.foreverLoot[729] or {}; ns.foreverLoot[729][1109]={4,10,4}
 link(729,1109)
-ns.foreverLoot[3399]=ns.foreverLoot[3399] or {}; ns.foreverLoot[3399][1109]={2,9,2}
+ns.foreverLoot[3399]=ns.foreverLoot[3399] or {}; ns.foreverLoot[3399][1109]={2,10,2}
 link(3399,1109)
-ns.foreverLoot[5114]=ns.foreverLoot[5114] or {}; ns.foreverLoot[5114][1109]={1,9,1}
+ns.foreverLoot[5114]=ns.foreverLoot[5114] or {}; ns.foreverLoot[5114][1109]={1,10,1}
 link(5114,1109)
-ns.foreverLoot[5115]=ns.foreverLoot[5115] or {}; ns.foreverLoot[5115][1109]={1,9,1}
+ns.foreverLoot[5115]=ns.foreverLoot[5115] or {}; ns.foreverLoot[5115][1109]={1,10,1}
 link(5115,1109)
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][1109]={6,9,6}
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][1109]={7,10,7}
 link(6889,1109)
-ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][1109]={2,9,2}
+ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][1109]={3,10,3}
 link(17056,1109)
 add(1114,"Jungle Thunderer",37,38,0,{[1434]={40.83,27.73,41.95,32.58,42.24,27.45,42.78,30.75,44.57,33.11,44.99,35.41,46.4,34.77,46.8,32.79,47.45,35.31,48.7,33.91}})
 ns.foreverSkinning[4234]=ns.foreverSkinning[4234] or {}; ns.foreverSkinning[4234][1114]={1,1,1}
@@ -1462,45 +1877,45 @@ ns.foreverLoot[2591]=ns.foreverLoot[2591] or {}; ns.foreverLoot[2591][1115]={4,1
 link(2591,1115)
 ns.foreverLoot[2645]=ns.foreverLoot[2645] or {}; ns.foreverLoot[2645][1115]={1,17,1}
 link(2645,1115)
-add(1116,"Rockjaw Ambusher",9,10,0,{[1426]={70.3,52.57,71.14,53.35,71.86,55.91,71.87,54.43,73.46,54.88,75.55,57.65,76.84,58.03,77.49,59.67}})
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][1116]={1,20,1}
+add(1116,"Rockjaw Ambusher",9,10,0,{[1426]={70.3,52.57,71.44,53.62,71.86,55.91,72.27,54.18,73.46,54.88,75.55,57.65,76.84,58.03,77.49,59.67}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][1116]={1,21,1}
 link(118,1116)
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][1116]={2,20,2}
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][1116]={2,21,2}
 link(159,1116)
-ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][1116]={1,20,1}
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][1116]={1,21,1}
 link(1416,1116)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1116]={9,20,16}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1116]={9,21,16}
 link(2589,1116)
-ns.foreverLoot[2591]=ns.foreverLoot[2591] or {}; ns.foreverLoot[2591][1116]={5,20,5}
+ns.foreverLoot[2591]=ns.foreverLoot[2591] or {}; ns.foreverLoot[2591][1116]={6,21,6}
 link(2591,1116)
-ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][1116]={1,20,1}
+ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][1116]={1,21,1}
 link(2773,1116)
-ns.foreverLoot[2958]=ns.foreverLoot[2958] or {}; ns.foreverLoot[2958][1116]={1,20,1}
+ns.foreverLoot[2958]=ns.foreverLoot[2958] or {}; ns.foreverLoot[2958][1116]={1,21,1}
 link(2958,1116)
-ns.foreverLoot[2960]=ns.foreverLoot[2960] or {}; ns.foreverLoot[2960][1116]={1,20,1}
+ns.foreverLoot[2960]=ns.foreverLoot[2960] or {}; ns.foreverLoot[2960][1116]={1,21,1}
 link(2960,1116)
-ns.foreverLoot[6508]=ns.foreverLoot[6508] or {}; ns.foreverLoot[6508][1116]={1,20,1}
+ns.foreverLoot[6508]=ns.foreverLoot[6508] or {}; ns.foreverLoot[6508][1116]={1,21,1}
 link(6508,1116)
-add(1117,"Rockjaw Bonesnapper",9,10,0,{[1426]={70.6,53.02,70.95,54.55,71.92,51.24,72.81,52.87,74.66,56.22,76.43,58.09,77.45,61.41,77.99,59.41}})
-ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][1117]={4,24,4}
+add(1117,"Rockjaw Bonesnapper",9,10,0,{[1426]={70.6,53.02,70.95,54.55,71.92,51.24,72.81,52.87,74.51,55.85,76.43,58.09,77.45,61.41,77.99,59.41}})
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][1117]={4,25,4}
 link(117,1117)
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][1117]={1,24,1}
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][1117]={1,25,1}
 link(118,1117)
-ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][1117]={1,24,1}
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][1117]={1,25,1}
 link(774,1117)
-ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][1117]={1,24,1}
+ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][1117]={1,25,1}
 link(1418,1117)
-ns.foreverLoot[1421]=ns.foreverLoot[1421] or {}; ns.foreverLoot[1421][1117]={1,24,1}
+ns.foreverLoot[1421]=ns.foreverLoot[1421] or {}; ns.foreverLoot[1421][1117]={1,25,1}
 link(1421,1117)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1117]={9,24,13}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1117]={9,25,13}
 link(2589,1117)
-ns.foreverLoot[2591]=ns.foreverLoot[2591] or {}; ns.foreverLoot[2591][1117]={5,24,5}
+ns.foreverLoot[2591]=ns.foreverLoot[2591] or {}; ns.foreverLoot[2591][1117]={5,25,5}
 link(2591,1117)
-ns.foreverLoot[2645]=ns.foreverLoot[2645] or {}; ns.foreverLoot[2645][1117]={1,24,1}
+ns.foreverLoot[2645]=ns.foreverLoot[2645] or {}; ns.foreverLoot[2645][1117]={1,25,1}
 link(2645,1117)
-ns.foreverLoot[2960]=ns.foreverLoot[2960] or {}; ns.foreverLoot[2960][1117]={1,24,1}
+ns.foreverLoot[2960]=ns.foreverLoot[2960] or {}; ns.foreverLoot[2960][1117]={1,25,1}
 link(2960,1117)
-ns.foreverLoot[6269]=ns.foreverLoot[6269] or {}; ns.foreverLoot[6269][1117]={1,24,1}
+ns.foreverLoot[6269]=ns.foreverLoot[6269] or {}; ns.foreverLoot[6269][1117]={1,25,1}
 link(6269,1117)
 add(1118,"Rockjaw Backbreaker",11,12,0,{[1426]={79.29,57.43}})
 ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][1118]={1,2,1}
@@ -1537,11 +1952,12 @@ ns.foreverLoot[2886]=ns.foreverLoot[2886] or {}; ns.foreverLoot[2886][1125]={5,1
 link(2886,1125)
 ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][1125]={3,13,3}
 link(3171,1125)
-add(1126,"Large Crag Boar",6,7,0,{[1426]={36.29,51.91,37.95,50.95,46.55,53.72,51.15,50.94,53.28,46.9,55.07,48.14,56.13,47.38,57.24,53.11,58.61,54.16,61.71,55.79,66.84,50.68}})
+add(1126,"Large Crag Boar",6,7,0,{[1426]={36.29,51.91,37.95,50.95,46.55,53.72,51.15,50.94,53.28,46.9,55.07,48.14,56.13,47.38,57.26,52.84,58.61,54.16,61.71,55.79,66.84,50.68}})
 ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][1126]={5,14,5}
 link(769,1126)
 ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][1126]={1,14,1}
 link(771,1126)
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][1126]={1,1,1}
 ns.foreverLoot[2886]=ns.foreverLoot[2886] or {}; ns.foreverLoot[2886][1126]={7,14,7}
 link(2886,1126)
 ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][1126]={4,14,4}
@@ -1550,13 +1966,14 @@ ns.foreverLoot[211780]=ns.foreverLoot[211780] or {}; ns.foreverLoot[211780][1126
 link(211780,1126)
 ns.foreverLoot[211787]=ns.foreverLoot[211787] or {}; ns.foreverLoot[211787][1126]={1,14,1}
 link(211787,1126)
-add(1127,"Elder Crag Boar",7,8,0,{[1426]={28.58,43.62,55.09,47.56,55.26,55.34,56.47,55.56,56.59,54.36,57.67,50.91,58.63,58.34,58.79,51.15,58.94,56.7,60.65,55.67,62.37,56.74,62.68,58.93}})
+add(1127,"Elder Crag Boar",7,8,0,{[1426]={28.58,43.62,55.09,47.56,55.26,55.34,56.47,55.56,56.59,54.36,57.44,52.08,57.67,50.91,58.63,58.34,58.79,51.15,58.94,56.7,60.65,55.67,62.37,56.74,62.68,58.93}})
 ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][1127]={6,11,6}
 link(769,1127)
 ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][1127]={1,11,1}
 link(771,1127)
 ns.foreverLoot[2886]=ns.foreverLoot[2886] or {}; ns.foreverLoot[2886][1127]={4,11,4}
 link(2886,1127)
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][1127]={1,1,1}
 ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][1127]={1,11,1}
 link(3171,1127)
 ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][1127]={4,11,4}
@@ -1602,10 +2019,12 @@ ns.foreverLoot[2646]=ns.foreverLoot[2646] or {}; ns.foreverLoot[2646][1135]={1,1
 link(2646,1135)
 ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][1135]={1,15,1}
 link(2773,1135)
-add(1138,"Snow Tracker Wolf",6,7,0,{[1426]={49.96,44.42,51.44,45.87}})
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][1138]={2,3,2}
+add(1138,"Snow Tracker Wolf",6,7,0,{[1426]={49.96,44.42,51.41,45.61}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][1138]={1,2,1}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][1138]={4,5,4}
 link(2672,1138)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][1138]={1,3,1}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][1138]={1,2,1}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][1138]={1,5,1}
 link(3300,1138)
 add(1142,"Mosh'Ogg Brute",36,37,0,{[1434]={36.45,31.05,36.88,29.8,36.95,28.9}})
 ns.foreverLoot[1465]=ns.foreverLoot[1465] or {}; ns.foreverLoot[1465][1142]={1,39,1}
@@ -1687,6 +2106,17 @@ ns.foreverLoot[1512]=ns.foreverLoot[1512] or {}; ns.foreverLoot[1512][1163]={1,1
 link(1512,1163)
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1163]={1,1,3}
 link(2589,1163)
+add(1165,"Stonesplinter Geomancer",17,18,0,{[1432]={67.47,59.76,68.31,62.54,69.6,67.49,70.04,59.94,70.23,62.52,70.57,64.39,70.71,66.47,70.74,65.47,71.19,60.94,73.23,64.4}})
+ns.foreverLoot[955]=ns.foreverLoot[955] or {}; ns.foreverLoot[955][1165]={1,16,1}
+link(955,1165)
+ns.foreverLoot[1815]=ns.foreverLoot[1815] or {}; ns.foreverLoot[1815][1165]={1,16,1}
+link(1815,1165)
+ns.foreverLoot[2287]=ns.foreverLoot[2287] or {}; ns.foreverLoot[2287][1165]={1,16,1}
+link(2287,1165)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1165]={3,16,6}
+link(2589,1165)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1165]={5,16,7}
+link(2592,1165)
 add(1166,"Stonesplinter Seer",13,14,0,{[1432]={29.98,80.2}})
 ns.foreverLoot[1506]=ns.foreverLoot[1506] or {}; ns.foreverLoot[1506][1166]={1,2,1}
 link(1506,1166)
@@ -1694,12 +2124,23 @@ ns.foreverLoot[1516]=ns.foreverLoot[1516] or {}; ns.foreverLoot[1516][1166]={1,2
 link(1516,1166)
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1166]={1,2,2}
 link(2589,1166)
-add(1172,"Tunnel Rat Vermin",10,11,0,{[1432]={36.08,18.43,37.01,17.28}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1172]={1,1,3}
+add(1167,"Stonesplinter Digger",18,19,0,{[1432]={66.6,60.51,69.1,59.26,69.96,62.7,70.26,59.86,70.37,61.62,70.62,64.1,70.72,67.26,73.21,64.45}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1167]={5,13,10}
+link(2589,1167)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1167]={1,13,2}
+link(2592,1167)
+add(1172,"Tunnel Rat Vermin",10,11,0,{[1432]={33.35,12.46,36.21,18.36,37.01,17.28,38.48,19.01}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1172]={1,3,3}
 link(2589,1172)
-add(1173,"Tunnel Rat Scout",10,11,0,{[1432]={35.09,16.17}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1173]={1,1,2}
+ns.foreverLoot[4537]=ns.foreverLoot[4537] or {}; ns.foreverLoot[4537][1172]={1,3,1}
+link(4537,1172)
+add(1173,"Tunnel Rat Scout",10,11,0,{[1432]={24.88,30.61,35.09,16.17}})
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][1173]={1,2,1}
+link(1181,1173)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1173]={1,2,2}
 link(2589,1173)
+ns.foreverLoot[6506]=ns.foreverLoot[6506] or {}; ns.foreverLoot[6506][1173]={1,2,1}
+link(6506,1173)
 add(1174,"Tunnel Rat Geomancer",12,13,0,{[1432]={35.55,21.89,35.77,20.23,36.21,26.83,36.32,24.75}})
 ns.foreverLoot[1514]=ns.foreverLoot[1514] or {}; ns.foreverLoot[1514][1174]={1,9,1}
 link(1514,1174)
@@ -1726,11 +2167,41 @@ ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1177]={2,5
 link(2589,1177)
 ns.foreverLoot[4537]=ns.foreverLoot[4537] or {}; ns.foreverLoot[4537][1177]={1,5,1}
 link(4537,1177)
+add(1178,"Mo'grosh Ogre",18,18,1,{[1432]={66.99,21.3,70.6,24.61,71.83,23.85,73.2,19.82,74.26,20.0}})
+ns.foreverLoot[1794]=ns.foreverLoot[1794] or {}; ns.foreverLoot[1794][1178]={1,4,1}
+link(1794,1178)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1178]={1,4,3}
+link(2589,1178)
+ns.foreverLoot[2822]=ns.foreverLoot[2822] or {}; ns.foreverLoot[2822][1178]={1,4,1}
+link(2822,1178)
+add(1179,"Mo'grosh Enforcer",18,19,1,{[1432]={68.3,23.09,71.06,23.52,71.26,21.48,71.77,19.74,73.24,24.99,74.13,20.71,75.06,19.76}})
+ns.foreverLoot[858]=ns.foreverLoot[858] or {}; ns.foreverLoot[858][1179]={1,4,1}
+link(858,1179)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1179]={3,4,4}
+link(2592,1179)
+add(1180,"Mo'grosh Brute",19,20,1,{[1432]={72.14,24.3,73.53,25.23,75.66,17.63,76.35,15.86,77.51,17.54,78.27,15.75}})
+ns.foreverLoot[1812]=ns.foreverLoot[1812] or {}; ns.foreverLoot[1812][1180]={1,9,1}
+link(1812,1180)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1180]={2,9,7}
+link(2589,1180)
+ns.foreverLoot[2988]=ns.foreverLoot[2988] or {}; ns.foreverLoot[2988][1180]={1,9,1}
+link(2988,1180)
+add(1181,"Mo'grosh Shaman",18,19,1,{[1432]={64.77,19.99,72.74,23.34,73.37,19.86,74.13,20.7,75.06,19.75}})
+ns.foreverLoot[1206]=ns.foreverLoot[1206] or {}; ns.foreverLoot[1206][1181]={1,2,1}
+link(1206,1181)
+ns.foreverLoot[2216]=ns.foreverLoot[2216] or {}; ns.foreverLoot[2216][1181]={1,2,1}
+link(2216,1181)
+add(1183,"Mo'grosh Mystic",19,20,1,{[1432]={75.57,17.56,76.41,16.1,78.44,15.62}})
+ns.foreverLoot[1741]=ns.foreverLoot[1741] or {}; ns.foreverLoot[1741][1183]={1,2,1}
+link(1741,1183)
 add(1186,"Elder Black Bear",11,12,0,{[1432]={21.91,72.02,29.54,13.84,29.65,32.46}})
 ns.foreverLoot[3170]=ns.foreverLoot[3170] or {}; ns.foreverLoot[3170][1186]={2,2,2}
 link(3170,1186)
 ns.foreverLoot[3173]=ns.foreverLoot[3173] or {}; ns.foreverLoot[3173][1186]={1,2,1}
 link(3173,1186)
+add(1189,"Black Bear Patriarch",16,17,0,{[1432]={64.13,29.29}})
+ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][1189]={1,1,1}
+link(11406,1189)
 add(1190,"Mountain Boar",10,11,0,{[1432]={29.65,32.46,29.67,17.23,30.33,36.3,31.01,15.82,35.12,35.34}})
 ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][1190]={4,4,4}
 link(769,1190)
@@ -1740,6 +2211,11 @@ ns.foreverLoot[2677]=ns.foreverLoot[2677] or {}; ns.foreverLoot[2677][1190]={1,4
 link(2677,1190)
 ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][1190]={1,4,1}
 link(3172,1190)
+add(1191,"Mangy Mountain Boar",14,15,0,{[1432]={64.54,66.03,64.95,62.46,65.2,63.84}})
+ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][1191]={1,1,1}
+link(769,1191)
+ns.foreverLoot[3172]=ns.foreverLoot[3172] or {}; ns.foreverLoot[3172][1191]={1,1,1}
+link(3172,1191)
 add(1195,"Forest Lurker",10,11,0,{[1432]={27.39,21.58,31.86,17.05,32.8,38.85,34.57,54.61}})
 ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][1195]={2,6,2}
 link(1081,1195)
@@ -1784,6 +2260,9 @@ ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1211]={2,1
 link(2589,1211)
 ns.foreverLoot[3370]=ns.foreverLoot[3370] or {}; ns.foreverLoot[3370][1211]={1,12,1}
 link(3370,1211)
+add(1258,"Black Ravager Mastiff",25,26,0,{[1431]={66.86,33.54,68.06,35.6}})
+ns.foreverLoot[3402]=ns.foreverLoot[3402] or {}; ns.foreverLoot[3402][1258]={1,1,1}
+link(3402,1258)
 add(1271,"Old Icebeard",11,11,1,{[1426]={37.27,51.92,37.94,53.79}})
 ns.foreverLoot[1497]=ns.foreverLoot[1497] or {}; ns.foreverLoot[1497][1271]={1,2,1}
 link(1497,1271)
@@ -1794,6 +2273,13 @@ link(3013,1271)
 add(1388,"Vagash",11,11,1,{[1426]={62.33,46.62}})
 ns.foreverLoot[6513]=ns.foreverLoot[6513] or {}; ns.foreverLoot[6513][1388]={1,1,1}
 link(6513,1388)
+add(1393,"Berserk Trogg",19,20,0,{[1432]={70.24,62.71,70.79,64.65}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1393]={1,4,1}
+link(2589,1393)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1393]={1,4,2}
+link(2592,1393)
+ns.foreverLoot[5109]=ns.foreverLoot[5109] or {}; ns.foreverLoot[5109][1393]={1,4,1}
+link(5109,1393)
 add(1397,"Frostmane Seer",8,9,0,{[1426]={40.96,34.64,41.58,43.81,41.75,35.66,42.57,33.85,42.97,35.81}})
 ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][1397]={1,24,1}
 link(117,1397)
@@ -1811,6 +2297,11 @@ ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1397]={6,2
 link(2589,1397)
 ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][1397]={1,24,1}
 link(3013,1397)
+add(1417,"Young Wetlands Crocolisk",21,22,0,{[1437]={14.31,48.02,18.44,45.41,19.49,44.88,20.95,44.44,58.08,49.69,58.57,51.34,59.18,52.36,61.96,57.16,63.36,65.18,63.92,75.33}})
+ns.foreverLoot[770]=ns.foreverLoot[770] or {}; ns.foreverLoot[770][1417]={2,6,2}
+link(770,1417)
+ns.foreverLoot[3667]=ns.foreverLoot[3667] or {}; ns.foreverLoot[3667][1417]={3,6,3}
+link(3667,1417)
 add(1425,"Grizlak",15,15,4,{[1432]={35.09,27.65}})
 ns.foreverLoot[2284]=ns.foreverLoot[2284] or {}; ns.foreverLoot[2284][1425]={1,1,1}
 link(2284,1425)
@@ -2100,40 +2591,42 @@ ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][1526]={1,2
 link(2774,1526)
 ns.foreverLoot[4604]=ns.foreverLoot[4604] or {}; ns.foreverLoot[4604][1526]={1,20,1}
 link(4604,1526)
-add(1529,"Bleeding Horror",9,10,0,{[1420]={74.19,62.69,74.98,61.33,76.4,62.05,76.55,59.8,76.96,61.35,77.88,59.39}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][1529]={1,18,1}
+add(1529,"Bleeding Horror",9,10,0,{[1420]={74.19,62.69,74.9,59.63,74.9,61.53,76.51,62.21,76.55,59.8,76.8,61.26,77.88,59.39}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][1529]={1,24,1}
 link(159,1529)
-ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][1529]={1,18,1}
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][1529]={1,24,1}
 link(1416,1529)
-ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][1529]={1,18,1}
+ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][1529]={1,24,1}
 link(1419,1529)
-ns.foreverLoot[1423]=ns.foreverLoot[1423] or {}; ns.foreverLoot[1423][1529]={1,18,1}
+ns.foreverLoot[1423]=ns.foreverLoot[1423] or {}; ns.foreverLoot[1423][1529]={1,24,1}
 link(1423,1529)
-ns.foreverLoot[1427]=ns.foreverLoot[1427] or {}; ns.foreverLoot[1427][1529]={1,18,1}
+ns.foreverLoot[1427]=ns.foreverLoot[1427] or {}; ns.foreverLoot[1427][1529]={1,24,1}
 link(1427,1529)
-ns.foreverLoot[1429]=ns.foreverLoot[1429] or {}; ns.foreverLoot[1429][1529]={1,18,1}
+ns.foreverLoot[1429]=ns.foreverLoot[1429] or {}; ns.foreverLoot[1429][1529]={1,24,1}
 link(1429,1529)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1529]={5,18,6}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1529]={6,24,8}
 link(2589,1529)
-ns.foreverLoot[2644]=ns.foreverLoot[2644] or {}; ns.foreverLoot[2644][1529]={1,18,1}
+ns.foreverLoot[2644]=ns.foreverLoot[2644] or {}; ns.foreverLoot[2644][1529]={1,24,1}
 link(2644,1529)
-ns.foreverLoot[4604]=ns.foreverLoot[4604] or {}; ns.foreverLoot[4604][1529]={1,18,1}
+ns.foreverLoot[4604]=ns.foreverLoot[4604] or {}; ns.foreverLoot[4604][1529]={2,24,2}
 link(4604,1529)
-ns.foreverLoot[6514]=ns.foreverLoot[6514] or {}; ns.foreverLoot[6514][1529]={1,18,1}
+ns.foreverLoot[6514]=ns.foreverLoot[6514] or {}; ns.foreverLoot[6514][1529]={1,24,1}
 link(6514,1529)
 add(1531,"Ame égarée",7,7,4,{[1420]={53.4,45.51}})
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1531]={1,1,2}
 link(2589,1531)
 ns.foreverLoot[5572]=ns.foreverLoot[5572] or {}; ns.foreverLoot[5572][1531]={1,1,1}
 link(5572,1531)
-add(1532,"Wandering Spirit",10,11,0,{[1420]={74.16,61.29,75.88,61.33,76.54,60.95,77.45,58.97,77.89,61.22}})
-ns.foreverLoot[1514]=ns.foreverLoot[1514] or {}; ns.foreverLoot[1514][1532]={1,15,1}
+add(1532,"Wandering Spirit",10,11,0,{[1420]={74.29,61.34,75.16,58.5,75.19,59.75,75.92,61.46,76.54,60.95,77.45,58.97,77.62,61.3}})
+ns.foreverLoot[1514]=ns.foreverLoot[1514] or {}; ns.foreverLoot[1514][1532]={1,23,1}
 link(1514,1532)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1532]={7,15,11}
+ns.foreverLoot[1515]=ns.foreverLoot[1515] or {}; ns.foreverLoot[1515][1532]={1,23,1}
+link(1515,1532)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1532]={9,23,15}
 link(2589,1532)
-ns.foreverLoot[2958]=ns.foreverLoot[2958] or {}; ns.foreverLoot[2958][1532]={1,15,1}
+ns.foreverLoot[2958]=ns.foreverLoot[2958] or {}; ns.foreverLoot[2958][1532]={1,23,1}
 link(2958,1532)
-ns.foreverLoot[4604]=ns.foreverLoot[4604] or {}; ns.foreverLoot[4604][1532]={1,15,1}
+ns.foreverLoot[4604]=ns.foreverLoot[4604] or {}; ns.foreverLoot[4604][1532]={2,23,2}
 link(4604,1532)
 add(1535,"Guerrière écarlate",6,7,0,{[1420]={31.7,46.1,31.9,47.2,32.9,46.5,33.5,48.8,35.0,49.1}})
 ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][1535]={1,3,1}
@@ -2173,23 +2666,23 @@ ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][1545]={1,1,1}
 link(779,1545)
 ns.foreverLoot[3325]=ns.foreverLoot[3325] or {}; ns.foreverLoot[3325][1545]={1,1,1}
 link(3325,1545)
-add(1547,"Sombredogue décrépit",5,6,0,{[1420]={40.36,45.04,40.5,41.2,49.5,49.5,51.0,51.5,55.5,53.7,56.7,53.4,58.2,51.4,60.0,55.8,60.9,36.8,62.71,54.41,63.0,50.7,64.8,53.0,67.33,53.25,69.08,55.3,69.1,63.61}})
+add(1547,"Decrepit Darkhound",5,6,0,{[1420]={40.36,45.04,40.5,41.2,49.5,49.5,51.0,51.5,55.5,53.7,56.7,53.4,58.2,51.4,60.0,55.8,60.9,36.8,62.71,54.41,63.0,50.7,64.8,53.0,67.33,53.25,69.08,55.3,69.1,63.61}})
 ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][1547]={7,12,7}
 link(2672,1547)
 ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][1547]={1,12,1}
 link(3299,1547)
 ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][1547]={4,12,4}
 link(3300,1547)
-add(1548,"Cursed Darkhound",7,8,0,{[1420]={40.5,42.2,44.78,48.56,46.41,46.18,47.11,47.07,47.16,50.18,47.3,48.1,47.5,45.4,47.77,49.08,48.37,50.52,49.8,49.4,53.51,73.41,53.71,62.71,55.13,70.53,59.13,62.5,59.9,59.8,67.08,58.13,70.57,56.22,71.17,52.79,74.27,54.01,75.03,51.11,75.58,54.61,77.9,68.6,81.9,72.1}})
-ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][1548]={1,16,1}
+add(1548,"Cursed Darkhound",7,8,0,{[1420]={40.5,42.2,44.78,48.56,46.41,46.18,47.11,47.07,47.16,50.18,47.3,48.1,47.5,45.4,47.77,49.08,48.37,50.52,49.8,49.4,53.51,73.41,53.71,62.71,55.13,70.53,59.13,62.5,59.9,59.8,67.08,58.13,70.57,56.22,71.17,52.79,71.61,61.67,74.27,54.01,75.03,51.11,75.58,54.61,77.9,68.6,81.9,72.1}})
+ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][1548]={1,17,1}
 link(818,1548)
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][1548]={11,16,11}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][1548]={12,17,12}
 link(2672,1548)
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][1548]={2,16,2}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][1548]={3,17,3}
 link(3299,1548)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][1548]={1,16,1}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][1548]={1,17,1}
 link(3300,1548)
-ns.foreverLoot[8178]=ns.foreverLoot[8178] or {}; ns.foreverLoot[8178][1548]={1,16,1}
+ns.foreverLoot[8178]=ns.foreverLoot[8178] or {}; ns.foreverLoot[8178][1548]={1,17,1}
 link(8178,1548)
 add(1551,"Ironjaw Basilisk",43,44,0,{[1434]={41.87,47.84,42.06,49.68}})
 ns.foreverLoot[4093]=ns.foreverLoot[4093] or {}; ns.foreverLoot[4093][1551]={2,7,2}
@@ -2211,9 +2704,11 @@ ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][1553]={7,2
 link(7074,1553)
 ns.foreverLoot[12223]=ns.foreverLoot[12223] or {}; ns.foreverLoot[12223][1553]={9,23,9}
 link(12223,1553)
-add(1554,"Vampiric Duskbat",8,9,0,{[1420]={53.2,63.1,71.17,52.79,73.46,62.38,74.0,65.56,74.37,51.71,74.93,53.11,77.1,48.32,77.72,70.15,78.97,71.4,79.45,70.91,83.37,51.14}})
-ns.foreverLoot[6296]=ns.foreverLoot[6296] or {}; ns.foreverLoot[6296][1554]={1,2,1}
+add(1554,"Vampiric Duskbat",8,9,0,{[1420]={53.2,63.1,68.19,60.31,71.17,52.79,73.46,62.38,74.0,65.56,74.37,51.71,74.93,53.11,77.1,48.32,77.72,70.15,78.97,71.4,79.45,70.91,83.37,51.14}})
+ns.foreverLoot[6296]=ns.foreverLoot[6296] or {}; ns.foreverLoot[6296][1554]={1,3,1}
 link(6296,1554)
+ns.foreverLoot[12223]=ns.foreverLoot[12223] or {}; ns.foreverLoot[12223][1554]={1,3,1}
+link(12223,1554)
 add(1557,"Elder Mistvale Gorilla",40,41,0,{[1434]={30.9,60.0,31.8,67.94,32.0,59.9,32.46,66.37,32.78,61.1,32.95,62.15,33.07,65.16,33.22,63.13,33.62,67.08,33.79,64.52,33.93,66.13,34.29,62.78,34.79,64.37}})
 ns.foreverLoot[4096]=ns.foreverLoot[4096] or {}; ns.foreverLoot[4096][1557]={48,92,48}
 link(4096,1557)
@@ -2356,12 +2851,30 @@ add(1713,"Elder Shadowmaw Panther",42,42,0,{[1434]={31.66,59.2,36.49,55.58}})
 ns.foreverLoot[1688]=ns.foreverLoot[1688] or {}; ns.foreverLoot[1688][1713]={1,1,1}
 link(1688,1713)
 ns.foreverSkinning[4234]=ns.foreverSkinning[4234] or {}; ns.foreverSkinning[4234][1713]={1,1,1}
+add(1725,"Defias Watchman",17,18,1,{[1415]={41.04,79.68}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1725]={1,4,4}
+link(2589,1725)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1725]={1,4,3}
+link(2592,1725)
+ns.foreverLoot[7997]=ns.foreverLoot[7997] or {}; ns.foreverLoot[7997][1725]={1,4,1}
+link(7997,1725)
+add(1727,"Defias Worker",16,17,0,{[1415]={41.07,79.76}})
+ns.foreverLoot[414]=ns.foreverLoot[414] or {}; ns.foreverLoot[414][1727]={1,12,1}
+link(414,1727)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1727]={1,12,2}
+link(2589,1727)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1727]={1,12,1}
+link(2592,1727)
+ns.foreverLoot[2771]=ns.foreverLoot[2771] or {}; ns.foreverLoot[2771][1727]={1,12,5}
+link(2771,1727)
+ns.foreverLoot[2974]=ns.foreverLoot[2974] or {}; ns.foreverLoot[2974][1727]={1,12,1}
+link(2974,1727)
 add(1753,"Œil-de-ver",10,10,0,{[1420]={58.58,31.14}})
 ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][1753]={1,2,1}
 link(1412,1753)
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1753]={1,2,2}
 link(2589,1753)
-add(1756,"Stormwind Royal Guard",60,60,1,{[1453]={79.77,38.02,79.88,39.7}})
+add(1756,"Stormwind Royal Guard",60,60,1,{[1453]={73.33,46.36,74.12,45.4,75.18,30.41,75.84,43.34,79.77,38.02,79.88,39.7}})
 ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][1756]={5,8,6}
 ns.foreverSkinning[15416]=ns.foreverSkinning[15416] or {}; ns.foreverSkinning[15416][1756]={3,8,3}
 add(1765,"Worg",10,11,0,{[1421]={46.32,44.54,46.75,45.52,48.06,48.03,65.48,5.22,67.93,4.84,68.3,6.7,68.9,8.1}})
@@ -2422,35 +2935,37 @@ ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][1768]={19,
 link(5523,1768)
 ns.foreverLoot[6289]=ns.foreverLoot[6289] or {}; ns.foreverLoot[6289][1768]={2,44,4}
 link(6289,1768)
-add(1769,"Moonrage Whitescalp",10,11,0,{[1421]={49.24,34.08,49.25,36.9,50.1,40.28,50.29,39.08,51.5,42.49,51.56,25.22,51.72,44.56,54.57,45.19}})
-ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][1769]={1,9,1}
+add(1769,"Moonrage Whitescalp",10,11,0,{[1421]={48.27,40.52,49.24,34.08,49.25,36.9,50.1,40.28,50.29,39.08,51.5,42.49,51.56,25.22,51.72,44.56,54.57,45.19}})
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][1769]={1,10,1}
 link(1416,1769)
-ns.foreverLoot[2214]=ns.foreverLoot[2214] or {}; ns.foreverLoot[2214][1769]={1,9,1}
+ns.foreverLoot[2214]=ns.foreverLoot[2214] or {}; ns.foreverLoot[2214][1769]={1,10,1}
 link(2214,1769)
-ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][1769]={1,9,1}
+ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][1769]={1,10,1}
 link(2773,1769)
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][1769]={2,2,2}
-ns.foreverLoot[3643]=ns.foreverLoot[3643] or {}; ns.foreverLoot[3643][1769]={1,9,1}
+ns.foreverLoot[3643]=ns.foreverLoot[3643] or {}; ns.foreverLoot[3643][1769]={1,10,1}
 link(3643,1769)
-ns.foreverLoot[6519]=ns.foreverLoot[6519] or {}; ns.foreverLoot[6519][1769]={1,9,1}
+ns.foreverLoot[6519]=ns.foreverLoot[6519] or {}; ns.foreverLoot[6519][1769]={1,10,1}
 link(6519,1769)
-add(1770,"Coureur sombre Ragelune",11,12,0,{[1421]={52.79,28.58}})
+add(1770,"Moonrage Darkrunner",11,12,0,{[1421]={52.79,28.58}})
 ns.foreverLoot[2287]=ns.foreverLoot[2287] or {}; ns.foreverLoot[2287][1770]={1,2,1}
 link(2287,1770)
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][1770]={4,4,4}
-add(1778,"Ferocious Grizzled Bear",11,12,0,{[1421]={46.18,26.13,46.89,45.53,46.97,32.28,47.16,19.27,47.35,23.98,50.1,36.47,51.01,38.19,51.02,45.93,51.31,42.87,51.72,47.88,53.38,46.86,53.58,39.33,54.71,44.19}})
+add(1778,"Ferocious Grizzled Bear",11,12,0,{[1421]={44.97,47.82,46.18,26.13,46.89,45.53,46.97,32.28,47.16,19.27,47.35,23.98,50.1,36.47,50.3,42.69,51.01,38.19,51.02,45.93,51.31,42.87,51.72,47.88,53.38,46.86,53.58,39.33,54.71,44.19}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][1778]={1,1,1}
-ns.foreverLoot[2940]=ns.foreverLoot[2940] or {}; ns.foreverLoot[2940][1778]={2,17,2}
+ns.foreverLoot[2940]=ns.foreverLoot[2940] or {}; ns.foreverLoot[2940][1778]={2,19,2}
 link(2940,1778)
-ns.foreverLoot[3169]=ns.foreverLoot[3169] or {}; ns.foreverLoot[3169][1778]={3,17,3}
+ns.foreverLoot[2967]=ns.foreverLoot[2967] or {}; ns.foreverLoot[2967][1778]={1,19,1}
+link(2967,1778)
+ns.foreverLoot[3169]=ns.foreverLoot[3169] or {}; ns.foreverLoot[3169][1778]={3,19,3}
 link(3169,1778)
-ns.foreverLoot[3170]=ns.foreverLoot[3170] or {}; ns.foreverLoot[3170][1778]={4,17,4}
+ns.foreverLoot[3170]=ns.foreverLoot[3170] or {}; ns.foreverLoot[3170][1778]={4,19,4}
 link(3170,1778)
-ns.foreverLoot[3173]=ns.foreverLoot[3173] or {}; ns.foreverLoot[3173][1778]={11,17,11}
+ns.foreverLoot[3173]=ns.foreverLoot[3173] or {}; ns.foreverLoot[3173][1778]={13,19,13}
 link(3173,1778)
-ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][1778]={1,17,1}
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][1778]={1,19,1}
 link(5635,1778)
-ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][1778]={1,17,1}
+ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][1778]={1,19,1}
 link(11406,1778)
 add(1780,"Rôdeuse des sous-bois",12,13,0,{[1421]={35.36,12.24,35.65,14.2,37.02,15.34}})
 ns.foreverLoot[3167]=ns.foreverLoot[3167] or {}; ns.foreverLoot[3167][1780]={4,8,4}
@@ -2468,44 +2983,91 @@ ns.foreverLoot[4293]=ns.foreverLoot[4293] or {}; ns.foreverLoot[4293][1781]={1,8
 link(4293,1781)
 ns.foreverLoot[5465]=ns.foreverLoot[5465] or {}; ns.foreverLoot[5465][1781]={5,8,7}
 link(5465,1781)
-add(1783,"Skeletal Flayer",50,51,0,{[1422]={38.4,53.63,38.49,55.04,46.82,80.43,47.21,82.06,49.73,75.21,49.81,76.78,50.4,80.36,50.85,75.67}})
-ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][1783]={1,6,1}
+add(1783,"Skeletal Flayer",50,51,0,{[1422]={38.4,53.63,38.49,55.04,46.82,80.43,47.08,81.75,48.27,82.34,48.97,80.51,49.81,76.78,49.9,75.58,50.3,80.26,50.85,75.67,50.97,77.06}})
+ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][1783]={2,16,2}
 link(7972,1783)
-ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1783]={2,6,3}
+ns.foreverLoot[9296]=ns.foreverLoot[9296] or {}; ns.foreverLoot[9296][1783]={1,16,1}
+link(9296,1783)
+ns.foreverLoot[13816]=ns.foreverLoot[13816] or {}; ns.foreverLoot[13816][1783]={1,16,1}
+link(13816,1783)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1783]={5,16,8}
 link(14047,1783)
-add(1791,"Slavering Ghoul",50,52,0,{[1422]={38.48,54.64,49.73,75.21,49.85,77.64,50.85,75.67}})
-ns.foreverLoot[3974]=ns.foreverLoot[3974] or {}; ns.foreverLoot[3974][1791]={1,6,1}
+add(1784,"Skeletal Sorcerer",51,52,0,{[1422]={36.03,58.58,37.6,57.33,38.52,53.88,38.76,55.23,53.94,79.71}})
+ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][1784]={1,9,1}
+link(7972,1784)
+ns.foreverLoot[8948]=ns.foreverLoot[8948] or {}; ns.foreverLoot[8948][1784]={1,9,1}
+link(8948,1784)
+ns.foreverLoot[13443]=ns.foreverLoot[13443] or {}; ns.foreverLoot[13443][1784]={1,9,1}
+link(13443,1784)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1784]={3,9,4}
+link(14047,1784)
+ns.foreverLoot[252930]=ns.foreverLoot[252930] or {}; ns.foreverLoot[252930][1784]={1,9,1}
+link(252930,1784)
+ns.foreverLoot[281016]=ns.foreverLoot[281016] or {}; ns.foreverLoot[281016][1784]={1,9,1}
+link(281016,1784)
+add(1787,"Skeletal Executioner",54,55,0,{[1422]={39.62,67.25,43.02,63.52,44.3,62.78,46.88,70.94,48.52,70.2,49.63,66.46}})
+ns.foreverLoot[13819]=ns.foreverLoot[13819] or {}; ns.foreverLoot[13819][1787]={1,7,1}
+link(13819,1787)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1787]={3,7,3}
+link(14047,1787)
+add(1789,"Skeletal Acolyte",55,56,0,{[1422]={39.68,69.02,39.71,67.83,44.49,70.99,46.63,69.08,46.63,70.66,48.17,71.42,48.65,70.25}})
+ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][1789]={1,9,1}
+link(7972,1789)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1789]={3,9,6}
+link(14047,1789)
+add(1791,"Slavering Ghoul",50,52,0,{[1422]={38.48,54.64,48.31,82.31,50.03,75.47,50.3,77.52,50.85,75.67,54.57,79.52}})
+ns.foreverLoot[3974]=ns.foreverLoot[3974] or {}; ns.foreverLoot[3974][1791]={1,11,1}
 link(3974,1791)
-ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][1791]={1,6,1}
+ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][1791]={2,11,2}
 link(6530,1791)
-ns.foreverLoot[10067]=ns.foreverLoot[10067] or {}; ns.foreverLoot[10067][1791]={1,6,1}
+ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][1791]={1,11,1}
+link(7972,1791)
+ns.foreverLoot[8948]=ns.foreverLoot[8948] or {}; ns.foreverLoot[8948][1791]={1,11,1}
+link(8948,1791)
+ns.foreverLoot[10067]=ns.foreverLoot[10067] or {}; ns.foreverLoot[10067][1791]={1,11,1}
 link(10067,1791)
-ns.foreverLoot[13816]=ns.foreverLoot[13816] or {}; ns.foreverLoot[13816][1791]={1,6,1}
+ns.foreverLoot[13816]=ns.foreverLoot[13816] or {}; ns.foreverLoot[13816][1791]={1,11,1}
 link(13816,1791)
-ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1791]={1,6,2}
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1791]={2,11,4}
 link(14047,1791)
 add(1793,"Rotting Ghoul",54,55,0,{[1422]={50.29,60.68,52.82,63.27}})
 ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][1793]={1,5,1}
 link(6530,1793)
 ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][1793]={1,5,1}
 link(7972,1793)
+add(1794,"Soulless Ghoul",54,55,0,{[1422]={40.48,67.83,40.78,66.13,42.4,68.42,44.33,62.9,47.77,70.96,48.23,68.41,49.58,67.31,49.61,68.91}})
+ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][1794]={3,11,3}
+link(6530,1794)
+ns.foreverLoot[8948]=ns.foreverLoot[8948] or {}; ns.foreverLoot[8948][1794]={1,11,1}
+link(8948,1794)
+ns.foreverLoot[13443]=ns.foreverLoot[13443] or {}; ns.foreverLoot[13443][1794]={1,11,1}
+link(13443,1794)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1794]={2,11,4}
+link(14047,1794)
+add(1795,"Searing Ghoul",55,56,0,{[1422]={38.52,68.7,39.48,66.83,41.15,66.8,42.32,68.66,45.92,71.45,47.03,65.54,48.01,70.8,48.89,68.75,49.3,70.07,49.51,65.52}})
+ns.foreverLoot[3992]=ns.foreverLoot[3992] or {}; ns.foreverLoot[3992][1795]={1,15,1}
+link(3992,1795)
+ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][1795]={6,15,6}
+link(6530,1795)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1795]={4,15,5}
+link(14047,1795)
 add(1796,"Freezing Ghoul",55,56,0,{[1422]={50.29,60.68,51.11,62.03}})
 ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][1796]={1,2,1}
 link(6530,1796)
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1796]={1,2,2}
 link(14047,1796)
-add(1797,"Giant Grizzled Bear",12,13,0,{[1421]={47.43,19.86,50.58,66.64,51.06,62.16,51.34,68.53,51.61,53.97,52.28,58.44,52.55,50.85,52.85,58.51,52.85,61.71,54.03,56.42,55.34,52.06}})
+add(1797,"Giant Grizzled Bear",12,13,0,{[1421]={47.43,19.86,50.58,66.64,51.06,62.16,51.34,68.53,51.61,53.97,52.28,58.44,52.55,50.85,52.85,58.51,52.85,61.71,54.03,56.42,54.95,66.06,55.34,52.06}})
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][1797]={1,5,1}
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][1797]={4,5,4}
-ns.foreverLoot[3169]=ns.foreverLoot[3169] or {}; ns.foreverLoot[3169][1797]={4,12,4}
+ns.foreverLoot[3169]=ns.foreverLoot[3169] or {}; ns.foreverLoot[3169][1797]={4,13,4}
 link(3169,1797)
-ns.foreverLoot[3170]=ns.foreverLoot[3170] or {}; ns.foreverLoot[3170][1797]={5,12,5}
+ns.foreverLoot[3170]=ns.foreverLoot[3170] or {}; ns.foreverLoot[3170][1797]={5,13,5}
 link(3170,1797)
-ns.foreverLoot[3173]=ns.foreverLoot[3173] or {}; ns.foreverLoot[3173][1797]={6,12,6}
+ns.foreverLoot[3173]=ns.foreverLoot[3173] or {}; ns.foreverLoot[3173][1797]={7,13,7}
 link(3173,1797)
-ns.foreverLoot[4577]=ns.foreverLoot[4577] or {}; ns.foreverLoot[4577][1797]={1,12,1}
+ns.foreverLoot[4577]=ns.foreverLoot[4577] or {}; ns.foreverLoot[4577][1797]={1,13,1}
 link(4577,1797)
-ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][1797]={1,12,1}
+ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][1797]={1,13,1}
 link(11406,1797)
 add(1815,"Diseased Black Bear",51,52,0,{[1422]={29.7,55.39,29.82,59.28,30.5,60.3,31.14,54.93,32.43,55.54,33.91,53.41,34.28,55.31,34.43,56.31}})
 ns.foreverLoot[11408]=ns.foreverLoot[11408] or {}; ns.foreverLoot[11408][1815]={2,11,2}
@@ -2577,7 +3139,7 @@ ns.foreverLoot[13821]=ns.foreverLoot[13821] or {}; ns.foreverLoot[13821][1835]={
 link(13821,1835)
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1835]={3,17,4}
 link(14047,1835)
-add(1867,"Dalaran Apprentice",13,14,0,{[1421]={48.91,69.41,50.43,60.64,51.98,65.35,52.21,68.38,52.28,64.26,52.45,56.45}})
+add(1867,"Dalaran Apprentice",13,14,0,{[1421]={49.18,68.99,50.43,60.64,51.98,65.35,52.21,68.38,52.28,64.26,52.45,56.45,54.71,61.95,55.98,75.52}})
 ns.foreverLoot[414]=ns.foreverLoot[414] or {}; ns.foreverLoot[414][1867]={1,8,1}
 link(414,1867)
 ns.foreverLoot[1731]=ns.foreverLoot[1731] or {}; ns.foreverLoot[1731][1867]={1,8,1}
@@ -2594,9 +3156,13 @@ ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][1884]={
 link(14047,1884)
 ns.foreverLoot[248699]=ns.foreverLoot[248699] or {}; ns.foreverLoot[248699][1884]={1,8,1}
 link(248699,1884)
-add(1888,"Dalaran Watcher",18,19,0,{[1421]={56.19,78.3,61.26,76.18}})
-ns.foreverLoot[1738]=ns.foreverLoot[1738] or {}; ns.foreverLoot[1738][1888]={1,2,1}
+add(1888,"Dalaran Watcher",18,19,0,{[1421]={56.19,78.3,60.05,75.89,61.26,76.18}})
+ns.foreverLoot[1738]=ns.foreverLoot[1738] or {}; ns.foreverLoot[1738][1888]={1,4,1}
 link(1738,1888)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1888]={1,4,3}
+link(2589,1888)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1888]={1,4,2}
+link(2592,1888)
 add(1890,"Squelette Cliquethorax",2,3,0,{[1420]={31.59,60.45,31.7,63.3,32.57,61.66,32.86,60.01,33.01,63.16,33.66,60.69,34.05,63.03,34.15,61.85,34.51,64.69,35.6,64.3}})
 ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][1890]={1,15,1}
 link(1366,1890)
@@ -2635,14 +3201,14 @@ link(5110,1912)
 add(1919,"Samuel Fipps",5,5,0,{[1420]={36.67,61.65}})
 ns.foreverLoot[2651]=ns.foreverLoot[2651] or {}; ns.foreverLoot[2651][1919]={1,2,1}
 link(2651,1919)
-add(1922,"Gray Forest Wolf",7,8,0,{[1429]={58.85,62.85,59.18,64.29,59.7,65.7,60.82,62.82,61.54,66.4,66.29,68.96,69.41,67.92,74.44,63.13}})
-ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][1922]={8,13,8}
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][1922]={9,12,9}
+add(1922,"Gray Forest Wolf",7,8,0,{[1429]={41.92,67.21,58.67,62.59,59.18,64.29,59.29,65.75,60.82,62.82,61.54,66.4,63.04,63.55,63.42,64.71,66.29,68.96,69.41,67.92,74.44,63.13}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][1922]={8,14,8}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][1922]={12,16,12}
 link(2672,1922)
-ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][1922]={5,13,5}
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][1922]={3,12,3}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][1922]={6,14,6}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][1922]={3,16,3}
 link(3299,1922)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][1922]={2,12,2}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][1922]={3,16,3}
 link(3300,1922)
 add(1941,"Profanateur Poil-Putride",6,7,0,{[1420]={52.96,41.94,53.8,44.8,53.9,43.8,54.37,42.4,55.52,42.63,55.6,39.2,55.72,40.61,56.36,46.43,56.72,44.28,58.0,42.3,58.1,41.3}})
 ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][1941]={1,26,1}
@@ -2687,9 +3253,79 @@ ns.foreverLoot[2453]=ns.foreverLoot[2453] or {}; ns.foreverLoot[2453][1954]={1,5
 link(2453,1954)
 ns.foreverLoot[4605]=ns.foreverLoot[4605] or {}; ns.foreverLoot[4605][1954]={2,5,2}
 link(4605,1954)
-add(1958,"Maître des flots Aileron noir",17,18,0,{[1421]={75.7,31.4,77.7,31.8,78.0,33.0,78.4,30.8,79.2,32.1,80.1,27.8,80.3,30.8,80.8,29.4}})
+add(1958,"Vile Fin Tidecaller",17,18,0,{[1421]={75.7,31.4,77.7,31.8,78.0,33.0,78.4,30.8,79.2,32.1,80.1,27.8,80.3,30.8,80.8,29.4}})
 ns.foreverLoot[730]=ns.foreverLoot[730] or {}; ns.foreverLoot[730][1958]={1,1,1}
 link(730,1958)
+add(1973,"Ravenclaw Guardian",20,21,0,{[1421]={58.05,71.86,59.62,69.95,59.66,71.88}})
+ns.foreverLoot[858]=ns.foreverLoot[858] or {}; ns.foreverLoot[858][1973]={1,12,1}
+link(858,1973)
+ns.foreverLoot[1210]=ns.foreverLoot[1210] or {}; ns.foreverLoot[1210][1973]={1,12,1}
+link(1210,1973)
+ns.foreverLoot[1820]=ns.foreverLoot[1820] or {}; ns.foreverLoot[1820][1973]={1,12,1}
+link(1820,1973)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1973]={4,12,7}
+link(2589,1973)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1973]={3,12,5}
+link(2592,1973)
+ns.foreverLoot[4605]=ns.foreverLoot[4605] or {}; ns.foreverLoot[4605][1973]={1,12,1}
+link(4605,1973)
+add(1974,"Ravenclaw Drudger",19,20,0,{[1421]={57.85,71.71,59.74,70.98,60.36,72.23}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][1974]={1,10,3}
+link(2589,1974)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][1974]={2,10,2}
+link(2592,1974)
+ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][1974]={1,10,1}
+link(6530,1974)
+add(2069,"Moonstalker",14,15,0,{[1439]={49.94,32.67,50.42,36.31,53.19,29.61}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2069]={3,5,5}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2069]={2,5,2}
+add(2070,"Moonstalker Runt",10,17,0,{[1439]={44.39,33.41}})
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2070]={1,1,1}
+add(2102,"Dragonmaw Grunt",20,21,0,{[1437]={47.92,74.62,49.38,79.15,50.22,69.97}})
+ns.foreverLoot[1772]=ns.foreverLoot[1772] or {}; ns.foreverLoot[1772][2102]={1,7,1}
+link(1772,2102)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2102]={2,7,3}
+link(2592,2102)
+ns.foreverLoot[6572]=ns.foreverLoot[6572] or {}; ns.foreverLoot[6572][2102]={1,7,1}
+link(6572,2102)
+ns.foreverLoot[15248]=ns.foreverLoot[15248] or {}; ns.foreverLoot[15248][2102]={1,7,1}
+link(15248,2102)
+add(2103,"Dragonmaw Scout",19,20,0,{[1437]={48.0,74.1,48.04,77.32,48.11,75.93,48.35,78.51,49.54,78.79}})
+ns.foreverLoot[1210]=ns.foreverLoot[1210] or {}; ns.foreverLoot[1210][2103]={1,19,1}
+link(1210,2103)
+ns.foreverLoot[1790]=ns.foreverLoot[1790] or {}; ns.foreverLoot[1790][2103]={1,19,1}
+link(1790,2103)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2103]={2,19,2}
+link(2592,2103)
+ns.foreverLoot[3770]=ns.foreverLoot[3770] or {}; ns.foreverLoot[3770][2103]={1,19,1}
+link(3770,2103)
+ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2103]={1,19,1}
+link(4306,2103)
+add(2163,"Thistle Bear",11,12,0,{[1439]={39.98,40.66,40.64,36.11,43.17,24.97,43.82,28.37,43.84,42.55}})
+ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][2163]={1,5,1}
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2163]={2,5,2}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2163]={2,5,2}
+ns.foreverLoot[3173]=ns.foreverLoot[3173] or {}; ns.foreverLoot[3173][2163]={1,2,1}
+link(3173,2163)
+ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][2163]={1,2,1}
+link(11406,2163)
+ns.foreverLoot[15301]=ns.foreverLoot[15301] or {}; ns.foreverLoot[15301][2163]={1,2,1}
+link(15301,2163)
+add(2164,"Rabid Thistle Bear",13,14,0,{[1439]={46.14,23.99,50.12,35.63,50.25,32.93,51.32,34.08}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2164]={6,6,8}
+ns.foreverLoot[3169]=ns.foreverLoot[3169] or {}; ns.foreverLoot[3169][2164]={2,2,2}
+link(3169,2164)
+add(2168,"Blackwood Warrior",16,17,0,{[1439]={51.28,33.95}})
+ns.foreverLoot[1787]=ns.foreverLoot[1787] or {}; ns.foreverLoot[1787][2168]={1,1,1}
+link(1787,2168)
+add(2205,"Greymist Warrior",15,16,0,{[1439]={36.26,76.41}})
+ns.foreverLoot[730]=ns.foreverLoot[730] or {}; ns.foreverLoot[730][2205]={1,1,1}
+link(730,2205)
+add(2236,"Raging Reef Crawler",20,21,0,{[1439]={33.43,89.41}})
+ns.foreverLoot[3010]=ns.foreverLoot[3010] or {}; ns.foreverLoot[3010][2236]={1,1,1}
+link(3010,2236)
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][2236]={1,1,1}
+link(5523,2236)
 add(2240,"Détrousseur du Syndicat",32,33,0,{[1416]={47.5,79.7,47.8,81.4,48.9,81.2,56.33,65.92}})
 ns.foreverLoot[1708]=ns.foreverLoot[1708] or {}; ns.foreverLoot[1708][2240]={1,6,1}
 link(1708,2240)
@@ -2715,24 +3351,32 @@ ns.foreverLoot[5113]=ns.foreverLoot[5113] or {}; ns.foreverLoot[5113][2242]={2,1
 link(5113,2242)
 ns.foreverLoot[5775]=ns.foreverLoot[5775] or {}; ns.foreverLoot[5775][2242]={1,18,1}
 link(5775,2242)
-add(2244,"Syndicate Shadow Mage",21,22,0,{[1424]={65.43,48.62,75.22,40.22,75.82,42.51,76.85,43.23,78.71,43.5,78.97,47.1,79.72,42.1,79.88,39.77,79.96,43.48,80.0,45.06,80.79,46.76}})
-ns.foreverLoot[789]=ns.foreverLoot[789] or {}; ns.foreverLoot[789][2244]={1,13,1}
+add(2244,"Syndicate Shadow Mage",21,22,0,{[1424]={65.43,48.62,75.22,40.22,75.82,42.51,76.77,41.94,76.85,43.23,78.71,43.5,78.72,45.79,79.26,42.09,79.36,46.98,79.94,39.66,79.96,43.48,80.32,44.82,80.79,46.76,81.76,45.67,81.84,39.7}})
+ns.foreverLoot[422]=ns.foreverLoot[422] or {}; ns.foreverLoot[422][2244]={1,32,1}
+link(422,2244)
+ns.foreverLoot[789]=ns.foreverLoot[789] or {}; ns.foreverLoot[789][2244]={1,32,1}
 link(789,2244)
-ns.foreverLoot[929]=ns.foreverLoot[929] or {}; ns.foreverLoot[929][2244]={1,13,1}
+ns.foreverLoot[929]=ns.foreverLoot[929] or {}; ns.foreverLoot[929][2244]={1,32,1}
 link(929,2244)
-ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2244]={2,13,4}
+ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][2244]={1,32,1}
+link(1205,2244)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2244]={5,32,8}
 link(2592,2244)
-ns.foreverLoot[3385]=ns.foreverLoot[3385] or {}; ns.foreverLoot[3385][2244]={1,13,1}
+ns.foreverLoot[3385]=ns.foreverLoot[3385] or {}; ns.foreverLoot[3385][2244]={1,32,1}
 link(3385,2244)
-ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2244]={2,13,2}
+ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2244]={2,32,2}
 link(4306,2244)
-ns.foreverLoot[7363]=ns.foreverLoot[7363] or {}; ns.foreverLoot[7363][2244]={1,13,1}
+ns.foreverLoot[7363]=ns.foreverLoot[7363] or {}; ns.foreverLoot[7363][2244]={1,32,1}
 link(7363,2244)
-ns.foreverLoot[211784]=ns.foreverLoot[211784] or {}; ns.foreverLoot[211784][2244]={1,13,1}
+ns.foreverLoot[9805]=ns.foreverLoot[9805] or {}; ns.foreverLoot[9805][2244]={1,32,1}
+link(9805,2244)
+ns.foreverLoot[14175]=ns.foreverLoot[14175] or {}; ns.foreverLoot[14175][2244]={1,32,1}
+link(14175,2244)
+ns.foreverLoot[211784]=ns.foreverLoot[211784] or {}; ns.foreverLoot[211784][2244]={1,32,1}
 link(211784,2244)
-ns.foreverLoot[248683]=ns.foreverLoot[248683] or {}; ns.foreverLoot[248683][2244]={1,13,1}
+ns.foreverLoot[248683]=ns.foreverLoot[248683] or {}; ns.foreverLoot[248683][2244]={1,32,1}
 link(248683,2244)
-add(2248,"Yéti des grottes",30,31,0,{[1424]={36.54,43.07,42.8,31.7,43.5,25.5,43.65,30.75,43.8,27.0,44.5,27.8,44.9,25.2,45.0,26.8,45.18,28.96,45.27,31.21,45.33,30.08,46.3,31.9,47.4,30.8,47.52,31.96,47.68,34.35}})
+add(2248,"Cave Yeti",30,31,0,{[1424]={36.54,43.07,42.8,31.7,43.5,25.5,43.65,30.75,43.8,27.0,44.5,27.8,44.9,25.2,45.0,26.8,45.18,28.96,45.27,31.21,45.33,30.08,46.3,31.9,47.4,30.8,47.52,31.96,47.68,34.35}})
 ns.foreverLoot[1708]=ns.foreverLoot[1708] or {}; ns.foreverLoot[1708][2248]={2,22,2}
 link(1708,2248)
 ns.foreverLoot[1710]=ns.foreverLoot[1710] or {}; ns.foreverLoot[1710][2248]={2,22,2}
@@ -2768,37 +3412,53 @@ ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2254]={6,1
 link(4306,2254)
 ns.foreverLoot[9848]=ns.foreverLoot[9848] or {}; ns.foreverLoot[9848][2254]={1,16,1}
 link(9848,2254)
-add(2260,"Syndicate Rogue",21,22,0,{[1424]={75.22,40.22,76.03,42.45,79.14,42.0,80.18,43.43,80.79,46.76,81.86,43.51}})
-ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2260]={4,7,6}
+add(2260,"Syndicate Rogue",21,22,0,{[1424]={75.2,40.3,76.03,42.45,76.77,41.94,77.94,43.04,77.95,44.64,79.14,42.0,80.14,45.62,80.18,43.43,80.72,47.2,81.9,46.04,82.05,43.2}})
+ns.foreverLoot[929]=ns.foreverLoot[929] or {}; ns.foreverLoot[929][2260]={1,18,1}
+link(929,2260)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2260]={6,18,9}
 link(2592,2260)
-ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2260]={2,7,2}
+ns.foreverLoot[3193]=ns.foreverLoot[3193] or {}; ns.foreverLoot[3193][2260]={1,18,1}
+link(3193,2260)
+ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2260]={2,18,2}
 link(4306,2260)
-add(2261,"Syndicate Watchman",20,21,0,{[1424]={65.58,48.61,67.04,46.33,75.22,40.22,75.62,42.48,76.3,46.82,76.94,45.31,77.93,40.48,78.44,41.75,79.37,42.63,79.46,44.43,79.5,40.16,79.54,46.81,80.37,41.34,80.96,43.66,81.92,43.43,81.92,44.65,82.21,41.76}})
-ns.foreverLoot[422]=ns.foreverLoot[422] or {}; ns.foreverLoot[422][2261]={2,40,2}
+add(2261,"Syndicate Watchman",20,21,0,{[1424]={65.58,48.61,67.04,46.33,75.22,40.22,75.62,42.48,75.96,41.49,76.3,46.82,77.01,45.27,77.93,40.48,77.94,43.04,78.44,41.75,79.46,44.43,79.52,40.34,79.65,46.84,79.84,42.53,80.15,45.59,80.37,41.34,80.99,43.76,81.92,44.65,81.99,43.44,82.26,41.78}})
+ns.foreverLoot[422]=ns.foreverLoot[422] or {}; ns.foreverLoot[422][2261]={2,73,2}
 link(422,2261)
-ns.foreverLoot[1206]=ns.foreverLoot[1206] or {}; ns.foreverLoot[1206][2261]={1,40,1}
+ns.foreverLoot[929]=ns.foreverLoot[929] or {}; ns.foreverLoot[929][2261]={1,73,1}
+link(929,2261)
+ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][2261]={1,73,1}
+link(1205,2261)
+ns.foreverLoot[1206]=ns.foreverLoot[1206] or {}; ns.foreverLoot[1206][2261]={2,73,2}
 link(1206,2261)
-ns.foreverLoot[1766]=ns.foreverLoot[1766] or {}; ns.foreverLoot[1766][2261]={1,40,1}
+ns.foreverLoot[1753]=ns.foreverLoot[1753] or {}; ns.foreverLoot[1753][2261]={1,73,1}
+link(1753,2261)
+ns.foreverLoot[1766]=ns.foreverLoot[1766] or {}; ns.foreverLoot[1766][2261]={1,73,1}
 link(1766,2261)
-ns.foreverLoot[1767]=ns.foreverLoot[1767] or {}; ns.foreverLoot[1767][2261]={1,40,1}
+ns.foreverLoot[1767]=ns.foreverLoot[1767] or {}; ns.foreverLoot[1767][2261]={1,73,1}
 link(1767,2261)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2261]={2,40,6}
+ns.foreverLoot[1769]=ns.foreverLoot[1769] or {}; ns.foreverLoot[1769][2261]={1,73,1}
+link(1769,2261)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2261]={5,73,14}
 link(2589,2261)
-ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2261]={7,40,10}
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2261]={16,73,23}
 link(2592,2261)
-ns.foreverLoot[3385]=ns.foreverLoot[3385] or {}; ns.foreverLoot[3385][2261]={1,40,1}
+ns.foreverLoot[3385]=ns.foreverLoot[3385] or {}; ns.foreverLoot[3385][2261]={1,73,1}
 link(3385,2261)
-ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2261]={1,40,1}
+ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2261]={6,73,6}
 link(4306,2261)
-ns.foreverLoot[6570]=ns.foreverLoot[6570] or {}; ns.foreverLoot[6570][2261]={1,40,1}
+ns.foreverLoot[6570]=ns.foreverLoot[6570] or {}; ns.foreverLoot[6570][2261]={1,73,1}
 link(6570,2261)
-ns.foreverLoot[9780]=ns.foreverLoot[9780] or {}; ns.foreverLoot[9780][2261]={1,40,1}
+ns.foreverLoot[9778]=ns.foreverLoot[9778] or {}; ns.foreverLoot[9778][2261]={1,73,1}
+link(9778,2261)
+ns.foreverLoot[9780]=ns.foreverLoot[9780] or {}; ns.foreverLoot[9780][2261]={1,73,1}
 link(9780,2261)
-ns.foreverLoot[211853]=ns.foreverLoot[211853] or {}; ns.foreverLoot[211853][2261]={1,40,1}
+ns.foreverLoot[211784]=ns.foreverLoot[211784] or {}; ns.foreverLoot[211784][2261]={1,73,1}
+link(211784,2261)
+ns.foreverLoot[211853]=ns.foreverLoot[211853] or {}; ns.foreverLoot[211853][2261]={1,73,1}
 link(211853,2261)
-ns.foreverLoot[248683]=ns.foreverLoot[248683] or {}; ns.foreverLoot[248683][2261]={1,40,1}
+ns.foreverLoot[248683]=ns.foreverLoot[248683] or {}; ns.foreverLoot[248683][2261]={1,73,1}
 link(248683,2261)
-ns.foreverLoot[251335]=ns.foreverLoot[251335] or {}; ns.foreverLoot[251335][2261]={2,40,2}
+ns.foreverLoot[251335]=ns.foreverLoot[251335] or {}; ns.foreverLoot[251335][2261]={2,73,2}
 link(251335,2261)
 add(2264,"Tailleur d'Hillsbrad",24,25,0,{[1424]={36.72,43.86}})
 ns.foreverLoot[1777]=ns.foreverLoot[1777] or {}; ns.foreverLoot[1777][2264]={1,9,1}
@@ -2958,6 +3618,10 @@ ns.foreverLoot[3792]=ns.foreverLoot[3792] or {}; ns.foreverLoot[3792][2319]={1,3
 link(3792,2319)
 ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2319]={1,3,2}
 link(4306,2319)
+add(2322,"Foreststrider",14,16,0,{[1439]={51.17,33.85}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2322]={1,1,2}
+ns.foreverLoot[5115]=ns.foreverLoot[5115] or {}; ns.foreverLoot[5115][2322]={1,1,1}
+link(5115,2322)
 add(2335,"Magistrat Burnside",30,30,0,{[1424]={29.59,41.64,30.39,42.52}})
 ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2335]={1,2,1}
 link(2592,2335)
@@ -2997,7 +3661,7 @@ ns.foreverLoot[1074]=ns.foreverLoot[1074] or {}; ns.foreverLoot[1074][2348]={1,1
 link(1074,2348)
 ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][2348]={1,1,1}
 link(1081,2348)
-add(2349,"Giant Moss Creeper",24,25,0,{[1416]={16.75,92.47},[1421]={68.62,50.06},[1424]={29.78,56.71,29.99,59.29,31.51,58.85,32.8,56.49,33.2,29.1,33.52,52.53,38.14,53.26,38.67,31.86,63.83,59.7,64.28,50.04,64.54,51.11,66.02,55.56,67.74,54.8,69.89,51.68,80.16,31.99}})
+add(2349,"Giant Moss Creeper",24,25,0,{[1416]={16.75,92.47},[1421]={68.62,50.06},[1424]={29.78,56.71,29.99,59.29,31.51,58.85,32.8,56.49,33.2,29.1,33.52,52.53,38.14,53.26,38.67,31.86,63.83,59.7,64.28,50.04,64.54,51.11,66.02,55.56,67.74,54.8,69.89,51.68,80.16,31.99,84.56,36.33}})
 ns.foreverLoot[878]=ns.foreverLoot[878] or {}; ns.foreverLoot[878][2349]={1,9,1}
 link(878,2349)
 ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][2349]={2,9,2}
@@ -3010,62 +3674,64 @@ ns.foreverLoot[4428]=ns.foreverLoot[4428] or {}; ns.foreverLoot[4428][2349]={2,9
 link(4428,2349)
 ns.foreverLoot[12007]=ns.foreverLoot[12007] or {}; ns.foreverLoot[12007][2349]={1,9,1}
 link(12007,2349)
-add(2350,"Forest Moss Creeper",20,21,0,{[1424]={56.89,9.79,57.31,25.35,58.18,26.99,58.57,25.42,58.72,28.03,59.15,26.3,59.5,14.28,60.54,14.55,63.32,12.6,64.44,15.25,71.66,37.9}})
-ns.foreverLoot[878]=ns.foreverLoot[878] or {}; ns.foreverLoot[878][2350]={1,10,1}
+add(2350,"Forest Moss Creeper",20,21,0,{[1424]={56.89,9.79,57.21,13.99,57.31,25.35,58.18,26.99,58.57,25.42,58.72,28.03,59.15,26.3,59.5,14.28,60.54,14.55,63.32,12.6,64.44,15.25,64.58,6.25,64.91,4.91,66.59,14.77,67.14,9.78,71.66,37.9}})
+ns.foreverLoot[878]=ns.foreverLoot[878] or {}; ns.foreverLoot[878][2350]={1,13,1}
 link(878,2350)
-ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][2350]={3,10,3}
+ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][2350]={5,13,5}
 link(1081,2350)
-ns.foreverLoot[1288]=ns.foreverLoot[1288] or {}; ns.foreverLoot[1288][2350]={1,10,1}
+ns.foreverLoot[1288]=ns.foreverLoot[1288] or {}; ns.foreverLoot[1288][2350]={1,13,1}
 link(1288,2350)
-ns.foreverLoot[2251]=ns.foreverLoot[2251] or {}; ns.foreverLoot[2251][2350]={2,10,2}
+ns.foreverLoot[2251]=ns.foreverLoot[2251] or {}; ns.foreverLoot[2251][2350]={4,13,4}
 link(2251,2350)
-ns.foreverLoot[4428]=ns.foreverLoot[4428] or {}; ns.foreverLoot[4428][2350]={6,10,6}
+ns.foreverLoot[4428]=ns.foreverLoot[4428] or {}; ns.foreverLoot[4428][2350]={6,13,6}
 link(4428,2350)
-add(2351,"Gray Bear",21,22,0,{[1424]={54.44,18.3,54.86,12.55,55.25,18.97,56.07,29.03,56.89,22.48,56.93,25.96,56.96,10.19,57.36,23.48,57.43,28.61,57.62,26.94,57.85,22.78,57.89,33.81,57.96,15.53,59.45,26.21,59.55,31.02,62.49,30.14,63.05,28.84,63.08,15.32,64.3,38.38,64.56,34.25,64.7,16.9,65.14,35.83,66.53,34.9,66.61,22.86,66.87,28.99,67.25,25.97,70.43,10.16}})
+ns.foreverLoot[248702]=ns.foreverLoot[248702] or {}; ns.foreverLoot[248702][2350]={1,13,1}
+link(248702,2350)
+add(2351,"Gray Bear",21,22,0,{[1424]={21.43,46.38,54.44,18.3,54.86,12.55,55.25,18.97,56.07,29.03,56.89,22.48,56.93,25.96,56.96,10.19,57.36,23.48,57.43,28.61,57.62,26.94,57.85,22.78,57.89,33.81,57.96,15.53,59.45,26.21,59.55,31.02,62.49,30.14,63.05,28.84,63.08,15.32,64.03,27.52,64.3,38.38,64.56,34.25,64.7,16.9,65.14,35.83,65.67,8.18,66.53,34.9,66.61,22.86,66.79,28.89,67.22,26.12,67.41,16.34,67.63,19.61,70.43,10.16}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2351]={5,10,8}
 ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][2351]={5,10,5}
-ns.foreverLoot[2940]=ns.foreverLoot[2940] or {}; ns.foreverLoot[2940][2351]={10,37,10}
+ns.foreverLoot[2940]=ns.foreverLoot[2940] or {}; ns.foreverLoot[2940][2351]={13,44,13}
 link(2940,2351)
-ns.foreverLoot[3702]=ns.foreverLoot[3702] or {}; ns.foreverLoot[3702][2351]={2,37,2}
+ns.foreverLoot[3702]=ns.foreverLoot[3702] or {}; ns.foreverLoot[3702][2351]={2,44,2}
 link(3702,2351)
-ns.foreverLoot[3730]=ns.foreverLoot[3730] or {}; ns.foreverLoot[3730][2351]={16,37,16}
+ns.foreverLoot[3730]=ns.foreverLoot[3730] or {}; ns.foreverLoot[3730][2351]={18,44,18}
 link(3730,2351)
-ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][2351]={1,37,1}
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][2351]={1,44,1}
 link(5635,2351)
-ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][2351]={12,37,12}
+ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][2351]={14,44,14}
 link(11406,2351)
-add(2354,"Vicious Gray Bear",22,23,0,{[1424]={38.81,37.73,39.2,33.0,39.45,42.14,40.14,45.36,41.0,34.33,41.14,43.04,43.32,35.49,44.87,44.33,45.01,40.2,45.19,42.54,45.53,37.25,46.36,42.77,46.44,41.26,46.94,38.13,47.52,39.89,47.95,36.4,48.12,35.39,49.05,33.44,49.17,45.62,49.63,37.12,50.47,31.1,51.06,31.63,51.11,33.37,51.78,33.6,51.9,30.22,52.02,36.43,54.93,52.14,56.13,43.76,71.65,37.1}})
+add(2354,"Vicious Gray Bear",22,23,0,{[1424]={38.81,37.73,39.2,33.0,39.45,42.14,40.08,45.16,40.85,43.54,41.0,34.33,41.25,42.72,43.32,35.49,43.98,38.98,44.87,44.33,45.01,40.2,45.19,42.54,45.53,37.25,46.36,42.77,46.44,41.26,46.94,38.13,47.52,39.89,47.95,36.4,48.12,35.39,49.05,33.44,49.17,45.62,49.63,37.12,50.47,31.1,50.79,29.48,51.06,31.63,51.11,33.37,51.78,33.6,51.9,30.22,52.02,36.43,54.93,52.14,56.13,43.76,70.73,32.89,71.65,37.1}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2354]={3,9,5}
 ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][2354]={5,9,5}
-ns.foreverLoot[2879]=ns.foreverLoot[2879] or {}; ns.foreverLoot[2879][2354]={1,33,1}
+ns.foreverLoot[2879]=ns.foreverLoot[2879] or {}; ns.foreverLoot[2879][2354]={1,36,1}
 link(2879,2354)
-ns.foreverLoot[2940]=ns.foreverLoot[2940] or {}; ns.foreverLoot[2940][2354]={10,33,10}
+ns.foreverLoot[2940]=ns.foreverLoot[2940] or {}; ns.foreverLoot[2940][2354]={11,36,11}
 link(2940,2354)
-ns.foreverLoot[3702]=ns.foreverLoot[3702] or {}; ns.foreverLoot[3702][2354]={3,33,3}
+ns.foreverLoot[3702]=ns.foreverLoot[3702] or {}; ns.foreverLoot[3702][2354]={3,36,3}
 link(3702,2354)
-ns.foreverLoot[3730]=ns.foreverLoot[3730] or {}; ns.foreverLoot[3730][2354]={10,33,10}
+ns.foreverLoot[3730]=ns.foreverLoot[3730] or {}; ns.foreverLoot[3730][2354]={11,36,11}
 link(3730,2354)
-ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][2354]={2,33,2}
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][2354]={2,36,2}
 link(5635,2354)
-ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][2354]={6,33,6}
+ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][2354]={7,36,7}
 link(11406,2354)
-ns.foreverLoot[211855]=ns.foreverLoot[211855] or {}; ns.foreverLoot[211855][2354]={1,33,1}
+ns.foreverLoot[211855]=ns.foreverLoot[211855] or {}; ns.foreverLoot[211855][2354]={1,36,1}
 link(211855,2354)
-ns.foreverLoot[248689]=ns.foreverLoot[248689] or {}; ns.foreverLoot[248689][2354]={1,33,1}
+ns.foreverLoot[248689]=ns.foreverLoot[248689] or {}; ns.foreverLoot[248689][2354]={1,36,1}
 link(248689,2354)
 ns.foreverSkinning[249427]=ns.foreverSkinning[249427] or {}; ns.foreverSkinning[249427][2354]={1,9,2}
-add(2356,"Elder Gray Bear",25,26,0,{[1416]={25.59,87.17},[1424]={27.72,59.55,30.34,32.36,32.2,56.41,33.68,58.58,34.21,55.56,34.85,57.09,35.49,49.25,37.1,50.84,37.28,48.81,38.14,53.26,38.59,50.26,38.67,31.86,39.14,30.37,41.49,46.6,62.72,51.42,68.51,46.06,68.77,22.14,75.1,51.62,82.5,52.18}})
+add(2356,"Elder Gray Bear",25,26,0,{[1416]={25.59,87.17},[1424]={27.72,59.55,30.34,32.36,32.2,56.41,33.68,58.58,34.21,55.56,34.85,57.09,35.49,49.25,37.1,50.84,37.28,48.81,38.14,53.26,38.59,50.26,38.67,31.86,39.14,30.37,41.49,46.6,62.72,51.42,68.51,46.06,68.77,22.14,68.81,25.56,69.81,29.53,75.1,51.62,80.77,36.52,82.5,52.18,82.71,34.04,84.56,36.33,85.86,36.97,86.25,40.49,87.45,36.71,87.54,40.09,88.54,42.09,89.97,42.85}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2356]={3,10,3}
 ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][2356]={7,10,7}
-ns.foreverLoot[2940]=ns.foreverLoot[2940] or {}; ns.foreverLoot[2940][2356]={4,12,4}
+ns.foreverLoot[2940]=ns.foreverLoot[2940] or {}; ns.foreverLoot[2940][2356]={9,28,9}
 link(2940,2356)
-ns.foreverLoot[3730]=ns.foreverLoot[3730] or {}; ns.foreverLoot[3730][2356]={5,12,5}
+ns.foreverLoot[3730]=ns.foreverLoot[3730] or {}; ns.foreverLoot[3730][2356]={9,28,9}
 link(3730,2356)
-ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][2356]={1,12,1}
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][2356]={1,28,1}
 link(5635,2356)
-ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][2356]={1,12,1}
+ns.foreverLoot[11406]=ns.foreverLoot[11406] or {}; ns.foreverLoot[11406][2356]={7,28,7}
 link(11406,2356)
-ns.foreverLoot[11983]=ns.foreverLoot[11983] or {}; ns.foreverLoot[11983][2356]={1,12,1}
+ns.foreverLoot[11983]=ns.foreverLoot[11983] or {}; ns.foreverLoot[11983][2356]={1,28,1}
 link(11983,2356)
 add(2358,"Invocateur de Dalaran",32,33,0,{[1416]={19.6,52.6,20.15,55.1,20.7,50.4,22.22,51.09,22.8,57.1,23.45,58.6,23.93,57.0,24.1,53.9,24.65,55.91,24.8,61.2,25.2,57.5,25.8,54.89,27.0,61.2}})
 ns.foreverLoot[1707]=ns.foreverLoot[1707] or {}; ns.foreverLoot[1707][2358]={4,27,4}
@@ -3129,7 +3795,7 @@ ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][2369]={
 link(17057,2369)
 ns.foreverLoot[17058]=ns.foreverLoot[17058] or {}; ns.foreverLoot[17058][2369]={1,7,1}
 link(17058,2369)
-add(2371,"Sirène Daguéchine",31,32,0,{[1424]={54.96,63.62,55.45,61.55,56.81,66.73,58.25,67.81}})
+add(2371,"Daggerspine Siren",31,32,0,{[1424]={54.96,63.62,55.45,61.55,56.81,66.73,58.25,67.81}})
 ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][2371]={1,8,1}
 link(1205,2371)
 ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][2371]={3,8,3}
@@ -3174,25 +3840,27 @@ ns.foreverLoot[5524]=ns.foreverLoot[5524] or {}; ns.foreverLoot[5524][2377]={2,5
 link(5524,2377)
 ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][2377]={1,5,1}
 link(17057,2377)
-add(2384,"Starving Mountain Lion",23,24,0,{[1424]={34.65,43.06,38.15,47.28,38.45,44.85,38.83,37.94,39.15,46.53,39.2,33.0,40.15,40.69,40.4,35.14,40.96,43.42,41.11,45.51,42.03,44.8,42.11,41.59,43.84,35.58,44.76,43.47,44.99,39.27,45.84,38.41,46.36,42.77,48.13,46.65,48.23,36.32,48.89,33.83,49.64,30.97,51.25,32.91,51.26,41.53,52.1,44.9,52.23,43.78,52.31,34.71,52.78,31.12,52.8,31.9,52.83,35.7,53.15,29.66,53.66,31.18,53.71,37.26,54.12,41.87,54.81,29.99,54.91,28.9,55.38,44.6,55.64,26.2,55.8,25.24,56.16,43.74,56.97,41.88,59.45,26.21}})
+add(2384,"Starving Mountain Lion",23,24,0,{[1424]={34.65,43.06,38.15,47.28,38.45,44.85,38.83,37.94,38.87,46.32,39.2,33.0,39.35,46.81,40.15,40.69,40.4,35.14,40.96,43.42,41.11,45.51,42.03,44.8,42.11,41.59,43.84,35.58,44.76,43.47,44.99,39.27,45.84,38.41,46.36,42.77,47.29,40.27,48.13,46.65,48.23,36.32,48.89,33.83,49.64,30.97,51.25,32.91,51.26,41.53,52.1,44.9,52.23,43.78,52.31,34.71,52.78,31.12,52.83,35.7,53.14,31.55,53.15,29.66,53.66,31.18,53.71,37.26,54.12,41.87,54.81,29.99,54.91,28.9,55.38,44.6,55.64,26.2,55.8,25.24,56.16,43.74,56.97,41.88,59.45,26.21}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2384]={4,13,6}
 ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][2384]={7,13,7}
-ns.foreverLoot[3058]=ns.foreverLoot[3058] or {}; ns.foreverLoot[3058][2384]={1,58,1}
+ns.foreverLoot[3058]=ns.foreverLoot[3058] or {}; ns.foreverLoot[3058][2384]={1,59,1}
 link(3058,2384)
-ns.foreverLoot[3731]=ns.foreverLoot[3731] or {}; ns.foreverLoot[3731][2384]={16,58,16}
+ns.foreverLoot[3731]=ns.foreverLoot[3731] or {}; ns.foreverLoot[3731][2384]={16,59,16}
 link(3731,2384)
 ns.foreverSkinning[4232]=ns.foreverSkinning[4232] or {}; ns.foreverSkinning[4232][2384]={2,13,2}
-ns.foreverLoot[5135]=ns.foreverLoot[5135] or {}; ns.foreverLoot[5135][2384]={11,58,11}
+ns.foreverLoot[4706]=ns.foreverLoot[4706] or {}; ns.foreverLoot[4706][2384]={1,59,1}
+link(4706,2384)
+ns.foreverLoot[5135]=ns.foreverLoot[5135] or {}; ns.foreverLoot[5135][2384]={11,59,11}
 link(5135,2384)
-ns.foreverLoot[5136]=ns.foreverLoot[5136] or {}; ns.foreverLoot[5136][2384]={28,58,28}
+ns.foreverLoot[5136]=ns.foreverLoot[5136] or {}; ns.foreverLoot[5136][2384]={29,59,29}
 link(5136,2384)
-ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][2384]={2,58,2}
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][2384]={2,59,2}
 link(5635,2384)
-ns.foreverLoot[6577]=ns.foreverLoot[6577] or {}; ns.foreverLoot[6577][2384]={1,58,1}
+ns.foreverLoot[6577]=ns.foreverLoot[6577] or {}; ns.foreverLoot[6577][2384]={1,59,1}
 link(6577,2384)
-ns.foreverLoot[6579]=ns.foreverLoot[6579] or {}; ns.foreverLoot[6579][2384]={1,58,1}
+ns.foreverLoot[6579]=ns.foreverLoot[6579] or {}; ns.foreverLoot[6579][2384]={1,59,1}
 link(6579,2384)
-ns.foreverLoot[248688]=ns.foreverLoot[248688] or {}; ns.foreverLoot[248688][2384]={1,58,1}
+ns.foreverLoot[248688]=ns.foreverLoot[248688] or {}; ns.foreverLoot[248688][2384]={1,59,1}
 link(248688,2384)
 add(2385,"Feral Mountain Lion",27,28,0,{[1424]={59.24,58.89,60.56,63.6,65.16,69.34,65.89,72.77,67.78,64.47}})
 ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][2385]={1,4,1}
@@ -3257,15 +3925,18 @@ link(4306,2413)
 add(2415,"Gardienne Belamoore",33,33,0,{[1416]={16.63,89.19}})
 ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2415]={2,2,4}
 link(4306,2415)
-add(2417,"Grel'borg l'Avare",39,39,1,{[1416]={41.18,46.21}})
+add(2417,"Grel'borg the Miser",39,39,1,{[1416]={41.18,46.21}})
 ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][2417]={1,1,1}
 link(4306,2417)
-add(2428,"Jailor Marlgen",24,24,0,{[1424]={77.96,40.07}})
-ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2428]={1,2,1}
+add(2427,"Jailor Eston",24,24,0,{[1424]={75.56,42.29}})
+ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][2427]={1,3,1}
+link(1205,2427)
+add(2428,"Jailor Marlgen",24,24,0,{[1424]={77.96,40.07,79.66,40.59}})
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][2428]={1,4,1}
 link(2592,2428)
-ns.foreverLoot[3385]=ns.foreverLoot[3385] or {}; ns.foreverLoot[3385][2428]={1,2,1}
+ns.foreverLoot[3385]=ns.foreverLoot[3385] or {}; ns.foreverLoot[3385][2428]={1,4,1}
 link(3385,2428)
-add(2442,"Cow",5,5,0,{[1417]={32.7,29.0},[1424]={32.88,36.42},[2548]={46.22,82.23}})
+add(2442,"Cow",5,5,0,{[1417]={32.7,29.0},[1424]={32.88,36.42},[1429]={37.01,56.56},[2548]={46.22,82.23}})
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2442]={1,1,1}
 add(2448,"Commis Horrace Whitesteed",26,26,0,{[1424]={30.06,42.6}})
 ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][2448]={1,2,1}
@@ -4079,218 +4750,349 @@ link(262890,2929)
 add(2944,"Boss Tho'grun",41,42,0,{[1418]={20.72,58.71,62.0,67.5}})
 ns.foreverLoot[4338]=ns.foreverLoot[4338] or {}; ns.foreverLoot[4338][2944]={1,2,2}
 link(4338,2944)
-add(2949,"Tanneur crin-pâle",5,6,0,{[1412]={33.5,63.8,34.8,64.3,47.2,73.4,48.2,72.6}})
-ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][2949]={1,9,1}
+add(2949,"Palemane Tanner",5,6,0,{[1412]={33.55,63.79,34.78,64.67,36.66,65.08,36.77,66.1,47.65,73.41,48.2,72.6}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][2949]={1,20,1}
+link(159,2949)
+ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][2949]={1,20,1}
 link(818,2949)
-ns.foreverLoot[1380]=ns.foreverLoot[1380] or {}; ns.foreverLoot[1380][2949]={1,9,1}
+ns.foreverLoot[1380]=ns.foreverLoot[1380] or {}; ns.foreverLoot[1380][2949]={1,20,1}
 link(1380,2949)
-ns.foreverLoot[2212]=ns.foreverLoot[2212] or {}; ns.foreverLoot[2212][2949]={1,9,1}
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][2949]={1,20,1}
+link(1416,2949)
+ns.foreverLoot[1429]=ns.foreverLoot[1429] or {}; ns.foreverLoot[1429][2949]={1,20,1}
+link(1429,2949)
+ns.foreverLoot[2212]=ns.foreverLoot[2212] or {}; ns.foreverLoot[2212][2949]={1,20,1}
 link(2212,2949)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2949]={1,9,1}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2949]={5,20,8}
 link(2589,2949)
-add(2950,"Ecorcheur crin-pâle",6,7,0,{[1412]={34.0,63.5,47.3,72.8,53.3,74.7}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2950]={1,4,2}
+ns.foreverLoot[2653]=ns.foreverLoot[2653] or {}; ns.foreverLoot[2653][2949]={1,20,1}
+link(2653,2949)
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][2949]={1,20,1}
+link(3013,2949)
+add(2950,"Palemane Skinner",6,7,0,{[1412]={32.13,63.75,34.14,63.71,36.26,65.4,47.3,72.8,53.3,74.7}})
+ns.foreverLoot[1431]=ns.foreverLoot[1431] or {}; ns.foreverLoot[1431][2950]={1,8,1}
+link(1431,2950)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2950]={2,8,4}
 link(2589,2950)
-add(2951,"Braconnier crin-pâle",7,8,0,{[1412]={51.0,73.6,53.1,74.5}})
-ns.foreverLoot[1429]=ns.foreverLoot[1429] or {}; ns.foreverLoot[1429][2951]={1,4,1}
+add(2951,"Palemane Poacher",7,8,0,{[1412]={33.13,64.81,51.0,73.6,53.1,74.5}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][2951]={1,5,1}
+link(774,2951)
+ns.foreverLoot[1429]=ns.foreverLoot[1429] or {}; ns.foreverLoot[1429][2951]={1,5,1}
 link(1429,2951)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2951]={1,4,2}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2951]={1,5,2}
 link(2589,2951)
-add(2952,"Huran Dos-hirsute",3,4,0,{[1412]={57.2,81.2,57.43,82.53,58.1,84.2,58.2,80.5,58.8,81.6,59.3,80.3,60.2,79.1,60.3,78.1}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][2952]={3,20,3}
+add(2952,"Bristleback Quilboar",3,4,0,{[1412]={56.38,77.52,56.77,82.76,56.78,79.3,57.14,81.73,57.74,77.18,57.8,82.9,58.1,84.2,58.2,80.5,58.8,81.6,59.19,79.92,60.3,78.1,60.45,78.7}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][2952]={3,36,3}
 link(159,2952)
-ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][2952]={1,20,1}
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][2952]={1,36,1}
+link(1367,2952)
+ns.foreverLoot[1370]=ns.foreverLoot[1370] or {}; ns.foreverLoot[1370][2952]={1,36,1}
+link(1370,2952)
+ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][2952]={3,36,3}
 link(1374,2952)
-ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][2952]={2,20,2}
+ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][2952]={3,36,3}
 link(1376,2952)
-ns.foreverLoot[1378]=ns.foreverLoot[1378] or {}; ns.foreverLoot[1378][2952]={1,20,1}
+ns.foreverLoot[1377]=ns.foreverLoot[1377] or {}; ns.foreverLoot[1377][2952]={1,36,1}
+link(1377,2952)
+ns.foreverLoot[1378]=ns.foreverLoot[1378] or {}; ns.foreverLoot[1378][2952]={1,36,1}
 link(1378,2952)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2952]={5,20,5}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2952]={10,36,10}
 link(2589,2952)
-ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][2952]={1,20,1}
+ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][2952]={1,36,1}
 link(3363,2952)
-ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][2952]={2,20,2}
+ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][2952]={4,36,4}
 link(4536,2952)
-add(2953,"Chaman Dos-hirsute",3,4,0,{[1412]={59.8,82.2,60.3,79.9}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2953]={1,1,1}
+add(2953,"Bristleback Shaman",3,4,0,{[1412]={57.27,76.32,59.89,81.93,60.37,79.94}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][2953]={1,4,1}
+link(159,2953)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2953]={2,4,2}
 link(2589,2953)
-add(2954,"Sanglier de guerre Dos-hirsute",4,5,0,{[1412]={57.93,83.8,60.2,81.4,60.3,78.1}})
-ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][2954]={1,5,1}
+ns.foreverLoot[2653]=ns.foreverLoot[2653] or {}; ns.foreverLoot[2653][2953]={1,4,1}
+link(2653,2953)
+ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][2953]={1,4,1}
+link(4536,2953)
+add(2954,"Bristleback Battleboar",4,5,0,{[1412]={56.64,78.36,57.15,79.79,57.7,83.36,58.2,84.1,60.18,78.25,60.21,81.32}})
+ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][2954]={1,10,1}
 link(1364,2954)
-ns.foreverLoot[1368]=ns.foreverLoot[1368] or {}; ns.foreverLoot[1368][2954]={1,5,1}
+ns.foreverLoot[1368]=ns.foreverLoot[1368] or {}; ns.foreverLoot[1368][2954]={1,10,1}
 link(1368,2954)
-ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][2954]={1,5,1}
+ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][2954]={1,10,1}
 link(1369,2954)
-ns.foreverLoot[4496]=ns.foreverLoot[4496] or {}; ns.foreverLoot[4496][2954]={1,5,1}
+ns.foreverLoot[2654]=ns.foreverLoot[2654] or {}; ns.foreverLoot[2654][2954]={1,10,1}
+link(2654,2954)
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2954]={7,7,7}
+ns.foreverLoot[4496]=ns.foreverLoot[4496] or {}; ns.foreverLoot[4496][2954]={1,10,1}
 link(4496,2954)
-ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][2954]={2,5,2}
+ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][2954]={4,10,4}
 link(4865,2954)
-ns.foreverLoot[7098]=ns.foreverLoot[7098] or {}; ns.foreverLoot[7098][2954]={3,5,3}
+ns.foreverLoot[7098]=ns.foreverLoot[7098] or {}; ns.foreverLoot[7098][2954]={6,10,6}
 link(7098,2954)
-add(2955,"Trotteur des plaines",1,2,0,{[1412]={42.5,77.5,42.9,76.3,43.3,78.7,43.7,87.1,44.1,75.1,44.6,84.3,45.6,78.1,45.9,75.1,45.9,77.1,46.1,76.1}})
-ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][2955]={1,12,1}
+add(2955,"Plainstrider",1,2,0,{[1412]={42.5,77.5,42.9,76.3,43.3,78.7,43.7,87.1,44.1,75.1,44.6,84.3,45.79,78.65,45.89,80.74,45.9,75.1,45.94,76.63,46.13,81.74,47.24,79.38,47.25,77.71,47.32,80.8,48.78,79.89,49.66,79.54,49.68,81.21,50.45,82.89}})
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][2955]={1,23,1}
 link(1367,2955)
-ns.foreverLoot[1378]=ns.foreverLoot[1378] or {}; ns.foreverLoot[1378][2955]={1,12,1}
+ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][2955]={1,23,1}
+link(1369,2955)
+ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][2955]={1,23,1}
+link(1376,2955)
+ns.foreverLoot[1378]=ns.foreverLoot[1378] or {}; ns.foreverLoot[1378][2955]={1,23,1}
 link(1378,2955)
-ns.foreverLoot[2649]=ns.foreverLoot[2649] or {}; ns.foreverLoot[2649][2955]={1,12,1}
+ns.foreverLoot[2649]=ns.foreverLoot[2649] or {}; ns.foreverLoot[2649][2955]={1,23,1}
 link(2649,2955)
-ns.foreverLoot[3365]=ns.foreverLoot[3365] or {}; ns.foreverLoot[3365][2955]={1,12,1}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2955]={29,29,29}
+ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][2955]={1,23,1}
+link(3363,2955)
+ns.foreverLoot[3365]=ns.foreverLoot[3365] or {}; ns.foreverLoot[3365][2955]={1,23,1}
 link(3365,2955)
-ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][2955]={5,12,5}
+ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][2955]={11,23,11}
 link(4757,2955)
-ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][2955]={6,12,6}
+ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][2955]={8,23,8}
 link(7096,2955)
-ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][2955]={2,12,2}
+ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][2955]={6,23,6}
 link(7097,2955)
-add(2956,"Adult Plainstrider",6,7,0,{[1412]={47.1,70.1,48.2,68.7,49.0,68.0,49.4,70.6,50.7,69.5,50.8,68.3,51.0,65.3,51.1,67.2,53.6,47.2}})
-ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][2956]={4,7,4}
+add(2956,"Adult Plainstrider",6,7,0,{[1412]={37.71,61.99,38.31,76.89,38.83,66.14,39.85,67.91,40.83,66.6,42.2,68.3,42.77,69.63,43.85,69.95,44.69,54.23,46.04,72.12,47.1,70.1,48.2,68.7,49.0,68.0,49.4,70.6,50.33,41.97,50.7,69.5,50.8,68.3,51.0,65.3,51.1,67.2,51.73,49.38,52.81,66.34,53.6,47.2,53.93,66.95,57.76,67.22}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2956]={8,22,8}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2956]={14,22,14}
+ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][2956]={4,21,4}
+link(4757,2956)
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][2956]={2,21,2}
+link(4775,2956)
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][2956]={1,21,1}
+link(4776,2956)
+ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][2956]={9,21,9}
 link(7096,2956)
-add(2958,"Prairie Wolf",5,6,0,{[1412]={39.3,62.0,46.9,70.1,48.0,69.1,48.4,71.7,49.1,70.4,50.7,69.5,51.1,65.7}})
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][2958]={6,10,6}
+ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][2956]={3,21,3}
+link(7097,2956)
+add(2957,"Elder Plainstrider",8,9,0,{[1412]={34.89,20.79,37.66,15.93,43.27,56.66,48.71,45.22,52.7,46.2,57.59,33.8,58.08,70.56,58.4,67.26}})
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2957]={3,3,3}
+ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][2957]={1,2,1}
+link(7096,2957)
+add(2958,"Prairie Wolf",5,6,0,{[1412]={36.86,62.39,37.63,59.77,38.5,75.98,39.3,62.0,39.33,53.91,40.62,73.72,42.27,71.78,42.98,69.39,44.55,70.45,46.9,70.1,48.0,69.1,48.4,71.7,49.1,70.4,49.61,65.49,50.7,69.5,50.9,65.52,52.81,66.34,53.93,66.95}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2958]={6,18,6}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][2958]={16,23,16}
 link(2672,2958)
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][2958]={2,10,2}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2958]={12,18,12}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][2958]={2,23,2}
 link(3299,2958)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][2958]={2,10,2}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][2958]={3,23,3}
 link(3300,2958)
-add(2959,"Prairie Stalker",7,8,0,{[1412]={35.23,34.27,35.5,49.0,35.8,37.6,42.98,46.46,43.0,47.9,44.3,45.9,45.7,48.4,47.0,49.0,47.3,46.4,52.21,50.55,53.0,55.4,53.6,62.8,53.7,59.5,53.9,58.1,54.3,51.5,54.9,66.5,55.3,64.1,57.6,63.1},[1456]={28.2,72.3}})
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][2959]={14,18,14}
+add(2959,"Prairie Stalker",7,8,0,{[1412]={35.23,34.27,35.5,49.0,35.8,37.6,38.0,46.7,38.14,53.38,39.37,53.02,42.98,46.46,42.98,58.18,43.0,47.9,44.3,45.9,45.7,48.4,47.0,49.0,47.3,46.4,47.58,47.41,48.26,42.89,49.28,49.32,50.35,49.24,52.21,50.55,53.0,55.4,53.08,47.0,53.25,49.82,53.6,62.8,53.7,59.5,53.86,48.21,53.9,58.1,54.13,45.53,54.3,51.5,54.47,67.65,54.9,66.5,55.42,49.1,55.75,64.27,55.99,65.83,56.79,68.03,57.62,62.7,58.36,71.08},[1456]={28.2,72.3}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][2959]={12,25,12}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][2959]={27,35,27}
 link(2672,2959)
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][2959]={2,18,2}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2959]={13,25,13}
+ns.foreverLoot[3190]=ns.foreverLoot[3190] or {}; ns.foreverLoot[3190][2959]={1,35,1}
+link(3190,2959)
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][2959]={4,35,4}
 link(3299,2959)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][2959]={4,18,4}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][2959]={7,35,7}
 link(3300,2959)
-ns.foreverLoot[8182]=ns.foreverLoot[8182] or {}; ns.foreverLoot[8182][2959]={1,18,1}
+ns.foreverLoot[8182]=ns.foreverLoot[8182] or {}; ns.foreverLoot[8182][2959]={1,35,1}
 link(8182,2959)
-add(2960,"Prairie Wolf Alpha",9,10,0,{[1412]={38.1,15.8,38.2,28.5,38.78,22.04,39.74,27.95,41.4,29.4,42.9,27.5,50.1,37.0,51.3,37.8,56.0,34.8},[1456]={44.7,14.7,82.1,16.1}})
-ns.foreverLoot[828]=ns.foreverLoot[828] or {}; ns.foreverLoot[828][2960]={1,7,1}
+add(2960,"Prairie Wolf Alpha",9,10,0,{[1412]={38.1,15.8,38.2,28.5,38.78,22.04,39.74,27.95,41.4,29.4,42.9,27.5,50.1,37.0,51.3,37.8,56.0,34.8,58.84,71.93},[1456]={35.92,5.93,44.7,14.7,82.1,16.1}})
+ns.foreverLoot[828]=ns.foreverLoot[828] or {}; ns.foreverLoot[828][2960]={1,9,1}
 link(828,2960)
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][2960]={5,7,5}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][2960]={7,9,7}
 link(2672,2960)
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][2960]={2,7,2}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2960]={1,1,1}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][2960]={2,9,2}
 link(3299,2960)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][2960]={1,7,1}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][2960]={1,9,1}
 link(3300,2960)
-ns.foreverLoot[15486]=ns.foreverLoot[15486] or {}; ns.foreverLoot[15486][2960]={1,7,1}
+ns.foreverLoot[15486]=ns.foreverLoot[15486] or {}; ns.foreverLoot[15486][2960]={1,9,1}
 link(15486,2960)
-add(2961,"Puma des montagnes",3,3,0,{[1412]={43.0,88.5,43.8,87.1,45.0,89.8,45.2,86.5,45.3,88.7,45.5,87.7,46.3,89.8,46.6,87.5,47.5,89.0}})
-ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][2961]={1,15,1}
+add(2961,"Mountain Cougar",3,3,0,{[1412]={40.87,82.06,42.11,87.74,42.85,85.09,43.06,88.02,43.8,87.1,44.95,89.15,45.44,86.81,45.64,88.01,46.6,87.5,46.67,89.68,47.5,89.0,51.63,88.58,53.21,88.79}})
+ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][2961]={1,28,1}
 link(1364,2961)
-ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][2961]={1,15,1}
+ns.foreverLoot[1368]=ns.foreverLoot[1368] or {}; ns.foreverLoot[1368][2961]={1,28,1}
+link(1368,2961)
+ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][2961]={2,28,2}
 link(1374,2961)
-ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][2961]={5,15,5}
+ns.foreverLoot[2653]=ns.foreverLoot[2653] or {}; ns.foreverLoot[2653][2961]={1,28,1}
+link(2653,2961)
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2961]={21,21,21}
+ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][2961]={1,28,1}
+link(3363,2961)
+ns.foreverLoot[3365]=ns.foreverLoot[3365] or {}; ns.foreverLoot[3365][2961]={2,28,2}
+link(3365,2961)
+ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][2961]={10,28,10}
 link(4865,2961)
-ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][2961]={7,15,7}
+ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][2961]={11,28,11}
 link(7073,2961)
-ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][2961]={6,15,6}
+ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][2961]={12,28,12}
 link(7074,2961)
-add(2962,"Harpie Furie-des-vents",7,8,0,{[1412]={33.6,47.3,34.1,48.3,35.3,47.5,35.6,48.5,58.7,72.3}})
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][2962]={1,11,1}
+add(2962,"Windfury Harpy",7,8,0,{[1412]={33.6,47.3,34.1,48.3,35.3,47.5,35.6,48.5,58.44,72.21,59.67,71.91,61.32,70.91,62.43,71.59,63.53,72.96}})
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][2962]={2,23,2}
+link(117,2962)
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][2962]={3,23,3}
 link(118,2962)
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][2962]={1,11,1}
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][2962]={1,23,1}
 link(159,2962)
-ns.foreverLoot[1415]=ns.foreverLoot[1415] or {}; ns.foreverLoot[1415][2962]={1,11,1}
+ns.foreverLoot[1415]=ns.foreverLoot[1415] or {}; ns.foreverLoot[1415][2962]={3,23,3}
 link(1415,2962)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2962]={3,11,5}
+ns.foreverLoot[1430]=ns.foreverLoot[1430] or {}; ns.foreverLoot[1430][2962]={1,23,1}
+link(1430,2962)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2962]={6,23,10}
 link(2589,2962)
-ns.foreverLoot[2645]=ns.foreverLoot[2645] or {}; ns.foreverLoot[2645][2962]={1,11,1}
+ns.foreverLoot[2645]=ns.foreverLoot[2645] or {}; ns.foreverLoot[2645][2962]={1,23,1}
 link(2645,2962)
-ns.foreverLoot[2646]=ns.foreverLoot[2646] or {}; ns.foreverLoot[2646][2962]={1,11,1}
+ns.foreverLoot[2646]=ns.foreverLoot[2646] or {}; ns.foreverLoot[2646][2962]={1,23,1}
 link(2646,2962)
-ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][2962]={2,11,2}
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][2962]={4,23,4}
 link(4775,2962)
-ns.foreverLoot[7288]=ns.foreverLoot[7288] or {}; ns.foreverLoot[7288][2962]={1,11,1}
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][2962]={1,23,1}
+link(4776,2962)
+ns.foreverLoot[7288]=ns.foreverLoot[7288] or {}; ns.foreverLoot[7288][2962]={1,23,1}
 link(7288,2962)
-add(2963,"Sorcière du vent Furie-des-vents",8,9,0,{[1412]={33.9,48.0,34.8,49.1,35.7,47.5,58.5,73.4}})
-ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][2963]={1,10,1}
+add(2963,"Windfury Wind Witch",8,9,0,{[1412]={33.9,48.0,34.8,49.1,35.68,47.59,58.48,73.27,59.92,72.56,61.43,71.01,62.87,71.34,63.33,72.53}})
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][2963]={2,21,2}
 link(117,2963)
-ns.foreverLoot[1429]=ns.foreverLoot[1429] or {}; ns.foreverLoot[1429][2963]={1,10,1}
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][2963]={1,21,1}
+link(1412,2963)
+ns.foreverLoot[1429]=ns.foreverLoot[1429] or {}; ns.foreverLoot[1429][2963]={1,21,1}
 link(1429,2963)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2963]={3,10,5}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2963]={6,21,10}
 link(2589,2963)
-ns.foreverLoot[3370]=ns.foreverLoot[3370] or {}; ns.foreverLoot[3370][2963]={1,10,1}
+ns.foreverLoot[3370]=ns.foreverLoot[3370] or {}; ns.foreverLoot[3370][2963]={1,21,1}
 link(3370,2963)
-ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][2963]={2,10,2}
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][2963]={4,21,4}
 link(4775,2963)
-ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][2963]={1,10,1}
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][2963]={2,21,2}
 link(4776,2963)
-add(2966,"Sanglier de guerre",3,4,0,{[1412]={50.6,80.0,51.2,79.0,52.9,79.1,54.3,80.6,54.5,83.2,55.0,85.1,55.4,86.1,56.3,87.3,56.6,88.5}})
-ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][2966]={1,19,1}
+add(2966,"Battleboar",3,4,0,{[1412]={51.05,79.96,51.2,79.0,52.61,82.15,53.02,83.54,53.07,79.56,54.29,82.68,54.3,80.6,54.41,83.71,55.08,85.16,55.4,86.1,56.11,88.52,56.19,87.27}})
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][2966]={3,30,3}
 link(117,2966)
-ns.foreverLoot[805]=ns.foreverLoot[805] or {}; ns.foreverLoot[805][2966]={1,19,1}
+ns.foreverLoot[805]=ns.foreverLoot[805] or {}; ns.foreverLoot[805][2966]={1,30,1}
 link(805,2966)
-ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][2966]={1,19,1}
+ns.foreverLoot[1368]=ns.foreverLoot[1368] or {}; ns.foreverLoot[1368][2966]={1,30,1}
+link(1368,2966)
+ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][2966]={1,30,1}
 link(1369,2966)
-ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][2966]={1,19,1}
+ns.foreverLoot[2211]=ns.foreverLoot[2211] or {}; ns.foreverLoot[2211][2966]={1,30,1}
+link(2211,2966)
+ns.foreverLoot[2654]=ns.foreverLoot[2654] or {}; ns.foreverLoot[2654][2966]={1,30,1}
+link(2654,2966)
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][2966]={24,24,24}
+ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][2966]={1,30,1}
 link(3363,2966)
-ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][2966]={7,19,7}
+ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][2966]={15,30,15}
 link(4865,2966)
-ns.foreverLoot[7098]=ns.foreverLoot[7098] or {}; ns.foreverLoot[7098][2966]={12,19,12}
+ns.foreverLoot[7098]=ns.foreverLoot[7098] or {}; ns.foreverLoot[7098][2966]={16,30,16}
 link(7098,2966)
-add(2967,"Galak Centaur",8,9,0,{[1412]={61.88,62.26}})
-ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][2967]={1,4,1}
+add(2967,"Galak Centaur",8,9,0,{[1412]={57.82,59.77,58.9,58.35,60.24,61.2,61.88,62.26}})
+ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][2967]={1,10,1}
+link(1417,2967)
+ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][2967]={1,10,1}
 link(1418,2967)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2967]={3,4,4}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2967]={7,10,11}
 link(2589,2967)
-add(2968,"Galak Outrunner",9,10,0,{[1412]={61.29,61.71}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2968]={1,1,2}
+add(2968,"Galak Outrunner",9,10,0,{[1412]={59.48,59.24,59.9,61.7,60.97,62.8,61.29,61.71}})
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][2968]={1,5,1}
+link(117,2968)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2968]={4,5,6}
 link(2589,2968)
-add(2969,"Rapace nerveux",5,7,0,{[1412]={39.3,61.6,41.7,62.5,50.8,70.3,53.5,71.9}})
-ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][2969]={2,4,2}
+add(2969,"Wiry Swoop",5,7,0,{[1412]={37.93,62.32,38.14,59.9,39.25,57.4,39.3,61.6,39.53,60.62,41.7,62.5,44.67,71.7,50.8,70.3,52.63,66.12,53.5,71.9}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][2969]={1,10,1}
+link(774,2969)
+ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][2969]={3,10,3}
 link(4757,2969)
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][2969]={2,4,2}
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][2969]={1,10,1}
+link(4775,2969)
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][2969]={1,10,1}
+link(4776,2969)
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][2969]={4,10,4}
 link(6889,2969)
-ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][2969]={1,4,1}
+ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][2969]={4,10,4}
 link(7096,2969)
-add(2970,"Swoop",7,9,0,{[1412]={35.5,48.8,42.2,45.6,44.7,46.1,45.0,47.7,54.45,51.64}})
-ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][2970]={2,4,2}
+ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][2969]={1,10,1}
+link(7097,2969)
+add(2970,"Swoop",7,9,0,{[1412]={35.5,48.8,39.03,48.03,42.2,45.6,44.7,46.1,45.0,47.7,46.73,50.81,46.77,59.46,48.21,43.5,48.73,45.21,48.88,50.86,49.76,49.1,54.45,51.64,55.57,67.49,57.45,59.9}})
+ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][2970]={2,10,2}
 link(4757,2970)
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][2970]={2,4,2}
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][2970]={4,10,4}
+link(4775,2970)
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][2970]={6,10,6}
 link(6889,2970)
-add(2975,"Journalier de la KapitalRisk",5,6,0,{[1412]={51.0,68.9,51.7,68.1}})
-ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][2975]={1,4,1}
+ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][2970]={2,10,2}
+link(7096,2970)
+add(2975,"Venture Co. Hireling",5,6,0,{[1412]={51.0,68.9,51.87,68.44}})
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][2975]={1,7,1}
 link(1367,2975)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2975]={1,4,1}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2975]={1,7,1}
 link(2589,2975)
-add(2976,"Venture Co. Laborer",6,7,0,{[1412]={44.2,50.33,52.0,54.5}})
-ns.foreverLoot[1420]=ns.foreverLoot[1420] or {}; ns.foreverLoot[1420][2976]={1,1,1}
+ns.foreverLoot[2635]=ns.foreverLoot[2635] or {}; ns.foreverLoot[2635][2975]={1,7,1}
+link(2635,2975)
+add(2976,"Venture Co. Laborer",6,7,0,{[1412]={44.29,50.73,52.0,54.5}})
+ns.foreverLoot[1420]=ns.foreverLoot[1420] or {}; ns.foreverLoot[1420][2976]={1,2,1}
 link(1420,2976)
-add(2989,"Terrassière de Bael'dun",7,8,0,{[1412]={33.2,54.8,33.9,53.8}})
-ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][2989]={1,8,1}
+add(2977,"Venture Co. Taskmaster",7,8,0,{[1412]={44.44,51.22}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2977]={1,3,2}
+link(2589,2977)
+add(2978,"Venture Co. Worker",8,9,0,{[1412]={40.0,25.52,40.0,26.6,41.02,27.13,56.58,52.72,57.05,53.8,57.63,43.59,58.34,53.2,59.07,44.81,59.57,48.91,60.46,45.8,61.7,47.03}})
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][2978]={1,20,1}
+link(117,2978)
+ns.foreverLoot[1425]=ns.foreverLoot[1425] or {}; ns.foreverLoot[1425][2978]={1,20,1}
+link(1425,2978)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2978]={5,20,7}
+link(2589,2978)
+ns.foreverLoot[3189]=ns.foreverLoot[3189] or {}; ns.foreverLoot[3189][2978]={1,20,1}
+link(3189,2978)
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][2978]={1,20,1}
+link(3373,2978)
+ns.foreverLoot[4563]=ns.foreverLoot[4563] or {}; ns.foreverLoot[4563][2978]={1,20,1}
+link(4563,2978)
+add(2979,"Venture Co. Supervisor",9,10,0,{[1412]={56.94,53.25,58.48,52.2,58.99,46.48,59.32,51.05,60.78,49.59,61.06,45.77}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][2979]={1,8,1}
+link(159,2979)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2979]={2,8,3}
+link(2589,2979)
+add(2989,"Bael'dun Digger",7,8,0,{[1412]={33.2,54.8,33.93,53.92}})
+ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][2989]={1,17,1}
 link(2138,2989)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2989]={1,8,1}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2989]={4,17,5}
 link(2589,2989)
-ns.foreverLoot[2770]=ns.foreverLoot[2770] or {}; ns.foreverLoot[2770][2989]={1,8,2}
+ns.foreverLoot[2770]=ns.foreverLoot[2770] or {}; ns.foreverLoot[2770][2989]={1,17,2}
 link(2770,2989)
-ns.foreverLoot[8180]=ns.foreverLoot[8180] or {}; ns.foreverLoot[8180][2989]={1,8,1}
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][2989]={2,17,2}
+link(4540,2989)
+ns.foreverLoot[8180]=ns.foreverLoot[8180] or {}; ns.foreverLoot[8180][2989]={1,17,1}
 link(8180,2989)
-add(2990,"Expert de Bael'dun",8,9,0,{[1412]={33.9,53.8}})
-ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][2990]={2,7,2}
+add(2990,"Bael'dun Appraiser",8,9,0,{[1412]={33.25,54.71,33.96,53.75}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][2990]={2,11,2}
 link(774,2990)
-ns.foreverLoot[1411]=ns.foreverLoot[1411] or {}; ns.foreverLoot[1411][2990]={1,7,1}
+ns.foreverLoot[1411]=ns.foreverLoot[1411] or {}; ns.foreverLoot[1411][2990]={1,11,1}
 link(1411,2990)
-ns.foreverLoot[2213]=ns.foreverLoot[2213] or {}; ns.foreverLoot[2213][2990]={1,7,1}
+ns.foreverLoot[2213]=ns.foreverLoot[2213] or {}; ns.foreverLoot[2213][2990]={1,11,1}
 link(2213,2990)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2990]={1,7,2}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][2990]={2,11,4}
 link(2589,2990)
-ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][2990]={1,7,1}
+ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][2990]={2,11,2}
 link(2773,2990)
-ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][2990]={2,7,2}
+ns.foreverLoot[3370]=ns.foreverLoot[3370] or {}; ns.foreverLoot[3370][2990]={1,11,1}
+link(3370,2990)
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][2990]={2,11,2}
 link(4540,2990)
-add(3035,"Flatland Cougar",7,8,0,{[1412]={35.7,56.4,38.2,43.9,41.2,44.0,42.4,44.2,42.85,45.68,43.2,47.8,43.4,44.0,45.2,46.4,48.5,45.9,48.5,50.8,49.6,53.1,49.8,51.8,54.9,70.3,55.1,69.2,55.4,65.6,56.02,61.98,56.9,64.2}})
-ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][3035]={1,29,1}
+add(3035,"Flatland Cougar",7,8,0,{[1412]={35.7,56.4,38.12,53.48,38.2,43.9,39.37,53.09,40.32,50.5,41.2,44.0,41.87,54.01,42.4,44.2,42.85,45.68,43.2,47.8,43.4,44.0,44.88,49.37,45.2,46.4,47.2,48.31,48.21,43.5,48.5,45.9,48.57,50.45,48.67,42.17,49.6,53.1,49.8,51.8,51.02,42.91,51.3,48.94,52.29,50.33,53.35,49.82,54.9,70.3,55.1,69.2,55.22,50.75,55.4,65.6,56.02,61.98,56.82,64.38,57.25,60.12,57.64,62.31}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][3035]={1,41,1}
 link(774,3035)
-ns.foreverLoot[2318]=ns.foreverLoot[2318] or {}; ns.foreverLoot[2318][3035]={2,29,2}
+ns.foreverLoot[2318]=ns.foreverLoot[2318] or {}; ns.foreverLoot[2318][3035]={2,41,2}
 link(2318,3035)
-ns.foreverLoot[2934]=ns.foreverLoot[2934] or {}; ns.foreverLoot[2934][3035]={1,29,1}
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3035]={10,23,10}
+ns.foreverLoot[2934]=ns.foreverLoot[2934] or {}; ns.foreverLoot[2934][3035]={1,41,1}
 link(2934,3035)
-ns.foreverLoot[4346]=ns.foreverLoot[4346] or {}; ns.foreverLoot[4346][3035]={1,29,1}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3035]={13,23,13}
+ns.foreverLoot[4346]=ns.foreverLoot[4346] or {}; ns.foreverLoot[4346][3035]={1,41,1}
 link(4346,3035)
-ns.foreverLoot[4813]=ns.foreverLoot[4813] or {}; ns.foreverLoot[4813][3035]={5,29,5}
+ns.foreverLoot[4813]=ns.foreverLoot[4813] or {}; ns.foreverLoot[4813][3035]={5,41,5}
 link(4813,3035)
-ns.foreverLoot[4814]=ns.foreverLoot[4814] or {}; ns.foreverLoot[4814][3035]={15,29,15}
+ns.foreverLoot[4814]=ns.foreverLoot[4814] or {}; ns.foreverLoot[4814][3035]={23,41,23}
 link(4814,3035)
-ns.foreverLoot[211780]=ns.foreverLoot[211780] or {}; ns.foreverLoot[211780][3035]={1,29,1}
+ns.foreverLoot[211780]=ns.foreverLoot[211780] or {}; ns.foreverLoot[211780][3035]={1,41,1}
 link(211780,3035)
+add(3051,"Supervisor Fizsprocket",12,12,0,{[1412]={60.78,49.59}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][3051]={1,2,1}
+link(159,3051)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3051]={2,2,4}
+link(2589,3051)
 add(3098,"Mottled Boar",1,2,0,{[1411]={42.14,62.48,42.65,65.06,42.75,60.06,42.77,63.75,43.02,72.36,43.64,63.0,43.96,65.93,43.96,71.43,44.2,65.04,44.35,60.33,44.42,61.53,44.69,59.28,45.1,70.22,45.39,69.61,45.71,66.27,45.81,67.4,46.38,64.23,47.38,65.68}})
 ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][3098]={8,37,8}
 link(117,3098)
@@ -4321,7 +5123,7 @@ ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3099]={4,5,4}
 ns.foreverLoot[3171]=ns.foreverLoot[3171] or {}; ns.foreverLoot[3171][3099]={4,19,4}
 link(3171,3099)
-add(3100,"Elder Mottled Boar",8,9,0,{[1411]={35.76,51.55,36.32,55.05,37.0,51.91,37.53,54.92,37.55,56.21,39.04,49.41,39.27,19.39,39.58,51.47,40.97,16.78,41.66,18.71,43.31,17.73,43.32,13.66,43.64,15.46,44.09,18.74,44.3,16.55,44.8,17.37,45.8,21.5,45.9,19.9,46.0,16.41,46.27,17.18,46.86,16.58,47.08,17.78,47.1,19.0,47.8,12.5,47.9,14.2,47.9,15.2,49.45,15.04,49.96,14.68,50.65,15.4,51.8,13.1,53.35,10.7,53.7,11.8,54.8,10.5,56.95,18.04}})
+add(3100,"Elder Mottled Boar",8,9,0,{[1411]={35.76,51.55,36.32,55.05,37.0,51.91,37.53,54.92,37.55,56.21,39.04,49.41,39.27,19.39,39.58,51.47,40.97,16.78,41.66,18.71,43.31,17.73,43.32,13.66,43.64,15.46,44.09,18.74,44.3,16.55,44.8,17.37,45.8,21.5,45.9,19.9,46.0,16.41,46.27,17.18,46.86,16.58,47.08,17.78,47.1,19.0,47.8,12.5,47.9,14.2,47.9,15.2,49.45,15.04,49.96,14.68,50.65,15.4,51.8,13.1,53.35,10.7,53.7,11.8,55.08,10.7,56.95,18.04}})
 ns.foreverLoot[769]=ns.foreverLoot[769] or {}; ns.foreverLoot[769][3100]={42,61,42}
 link(769,3100)
 ns.foreverLoot[771]=ns.foreverLoot[771] or {}; ns.foreverLoot[771][3100]={16,61,16}
@@ -4453,16 +5255,18 @@ ns.foreverLoot[4877]=ns.foreverLoot[4877] or {}; ns.foreverLoot[4877][3122]={1,3
 link(4877,3122)
 ns.foreverLoot[211780]=ns.foreverLoot[211780] or {}; ns.foreverLoot[211780][3122]={1,3,1}
 link(211780,3122)
-add(3123,"Bloodtalon Scythemaw",8,10,0,{[1411]={36.17,28.65,36.29,54.02,37.35,27.06,37.4,51.11,38.2,19.3,38.2,40.1,38.99,49.39,39.66,19.9,40.47,16.15,41.0,19.2,42.73,18.19,51.7,14.9,52.74,13.95,52.9,12.1}})
+add(3123,"Bloodtalon Scythemaw",8,10,0,{[1411]={36.17,28.65,36.29,54.02,37.35,27.06,37.4,51.11,38.2,19.3,38.2,40.1,38.99,49.39,39.66,19.9,40.47,16.15,41.0,19.2,42.73,18.19,51.7,14.9,52.07,11.3,52.74,13.95,52.9,12.1}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][3123]={1,9,1}
+link(774,3123)
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3123]={3,6,3}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3123]={3,6,3}
-ns.foreverLoot[4669]=ns.foreverLoot[4669] or {}; ns.foreverLoot[4669][3123]={1,8,1}
+ns.foreverLoot[4669]=ns.foreverLoot[4669] or {}; ns.foreverLoot[4669][3123]={1,9,1}
 link(4669,3123)
-ns.foreverLoot[4877]=ns.foreverLoot[4877] or {}; ns.foreverLoot[4877][3123]={5,8,5}
+ns.foreverLoot[4877]=ns.foreverLoot[4877] or {}; ns.foreverLoot[4877][3123]={6,9,6}
 link(4877,3123)
-ns.foreverLoot[4878]=ns.foreverLoot[4878] or {}; ns.foreverLoot[4878][3123]={1,8,1}
+ns.foreverLoot[4878]=ns.foreverLoot[4878] or {}; ns.foreverLoot[4878][3123]={1,9,1}
 link(4878,3123)
-ns.foreverLoot[15003]=ns.foreverLoot[15003] or {}; ns.foreverLoot[15003][3123]={1,8,1}
+ns.foreverLoot[15003]=ns.foreverLoot[15003] or {}; ns.foreverLoot[15003][3123]={1,9,1}
 link(15003,3123)
 add(3124,"Scorpide ouvrier",3,3,0,{[1411]={40.54,64.56,40.6,65.71,40.85,62.65,41.53,60.16,41.67,61.79,41.95,63.0,42.62,58.92,45.15,59.62,45.15,72.48,46.54,60.43}})
 ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][3124]={1,16,1}
@@ -4554,26 +5358,44 @@ ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][3196]={1,4
 link(3013,3196)
 ns.foreverLoot[14086]=ns.foreverLoot[14086] or {}; ns.foreverLoot[14086][3196]={1,4,1}
 link(14086,3196)
-add(3197,"Fanatique de la Lame ardente",9,10,0,{[1411]={41.99,26.38,51.54,8.59,51.61,10.07,52.81,7.63,53.5,9.05,54.6,9.1,54.95,9.9}})
-ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][3197]={1,21,1}
+add(3197,"Burning Blade Fanatic",9,10,0,{[1411]={41.99,26.38,51.51,8.58,51.61,10.07,52.63,8.12,52.8,7.6,53.36,10.62,53.5,9.05,54.51,9.03,54.95,9.9}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][3197]={3,35,3}
+link(118,3197)
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][3197]={1,35,1}
+link(1412,3197)
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][3197]={1,35,1}
 link(1416,3197)
-ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][3197]={1,21,1}
+ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][3197]={1,35,1}
 link(1418,3197)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3197]={5,21,7}
+ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][3197]={1,35,1}
+link(1419,3197)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3197]={9,35,13}
 link(2589,3197)
-ns.foreverLoot[2644]=ns.foreverLoot[2644] or {}; ns.foreverLoot[2644][3197]={1,21,1}
+ns.foreverLoot[2644]=ns.foreverLoot[2644] or {}; ns.foreverLoot[2644][3197]={1,35,1}
 link(2644,3197)
-ns.foreverLoot[2648]=ns.foreverLoot[2648] or {}; ns.foreverLoot[2648][3197]={1,21,1}
+ns.foreverLoot[2646]=ns.foreverLoot[2646] or {}; ns.foreverLoot[2646][3197]={1,35,1}
+link(2646,3197)
+ns.foreverLoot[2648]=ns.foreverLoot[2648] or {}; ns.foreverLoot[2648][3197]={1,35,1}
 link(2648,3197)
-ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][3197]={1,21,1}
+ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][3197]={1,35,1}
 link(2774,3197)
-ns.foreverLoot[14088]=ns.foreverLoot[14088] or {}; ns.foreverLoot[14088][3197]={1,21,1}
+ns.foreverLoot[14088]=ns.foreverLoot[14088] or {}; ns.foreverLoot[14088][3197]={1,35,1}
 link(14088,3197)
-add(3198,"Apprenti de la Lame ardente",10,11,0,{[1411]={51.65,10.69,51.7,8.1,53.11,7.76,54.16,9.11}})
-ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][3198]={2,7,2}
+add(3198,"Burning Blade Apprentice",10,11,0,{[1411]={51.65,10.56,52.16,8.17,53.11,7.76,54.29,9.1}})
+ns.foreverLoot[117]=ns.foreverLoot[117] or {}; ns.foreverLoot[117][3198]={2,16,2}
 link(117,3198)
-ns.foreverLoot[1732]=ns.foreverLoot[1732] or {}; ns.foreverLoot[1732][3198]={1,7,1}
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][3198]={1,16,1}
+link(118,3198)
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][3198]={1,16,1}
+link(1181,3198)
+ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][3198]={1,16,1}
+link(1413,3198)
+ns.foreverLoot[1732]=ns.foreverLoot[1732] or {}; ns.foreverLoot[1732][3198]={1,16,1}
 link(1732,3198)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3198]={6,16,8}
+link(2589,3198)
+ns.foreverLoot[4561]=ns.foreverLoot[4561] or {}; ns.foreverLoot[4561][3198]={1,16,1}
+link(4561,3198)
 add(3199,"Sectatrice de la Lame ardente",10,11,0,{[1411]={52.29,26.82}})
 ns.foreverLoot[1506]=ns.foreverLoot[1506] or {}; ns.foreverLoot[1506][3199]={1,2,1}
 link(1506,3199)
@@ -4593,15 +5415,28 @@ add(3227,"Tranche-gueule Griffesang corrompu",10,11,0,{[1411]={36.5,54.03,39.69,
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3227]={1,1,1}
 ns.foreverLoot[4878]=ns.foreverLoot[4878] or {}; ns.foreverLoot[4878][3227]={1,1,1}
 link(4878,3227)
-add(3232,"Intrus Dos-hirsute",9,10,0,{[1412]={57.2,29.8,57.4,31.9}})
-ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][3232]={1,9,1}
+add(3229,"\"Squealer\" Thornmantle",5,5,0,{[1412]={59.94,81.82}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3229]={1,1,1}
+link(2589,3229)
+ns.foreverLoot[4951]=ns.foreverLoot[4951] or {}; ns.foreverLoot[4951][3229]={1,1,1}
+link(4951,3229)
+add(3232,"Bristleback Interloper",9,10,0,{[1412]={57.2,29.8,57.82,33.52,57.84,30.85,57.85,32.06}})
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][3232]={1,18,1}
 link(1181,3232)
-ns.foreverLoot[1411]=ns.foreverLoot[1411] or {}; ns.foreverLoot[1411][3232]={1,9,1}
+ns.foreverLoot[1411]=ns.foreverLoot[1411] or {}; ns.foreverLoot[1411][3232]={2,18,2}
 link(1411,3232)
-ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][3232]={1,9,1}
+ns.foreverLoot[1414]=ns.foreverLoot[1414] or {}; ns.foreverLoot[1414][3232]={1,18,1}
+link(1414,3232)
+ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][3232]={1,18,1}
 link(1418,3232)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3232]={3,9,5}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3232]={8,18,13}
 link(2589,3232)
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][3232]={1,18,1}
+link(3373,3232)
+ns.foreverLoot[4536]=ns.foreverLoot[4536] or {}; ns.foreverLoot[4536][3232]={1,18,1}
+link(4536,3232)
+ns.foreverLoot[4562]=ns.foreverLoot[4562] or {}; ns.foreverLoot[4562][3232]={1,18,1}
+link(4562,3232)
 add(3234,"Lost Barrens Kodo",14,15,0,{[1413]={41.64,21.67,44.0,19.3,45.72,43.25,51.34,42.86,54.05,41.06,54.71,39.8}})
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3234]={1,1,1}
 add(3236,"Barrens Kodo",19,20,0,{[1413]={47.4,56.18}})
@@ -4619,29 +5454,33 @@ ns.foreverLoot[5125]=ns.foreverLoot[5125] or {}; ns.foreverLoot[5125][3239]={1,2
 link(5125,3239)
 ns.foreverLoot[5470]=ns.foreverLoot[5470] or {}; ns.foreverLoot[5470][3239]={1,2,1}
 link(5470,3239)
-add(3240,"Stormsnout",18,19,0,{[1413]={43.49,57.62,44.3,53.5,47.4,45.42}})
+add(3240,"Stormsnout",18,19,0,{[1413]={43.49,57.62,44.3,53.5,45.27,45.03,46.59,46.9,47.4,45.42}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3240]={1,1,1}
-add(3242,"Zhevra Runner",13,14,0,{[1413]={45.03,25.89,45.26,32.16,45.59,27.66,45.96,30.71,46.26,28.71,47.15,28.37,47.77,37.46,49.38,36.65,50.63,37.8,50.83,34.02,51.34,14.24,51.79,16.14,52.11,35.34,52.58,20.98,52.95,19.13,53.03,38.05,53.09,17.48,56.9,23.4,58.28,22.32,59.52,20.28,59.6,21.4,61.21,22.85,61.6,17.0,61.6,18.3,62.4,21.7,63.5,30.7}})
-ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][3242]={1,14,1}
+ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][3240]={2,3,2}
+link(5128,3240)
+ns.foreverLoot[5470]=ns.foreverLoot[5470] or {}; ns.foreverLoot[5470][3240]={1,3,1}
+link(5470,3240)
+add(3242,"Zhevra Runner",13,14,0,{[1413]={45.03,25.89,45.26,32.16,45.59,27.66,45.96,30.71,46.26,28.71,47.15,28.37,47.77,37.46,49.38,36.65,50.63,37.8,50.84,34.05,51.34,14.24,51.79,16.14,52.11,35.34,52.58,20.98,52.95,19.13,53.03,38.05,53.09,17.48,53.33,36.73,57.12,23.28,58.28,22.32,59.29,21.52,59.52,20.28,60.2,20.62,61.21,22.85,61.59,17.61,62.4,21.7,63.5,30.7}})
+ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][3242]={1,15,1}
 link(818,3242)
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3242]={11,16,12}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3242]={4,16,4}
-ns.foreverLoot[3036]=ns.foreverLoot[3036] or {}; ns.foreverLoot[3036][3242]={1,14,1}
+ns.foreverLoot[3036]=ns.foreverLoot[3036] or {}; ns.foreverLoot[3036][3242]={1,15,1}
 link(3036,3242)
-ns.foreverLoot[3290]=ns.foreverLoot[3290] or {}; ns.foreverLoot[3290][3242]={1,14,1}
+ns.foreverLoot[3290]=ns.foreverLoot[3290] or {}; ns.foreverLoot[3290][3242]={1,15,1}
 link(3290,3242)
-ns.foreverLoot[5118]=ns.foreverLoot[5118] or {}; ns.foreverLoot[5118][3242]={7,14,7}
+ns.foreverLoot[5118]=ns.foreverLoot[5118] or {}; ns.foreverLoot[5118][3242]={8,15,8}
 link(5118,3242)
-ns.foreverLoot[5119]=ns.foreverLoot[5119] or {}; ns.foreverLoot[5119][3242]={2,14,2}
+ns.foreverLoot[5119]=ns.foreverLoot[5119] or {}; ns.foreverLoot[5119][3242]={2,15,2}
 link(5119,3242)
-ns.foreverLoot[14114]=ns.foreverLoot[14114] or {}; ns.foreverLoot[14114][3242]={1,14,1}
+ns.foreverLoot[14114]=ns.foreverLoot[14114] or {}; ns.foreverLoot[14114][3242]={1,15,1}
 link(14114,3242)
-ns.foreverLoot[211787]=ns.foreverLoot[211787] or {}; ns.foreverLoot[211787][3242]={1,14,1}
+ns.foreverLoot[211787]=ns.foreverLoot[211787] or {}; ns.foreverLoot[211787][3242]={1,15,1}
 link(211787,3242)
 ns.foreverSkinning[249427]=ns.foreverSkinning[249427] or {}; ns.foreverSkinning[249427][3242]={1,16,2}
 add(3243,"Grande crinière des savanes",12,13,0,{[1413]={50.04,15.75,51.74,26.02}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3243]={1,1,1}
-add(3244,"Greater Plainstrider",11,12,0,{[1413]={47.06,28.16,47.89,13.94,48.68,28.99,48.94,30.0,49.95,30.61,51.04,33.21,51.08,31.85,51.41,22.52,51.86,28.0,52.27,27.22,52.82,28.21,53.13,32.75,53.19,26.37,53.2,31.53,53.42,29.96,53.5,23.1,53.71,27.91,53.73,28.91,54.17,24.73,54.91,23.76,55.71,24.59,56.3,23.6}})
+add(3244,"Greater Plainstrider",11,12,0,{[1413]={47.06,28.16,47.89,13.94,48.68,28.99,49.37,29.84,49.94,13.7,49.95,30.61,51.04,33.21,51.08,31.85,51.41,22.52,51.76,18.44,51.86,28.0,52.27,27.22,52.45,21.49,52.82,28.21,53.13,32.75,53.19,26.37,53.2,31.53,53.42,29.96,53.5,23.1,53.71,27.91,53.73,28.91,54.17,24.73,54.91,23.76,55.71,24.59,56.3,23.6}})
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3244]={1,59,1}
 ns.foreverLoot[2318]=ns.foreverLoot[2318] or {}; ns.foreverLoot[2318][3244]={5,54,5}
 link(2318,3244)
@@ -4665,22 +5504,24 @@ ns.foreverLoot[15480]=ns.foreverLoot[15480] or {}; ns.foreverLoot[15480][3244]={
 link(15480,3244)
 ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][3244]={21,54,21}
 link(17056,3244)
-add(3245,"Ornery Plainstrider",16,17,0,{[1413]={44.29,17.49,44.91,15.8,45.33,13.23,45.79,14.86,45.96,43.8,47.22,45.22,47.79,46.28,48.58,49.19,51.97,46.28,53.49,51.07,54.68,51.75,56.07,50.87,59.76,7.54,60.55,31.8}})
+add(3245,"Ornery Plainstrider",16,17,0,{[1413]={44.29,17.49,44.42,43.94,44.91,15.8,45.33,13.23,45.79,14.86,45.96,43.8,47.22,45.22,47.79,46.28,48.25,47.3,48.58,49.19,51.97,46.28,53.49,51.07,54.68,51.75,56.07,50.87,59.76,7.54,60.46,31.99}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3245]={5,7,10}
 ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3245]={2,7,2}
-ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][3245]={6,10,6}
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][3245]={8,13,8}
 link(4775,3245)
-ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][3245]={2,10,2}
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][3245]={2,13,2}
 link(4776,3245)
-ns.foreverLoot[5115]=ns.foreverLoot[5115] or {}; ns.foreverLoot[5115][3245]={1,10,1}
+ns.foreverLoot[5114]=ns.foreverLoot[5114] or {}; ns.foreverLoot[5114][3245]={1,13,1}
+link(5114,3245)
+ns.foreverLoot[5115]=ns.foreverLoot[5115] or {}; ns.foreverLoot[5115][3245]={1,13,1}
 link(5115,3245)
-ns.foreverLoot[5469]=ns.foreverLoot[5469] or {}; ns.foreverLoot[5469][3245]={1,10,1}
+ns.foreverLoot[5469]=ns.foreverLoot[5469] or {}; ns.foreverLoot[5469][3245]={1,13,1}
 link(5469,3245)
-ns.foreverLoot[14724]=ns.foreverLoot[14724] or {}; ns.foreverLoot[14724][3245]={1,10,1}
+ns.foreverLoot[14724]=ns.foreverLoot[14724] or {}; ns.foreverLoot[14724][3245]={1,13,1}
 link(14724,3245)
-ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][3245]={4,10,4}
+ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][3245]={5,13,5}
 link(17056,3245)
-add(3246,"Fleeting Plainstrider",12,13,0,{[1413]={42.87,24.03,45.03,25.89,46.42,27.99,46.9,34.0,47.78,37.46,48.37,33.02,48.5,36.5,49.38,13.17,49.42,20.62,49.53,34.46,50.26,38.21,51.51,35.04,52.91,37.12,53.12,38.44,53.49,16.9,55.36,34.28,55.4,24.02,57.1,21.6,57.14,30.13,58.07,20.55,59.5,20.95,60.8,20.6}})
+add(3246,"Fleeting Plainstrider",12,13,0,{[1413]={42.87,24.03,45.03,25.89,46.42,27.99,46.9,34.0,47.78,37.46,48.08,33.03,48.5,36.5,49.09,33.06,49.38,13.17,49.42,20.62,49.55,34.5,50.26,38.21,51.51,35.04,52.91,37.12,53.12,38.44,53.49,16.9,55.36,34.28,55.4,24.02,57.1,21.6,57.14,30.13,58.07,20.55,59.5,20.95,60.8,20.6}})
 ns.foreverLoot[783]=ns.foreverLoot[783] or {}; ns.foreverLoot[783][3246]={1,8,1}
 link(783,3246)
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3246]={1,13,1}
@@ -4694,22 +5535,22 @@ ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][3246]={2,8
 link(4776,3246)
 ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][3246]={2,8,2}
 link(17056,3246)
-add(3248,"Barrens Giraffe",15,16,0,{[1413]={41.91,21.72,42.83,20.07,54.55,40.89,55.9,40.8,59.2,36.1,59.96,33.84,62.87,8.03,63.35,6.36,63.82,5.07}})
+add(3248,"Barrens Giraffe",15,16,0,{[1413]={41.91,21.72,42.83,20.07,54.55,40.89,55.11,45.56,55.9,40.8,59.2,36.1,59.96,33.84,62.94,8.08,63.35,6.36,63.82,5.07}})
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3248]={2,2,2}
-add(3254,"Flagellant solécaille",11,13,0,{[1413]={47.72,14.13,48.91,30.0,50.42,30.89,51.4,18.53,52.89,32.46,53.25,27.65,53.35,28.79,54.67,23.71}})
+add(3254,"Sunscale Lashtail",11,13,0,{[1413]={47.72,14.13,48.91,30.0,50.42,30.89,51.4,18.53,52.89,32.46,53.25,27.65,53.41,28.78,54.67,23.71}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3254]={6,7,7}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3254]={1,7,1}
-ns.foreverLoot[3282]=ns.foreverLoot[3282] or {}; ns.foreverLoot[3282][3254]={1,10,1}
+ns.foreverLoot[3282]=ns.foreverLoot[3282] or {}; ns.foreverLoot[3282][3254]={1,11,1}
 link(3282,3254)
-ns.foreverLoot[4878]=ns.foreverLoot[4878] or {}; ns.foreverLoot[4878][3254]={1,10,1}
+ns.foreverLoot[4878]=ns.foreverLoot[4878] or {}; ns.foreverLoot[4878][3254]={1,11,1}
 link(4878,3254)
-ns.foreverLoot[5123]=ns.foreverLoot[5123] or {}; ns.foreverLoot[5123][3254]={2,10,2}
+ns.foreverLoot[5123]=ns.foreverLoot[5123] or {}; ns.foreverLoot[5123][3254]={3,11,3}
 link(5123,3254)
-ns.foreverLoot[15302]=ns.foreverLoot[15302] or {}; ns.foreverLoot[15302][3254]={1,10,1}
+ns.foreverLoot[15302]=ns.foreverLoot[15302] or {}; ns.foreverLoot[15302][3254]={1,11,1}
 link(15302,3254)
-ns.foreverLoot[15482]=ns.foreverLoot[15482] or {}; ns.foreverLoot[15482][3254]={1,10,1}
+ns.foreverLoot[15482]=ns.foreverLoot[15482] or {}; ns.foreverLoot[15482][3254]={1,11,1}
 link(15482,3254)
-add(3255,"Sunscale Screecher",13,15,0,{[1413]={42.99,21.0,43.25,33.26,44.1,18.9,45.2,31.7,45.71,43.29,47.29,42.26,47.84,37.1,49.42,36.28,50.57,13.51,51.05,36.98,51.75,14.61,52.44,35.78,52.55,16.61,52.83,17.88,53.01,19.35,53.24,38.57,53.6,36.2,54.15,41.15,54.32,44.19,54.77,40.04,55.8,40.1,56.19,41.33,56.55,9.75,57.31,12.77,57.8,36.2,58.98,32.99,59.2,37.8,59.48,10.58,60.1,21.7}})
+add(3255,"Sunscale Screecher",13,15,0,{[1413]={42.99,21.0,43.25,33.26,44.1,18.9,45.2,31.7,45.71,43.29,47.29,42.26,47.84,37.1,49.42,36.28,50.57,13.51,51.05,36.98,51.75,14.61,52.44,35.78,52.55,16.61,52.83,17.88,53.01,19.35,53.24,38.57,53.6,36.2,54.15,41.15,54.32,44.19,54.77,40.04,55.8,40.1,56.19,41.33,56.55,9.75,57.31,12.77,57.8,36.2,58.98,32.99,59.09,40.15,59.2,37.8,59.48,10.58,60.1,21.7}})
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3255]={2,11,2}
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3255]={5,11,7}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3255]={4,11,4}
@@ -4719,24 +5560,24 @@ ns.foreverLoot[5123]=ns.foreverLoot[5123] or {}; ns.foreverLoot[5123][3255]={4,1
 link(5123,3255)
 ns.foreverLoot[250187]=ns.foreverLoot[250187] or {}; ns.foreverLoot[250187][3255]={4,17,4}
 link(250187,3255)
-add(3256,"Sunscale Scytheclaw",16,18,0,{[1413]={37.66,27.24,38.42,26.07,39.64,24.43,42.05,15.1,44.73,15.33,45.53,17.34,45.71,43.29,46.17,14.72,46.65,12.33,47.65,45.93,47.77,13.68,48.34,47.12,48.62,49.26,52.38,46.59,53.43,50.4,54.77,51.63,56.29,48.41,56.43,51.27,57.32,51.87,57.38,52.97,58.78,52.29,60.51,50.38,61.4,48.91}})
+add(3256,"Sunscale Scytheclaw",16,18,0,{[1413]={37.66,27.24,38.42,26.07,39.64,24.43,42.05,15.1,44.42,43.85,44.73,15.33,45.53,17.34,45.67,43.49,46.17,14.72,46.65,12.33,46.68,43.48,47.65,45.93,47.77,13.68,48.63,47.38,49.05,49.04,51.6,50.52,52.38,46.59,53.02,47.93,53.43,50.4,54.77,51.63,56.29,48.41,56.43,51.27,57.32,51.87,57.38,52.97,58.78,52.29,60.51,50.38,60.53,31.1,60.94,33.41,60.98,34.6,61.4,48.91}})
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3256]={3,33,3}
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3256]={18,33,30}
 ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3256]={8,33,8}
-ns.foreverLoot[3180]=ns.foreverLoot[3180] or {}; ns.foreverLoot[3180][3256]={1,37,1}
+ns.foreverLoot[3180]=ns.foreverLoot[3180] or {}; ns.foreverLoot[3180][3256]={1,49,1}
 link(3180,3256)
 ns.foreverSkinning[4232]=ns.foreverSkinning[4232] or {}; ns.foreverSkinning[4232][3256]={4,33,4}
-ns.foreverLoot[5124]=ns.foreverLoot[5124] or {}; ns.foreverLoot[5124][3256]={9,37,9}
+ns.foreverLoot[5124]=ns.foreverLoot[5124] or {}; ns.foreverLoot[5124][3256]={13,49,13}
 link(5124,3256)
-ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][3256]={2,37,2}
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][3256]={2,49,2}
 link(5635,3256)
-ns.foreverLoot[14119]=ns.foreverLoot[14119] or {}; ns.foreverLoot[14119][3256]={1,37,1}
+ns.foreverLoot[14119]=ns.foreverLoot[14119] or {}; ns.foreverLoot[14119][3256]={1,49,1}
 link(14119,3256)
-ns.foreverLoot[14160]=ns.foreverLoot[14160] or {}; ns.foreverLoot[14160][3256]={1,37,1}
+ns.foreverLoot[14160]=ns.foreverLoot[14160] or {}; ns.foreverLoot[14160][3256]={1,49,1}
 link(14160,3256)
-ns.foreverLoot[14364]=ns.foreverLoot[14364] or {}; ns.foreverLoot[14364][3256]={1,37,1}
+ns.foreverLoot[14364]=ns.foreverLoot[14364] or {}; ns.foreverLoot[14364][3256]={2,49,2}
 link(14364,3256)
-ns.foreverLoot[15494]=ns.foreverLoot[15494] or {}; ns.foreverLoot[15494][3256]={1,37,1}
+ns.foreverLoot[15494]=ns.foreverLoot[15494] or {}; ns.foreverLoot[15494][3256]={1,49,1}
 link(15494,3256)
 add(3260,"Sourcier Dos-hirsute",15,17,0,{[1413]={50.77,54.69,51.49,57.36,52.7,52.66}})
 ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][3260]={1,3,2}
@@ -4752,7 +5593,7 @@ ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][3261]={1,6
 link(2592,3261)
 ns.foreverLoot[4537]=ns.foreverLoot[4537] or {}; ns.foreverLoot[4537][3261]={1,6,1}
 link(4537,3261)
-add(3265,"Chasseur Tranchecrin",11,12,0,{[1413]={54.16,25.64,54.96,25.23,55.2,26.6,56.62,24.28,56.9,25.4,57.97,24.31,59.03,24.47}})
+add(3265,"Razormane Hunter",11,12,0,{[1413]={54.16,25.64,54.96,25.23,55.2,26.6,56.62,24.28,56.9,25.4,57.97,24.31,59.03,24.47}})
 ns.foreverLoot[1503]=ns.foreverLoot[1503] or {}; ns.foreverLoot[1503][3265]={1,11,1}
 link(1503,3265)
 ns.foreverLoot[1504]=ns.foreverLoot[1504] or {}; ns.foreverLoot[1504][3265]={1,11,1}
@@ -4766,31 +5607,31 @@ ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3266]={10,
 link(2589,3266)
 ns.foreverLoot[2632]=ns.foreverLoot[2632] or {}; ns.foreverLoot[2632][3266]={1,18,1}
 link(2632,3266)
-add(3267,"Sourcier Tranchecrin",10,11,0,{[1413]={54.25,25.49,54.6,26.85,54.9,25.27,55.45,26.58}})
-ns.foreverLoot[858]=ns.foreverLoot[858] or {}; ns.foreverLoot[858][3267]={1,16,1}
+add(3267,"Razormane Water Seeker",10,11,0,{[1413]={54.25,25.49,54.6,26.85,54.9,25.27,55.5,26.46}})
+ns.foreverLoot[858]=ns.foreverLoot[858] or {}; ns.foreverLoot[858][3267]={1,17,1}
 link(858,3267)
-ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][3267]={1,16,1}
+ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][3267]={1,17,1}
 link(1419,3267)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3267]={5,16,10}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3267]={6,17,11}
 link(2589,3267)
-ns.foreverLoot[2648]=ns.foreverLoot[2648] or {}; ns.foreverLoot[2648][3267]={1,16,1}
+ns.foreverLoot[2648]=ns.foreverLoot[2648] or {}; ns.foreverLoot[2648][3267]={1,17,1}
 link(2648,3267)
-ns.foreverLoot[3374]=ns.foreverLoot[3374] or {}; ns.foreverLoot[3374][3267]={1,16,1}
+ns.foreverLoot[3374]=ns.foreverLoot[3374] or {}; ns.foreverLoot[3374][3267]={1,17,1}
 link(3374,3267)
-ns.foreverLoot[8181]=ns.foreverLoot[8181] or {}; ns.foreverLoot[8181][3267]={1,16,1}
+ns.foreverLoot[8181]=ns.foreverLoot[8181] or {}; ns.foreverLoot[8181][3267]={1,17,1}
 link(8181,3267)
-add(3268,"Tisseuse d’épines Tranchecrin",10,11,0,{[1413]={52.92,25.15,54.39,25.13,54.97,27.33,55.01,26.09,55.68,26.39}})
-ns.foreverLoot[1498]=ns.foreverLoot[1498] or {}; ns.foreverLoot[1498][3268]={1,19,1}
+add(3268,"Razormane Thornweaver",10,11,0,{[1413]={52.92,25.15,54.39,25.13,54.97,27.33,55.01,26.09,55.68,26.39}})
+ns.foreverLoot[1498]=ns.foreverLoot[1498] or {}; ns.foreverLoot[1498][3268]={1,20,1}
 link(1498,3268)
-ns.foreverLoot[1501]=ns.foreverLoot[1501] or {}; ns.foreverLoot[1501][3268]={1,19,1}
+ns.foreverLoot[1501]=ns.foreverLoot[1501] or {}; ns.foreverLoot[1501][3268]={1,20,1}
 link(1501,3268)
-ns.foreverLoot[2213]=ns.foreverLoot[2213] or {}; ns.foreverLoot[2213][3268]={1,19,1}
+ns.foreverLoot[2213]=ns.foreverLoot[2213] or {}; ns.foreverLoot[2213][3268]={1,20,1}
 link(2213,3268)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3268]={6,19,9}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3268]={7,20,12}
 link(2589,3268)
-ns.foreverLoot[3283]=ns.foreverLoot[3283] or {}; ns.foreverLoot[3283][3268]={1,19,1}
+ns.foreverLoot[3283]=ns.foreverLoot[3283] or {}; ns.foreverLoot[3283][3268]={1,20,1}
 link(3283,3268)
-ns.foreverLoot[14090]=ns.foreverLoot[14090] or {}; ns.foreverLoot[14090][3268]={1,19,1}
+ns.foreverLoot[14090]=ns.foreverLoot[14090] or {}; ns.foreverLoot[14090][3268]={1,20,1}
 link(14090,3268)
 add(3269,"Géomancienne Tranchecrin",12,13,0,{[1413]={56.75,24.76,56.89,25.43,58.3,24.29,59.25,25.64,59.37,24.4}})
 ns.foreverLoot[858]=ns.foreverLoot[858] or {}; ns.foreverLoot[858][3269]={1,10,1}
@@ -4808,12 +5649,12 @@ link(4686,3269)
 add(3270,"Ancienne mystique Tranchegroin",15,15,2,{[1413]={57.1,21.9,58.24,26.47,59.2,24.6}})
 ns.foreverLoot[4771]=ns.foreverLoot[4771] or {}; ns.foreverLoot[4771][3270]={2,2,2}
 link(4771,3270)
-add(3272,"Kolkar Wrangler",12,13,0,{[1413]={43.94,21.31,44.46,22.85,45.08,20.15,45.33,23.53,45.46,22.02,45.74,25.39,45.82,38.39,46.57,22.81,46.62,37.61,47.38,41.62,47.4,39.1,52.79,36.67,53.8,37.3}})
-ns.foreverLoot[2455]=ns.foreverLoot[2455] or {}; ns.foreverLoot[2455][3272]={1,7,1}
+add(3272,"Kolkar Wrangler",12,13,0,{[1413]={43.94,21.31,44.46,22.85,45.08,20.15,45.33,23.53,45.57,22.15,45.74,25.39,45.82,38.39,46.57,22.81,46.62,37.61,47.38,41.62,47.4,39.1,52.79,36.67,53.8,37.3}})
+ns.foreverLoot[2455]=ns.foreverLoot[2455] or {}; ns.foreverLoot[2455][3272]={1,8,1}
 link(2455,3272)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3272]={2,7,4}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3272]={2,8,4}
 link(2589,3272)
-ns.foreverLoot[5020]=ns.foreverLoot[5020] or {}; ns.foreverLoot[5020][3272]={1,7,1}
+ns.foreverLoot[5020]=ns.foreverLoot[5020] or {}; ns.foreverLoot[5020][3272]={1,8,1}
 link(5020,3272)
 add(3273,"Kolkar Stormer",13,14,0,{[1413]={42.23,24.99,43.77,23.18,43.93,21.08,44.78,21.92,44.78,38.5,44.83,19.81,45.12,20.83,45.15,23.95,45.75,22.72,45.75,25.11,46.76,36.34,47.57,38.56,47.58,41.15,47.8,37.4,53.42,40.26,53.71,38.83}})
 ns.foreverLoot[1498]=ns.foreverLoot[1498] or {}; ns.foreverLoot[1498][3273]={1,13,1}
@@ -4826,7 +5667,7 @@ ns.foreverLoot[4294]=ns.foreverLoot[4294] or {}; ns.foreverLoot[4294][3273]={1,1
 link(4294,3273)
 ns.foreverLoot[5020]=ns.foreverLoot[5020] or {}; ns.foreverLoot[5020][3273]={1,13,1}
 link(5020,3273)
-add(3274,"Coursier kolkar",14,15,0,{[1413]={52.9,45.3,53.44,40.14,53.52,42.29,54.05,41.06,54.71,39.8,56.26,41.42,56.3,45.9}})
+add(3274,"Kolkar Pack Runner",14,15,0,{[1413]={52.9,45.3,53.44,40.14,53.52,42.29,54.05,41.06,54.71,39.8,56.26,41.42,56.3,45.9}})
 ns.foreverLoot[1179]=ns.foreverLoot[1179] or {}; ns.foreverLoot[1179][3274]={1,10,1}
 link(1179,3274)
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3274]={5,10,7}
@@ -4837,14 +5678,14 @@ ns.foreverLoot[4681]=ns.foreverLoot[4681] or {}; ns.foreverLoot[4681][3274]={1,1
 link(4681,3274)
 ns.foreverLoot[211785]=ns.foreverLoot[211785] or {}; ns.foreverLoot[211785][3274]={1,10,1}
 link(211785,3274)
-add(3275,"Maraudeur kolkar",15,16,0,{[1413]={52.9,45.5,53.3,44.3,53.34,41.59,53.58,42.66,54.1,46.5,55.8,45.8,56.0,44.1,56.26,42.95}})
-ns.foreverLoot[1506]=ns.foreverLoot[1506] or {}; ns.foreverLoot[1506][3275]={1,16,1}
+add(3275,"Kolkar Marauder",15,16,0,{[1413]={52.9,45.5,53.3,44.3,53.34,41.59,53.58,42.66,54.1,46.5,55.8,45.8,56.0,44.1,56.3,42.98}})
+ns.foreverLoot[1506]=ns.foreverLoot[1506] or {}; ns.foreverLoot[1506][3275]={1,17,1}
 link(1506,3275)
-ns.foreverLoot[2287]=ns.foreverLoot[2287] or {}; ns.foreverLoot[2287][3275]={1,16,1}
+ns.foreverLoot[2287]=ns.foreverLoot[2287] or {}; ns.foreverLoot[2287][3275]={1,17,1}
 link(2287,3275)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3275]={6,16,12}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3275]={7,17,14}
 link(2589,3275)
-ns.foreverLoot[4570]=ns.foreverLoot[4570] or {}; ns.foreverLoot[4570][3275]={1,16,1}
+ns.foreverLoot[4570]=ns.foreverLoot[4570] or {}; ns.foreverLoot[4570][3275]={1,17,1}
 link(4570,3275)
 add(3279,"Embusquée Ensorçaile",17,18,0,{[1413]={38.3,15.75,38.83,14.31,38.89,13.3}})
 ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][3279]={1,1,1}
@@ -4948,22 +5789,24 @@ link(5498,3393)
 add(3395,"Verog le Derviche",18,18,0,{[1413]={53.13,41.63}})
 ns.foreverLoot[14561]=ns.foreverLoot[14561] or {}; ns.foreverLoot[14561][3395]={1,3,1}
 link(14561,3395)
-add(3397,"Sanguinaire kolkar",14,15,0,{[1413]={47.12,38.74,47.64,40.84,52.97,41.76,53.1,44.4,53.44,40.43,54.2,41.09,54.88,42.44,55.36,43.8,55.78,41.46,55.9,45.9}})
-ns.foreverLoot[955]=ns.foreverLoot[955] or {}; ns.foreverLoot[955][3397]={1,11,1}
+add(3397,"Kolkar Bloodcharger",14,15,0,{[1413]={47.12,38.74,47.64,40.84,52.97,41.76,53.1,44.4,53.44,40.43,54.2,41.09,54.88,42.44,55.36,43.8,55.78,41.46,55.9,45.9,56.34,42.33}})
+ns.foreverLoot[955]=ns.foreverLoot[955] or {}; ns.foreverLoot[955][3397]={1,12,1}
 link(955,3397)
-ns.foreverLoot[1509]=ns.foreverLoot[1509] or {}; ns.foreverLoot[1509][3397]={1,11,1}
+ns.foreverLoot[1509]=ns.foreverLoot[1509] or {}; ns.foreverLoot[1509][3397]={1,12,1}
 link(1509,3397)
-ns.foreverLoot[1512]=ns.foreverLoot[1512] or {}; ns.foreverLoot[1512][3397]={1,11,1}
+ns.foreverLoot[1512]=ns.foreverLoot[1512] or {}; ns.foreverLoot[1512][3397]={1,12,1}
 link(1512,3397)
-ns.foreverLoot[2287]=ns.foreverLoot[2287] or {}; ns.foreverLoot[2287][3397]={1,11,1}
+ns.foreverLoot[1731]=ns.foreverLoot[1731] or {}; ns.foreverLoot[1731][3397]={1,12,1}
+link(1731,3397)
+ns.foreverLoot[2287]=ns.foreverLoot[2287] or {}; ns.foreverLoot[2287][3397]={1,12,1}
 link(2287,3397)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3397]={5,11,11}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3397]={5,12,11}
 link(2589,3397)
 add(3398,"Gesharahan",20,20,2,{[1413]={46.77,39.48}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3398]={1,1,1}
 ns.foreverLoot[6564]=ns.foreverLoot[6564] or {}; ns.foreverLoot[6564][3398]={1,1,1}
 link(6564,3398)
-add(3415,"Chasseresse des savanes",11,12,0,{[1413]={49.95,15.87,50.52,31.52,51.86,25.81,52.1,27.0,53.65,28.38,53.84,30.83,53.9,27.1,54.2,29.2,55.74,17.18}})
+add(3415,"Savannah Huntress",11,12,0,{[1413]={49.95,15.87,50.36,28.64,50.54,31.48,51.86,25.81,52.1,27.0,53.65,28.38,53.84,30.83,53.9,27.1,54.2,29.2,55.74,17.18}})
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3415]={1,15,1}
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3415]={12,15,17}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3415]={2,15,2}
@@ -4971,7 +5814,10 @@ ns.foreverLoot[3284]=ns.foreverLoot[3284] or {}; ns.foreverLoot[3284][3415]={1,7
 link(3284,3415)
 ns.foreverLoot[4813]=ns.foreverLoot[4813] or {}; ns.foreverLoot[4813][3415]={1,7,1}
 link(4813,3415)
-add(3425,"Savannah Prowler",14,15,0,{[1413]={41.24,28.38,43.85,32.74,43.93,31.7,58.6,36.4,58.85,37.44,59.7,35.5,62.6,27.1,63.14,7.18}})
+add(3416,"Savannah Matriarch",17,18,0,{[1413]={60.53,31.1,61.66,33.23}})
+ns.foreverLoot[5135]=ns.foreverLoot[5135] or {}; ns.foreverLoot[5135][3416]={1,1,1}
+link(5135,3416)
+add(3425,"Savannah Prowler",14,15,0,{[1413]={41.24,28.38,43.85,32.74,43.93,31.7,58.3,40.66,58.6,36.4,58.85,37.44,59.7,35.5,62.6,27.1,63.14,7.18}})
 ns.foreverLoot[4813]=ns.foreverLoot[4813] or {}; ns.foreverLoot[4813][3425]={1,15,1}
 link(4813,3425)
 ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][3425]={1,15,1}
@@ -5001,23 +5847,23 @@ ns.foreverLoot[1824]=ns.foreverLoot[1824] or {}; ns.foreverLoot[1824][3459]={1,1
 link(1824,3459)
 ns.foreverLoot[5094]=ns.foreverLoot[5094] or {}; ns.foreverLoot[5094][3459]={1,1,1}
 link(5094,3459)
-add(3461,"Gueule d'acier des oasis",15,16,0,{[1413]={45.81,38.96,46.41,38.35,46.72,40.29,47.07,39.22,47.82,40.14,55.39,41.51,55.54,43.3}})
+add(3461,"Oasis Snapjaw",15,16,0,{[1413]={46.02,39.29,46.41,38.35,46.72,40.29,47.07,39.22,47.82,40.14,55.39,41.51,55.61,43.3}})
 ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3461]={1,30,1}
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3461]={18,30,22}
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3461]={10,30,10}
-ns.foreverLoot[4555]=ns.foreverLoot[4555] or {}; ns.foreverLoot[4555][3461]={11,34,11}
+ns.foreverLoot[4555]=ns.foreverLoot[4555] or {}; ns.foreverLoot[4555][3461]={13,43,13}
 link(4555,3461)
-ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3461]={13,34,13}
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3461]={14,43,14}
 link(5523,3461)
-ns.foreverLoot[6361]=ns.foreverLoot[6361] or {}; ns.foreverLoot[6361][3461]={1,34,1}
+ns.foreverLoot[6361]=ns.foreverLoot[6361] or {}; ns.foreverLoot[6361][3461]={1,43,1}
 link(6361,3461)
-ns.foreverLoot[15011]=ns.foreverLoot[15011] or {}; ns.foreverLoot[15011][3461]={1,34,1}
+ns.foreverLoot[15011]=ns.foreverLoot[15011] or {}; ns.foreverLoot[15011][3461]={1,43,1}
 link(15011,3461)
-ns.foreverLoot[15012]=ns.foreverLoot[15012] or {}; ns.foreverLoot[15012][3461]={1,34,1}
+ns.foreverLoot[15012]=ns.foreverLoot[15012] or {}; ns.foreverLoot[15012][3461]={1,43,1}
 link(15012,3461)
-ns.foreverLoot[15210]=ns.foreverLoot[15210] or {}; ns.foreverLoot[15210][3461]={1,34,1}
+ns.foreverLoot[15210]=ns.foreverLoot[15210] or {}; ns.foreverLoot[15210][3461]={1,43,1}
 link(15210,3461)
-ns.foreverLoot[15492]=ns.foreverLoot[15492] or {}; ns.foreverLoot[15492][3461]={1,34,1}
+ns.foreverLoot[15492]=ns.foreverLoot[15492] or {}; ns.foreverLoot[15492][3461]={1,43,1}
 link(15492,3461)
 ns.foreverSkinning[249427]=ns.foreverSkinning[249427] or {}; ns.foreverSkinning[249427][3461]={1,30,2}
 add(3467,"Baron de Longrivage",16,16,0,{[1413]={62.57,49.57,63.61,49.11}})
@@ -5025,110 +5871,133 @@ ns.foreverLoot[414]=ns.foreverLoot[414] or {}; ns.foreverLoot[414][3467]={1,2,1}
 link(414,3467)
 add(3474,"Lakota'mani",22,22,0,{[1413]={49.7,52.88}})
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3474]={1,1,2}
-add(3566,"Flatland Prowler",9,9,0,{[1412]={38.5,26.5,38.7,27.5,38.75,22.26,40.63,21.32,41.9,29.2,43.1,29.0,48.7,39.1,53.1,29.1,54.3,36.1},[1456]={44.7,14.6,45.56,13.97}})
-ns.foreverLoot[4813]=ns.foreverLoot[4813] or {}; ns.foreverLoot[4813][3566]={1,7,1}
+add(3566,"Flatland Prowler",9,9,0,{[1412]={38.5,26.5,38.7,27.5,38.75,22.26,40.63,21.32,41.9,29.2,43.1,29.0,48.7,39.1,53.1,29.1,54.3,36.1,57.4,33.87},[1456]={44.7,14.6,45.56,13.97}})
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][3566]={1,1,1}
+ns.foreverLoot[4813]=ns.foreverLoot[4813] or {}; ns.foreverLoot[4813][3566]={1,8,1}
 link(4813,3566)
-ns.foreverLoot[4814]=ns.foreverLoot[4814] or {}; ns.foreverLoot[4814][3566]={6,7,6}
+ns.foreverLoot[4814]=ns.foreverLoot[4814] or {}; ns.foreverLoot[4814][3566]={7,8,7}
 link(4814,3566)
-add(3630,"Embobineur déviant",15,16,1,{[1414]={51.94,55.02}})
-ns.foreverLoot[6444]=ns.foreverLoot[6444] or {}; ns.foreverLoot[6444][3630]={1,2,1}
+add(3630,"Deviate Coiler",15,16,1,{[1414]={51.96,55.11}})
+ns.foreverLoot[2073]=ns.foreverLoot[2073] or {}; ns.foreverLoot[2073][3630]={1,6,1}
+link(2073,3630)
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3630]={1,2,2}
+ns.foreverLoot[6444]=ns.foreverLoot[6444] or {}; ns.foreverLoot[6444][3630]={1,6,1}
 link(6444,3630)
-ns.foreverSkinning[6471]=ns.foreverSkinning[6471] or {}; ns.foreverSkinning[6471][3630]={1,1,1}
-add(3631,"Aiguillonneur déviant",16,17,1,{[1414]={52.46,54.82}})
-ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3631]={3,4,3}
-ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3631]={1,4,2}
+ns.foreverSkinning[6471]=ns.foreverSkinning[6471] or {}; ns.foreverSkinning[6471][3630]={1,2,1}
+ns.foreverLoot[14161]=ns.foreverLoot[14161] or {}; ns.foreverLoot[14161][3630]={1,6,1}
+link(14161,3630)
+ns.foreverLoot[15298]=ns.foreverLoot[15298] or {}; ns.foreverLoot[15298][3630]={1,6,1}
+link(15298,3630)
+ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][3630]={1,6,1}
+link(17056,3630)
+add(3631,"Deviate Stinglash",16,17,1,{[1414]={52.41,54.83}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3631]={4,5,4}
+ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3631]={1,5,2}
 ns.foreverLoot[3184]=ns.foreverLoot[3184] or {}; ns.foreverLoot[3184][3631]={1,6,1}
 link(3184,3631)
 ns.foreverLoot[6444]=ns.foreverLoot[6444] or {}; ns.foreverLoot[6444][3631]={2,6,2}
 link(6444,3631)
-add(3632,"Rampant déviant",15,16,1,{[1413]={46.68,34.8}})
-ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3632]={2,5,3}
-ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3632]={2,5,3}
-ns.foreverLoot[3180]=ns.foreverLoot[3180] or {}; ns.foreverLoot[3180][3632]={2,11,2}
+add(3632,"Deviate Creeper",15,16,1,{[1413]={46.68,34.8}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3632]={6,12,9}
+ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3632]={4,12,6}
+ns.foreverLoot[3180]=ns.foreverLoot[3180] or {}; ns.foreverLoot[3180][3632]={4,15,4}
 link(3180,3632)
-ns.foreverLoot[3307]=ns.foreverLoot[3307] or {}; ns.foreverLoot[3307][3632]={1,11,1}
+ns.foreverLoot[3307]=ns.foreverLoot[3307] or {}; ns.foreverLoot[3307][3632]={1,15,1}
 link(3307,3632)
-ns.foreverLoot[3314]=ns.foreverLoot[3314] or {}; ns.foreverLoot[3314][3632]={1,11,1}
+ns.foreverLoot[3314]=ns.foreverLoot[3314] or {}; ns.foreverLoot[3314][3632]={1,15,1}
 link(3314,3632)
-ns.foreverLoot[5124]=ns.foreverLoot[5124] or {}; ns.foreverLoot[5124][3632]={1,11,1}
+ns.foreverLoot[5124]=ns.foreverLoot[5124] or {}; ns.foreverLoot[5124][3632]={2,15,2}
 link(5124,3632)
-ns.foreverLoot[6470]=ns.foreverLoot[6470] or {}; ns.foreverLoot[6470][3632]={1,11,1}
+ns.foreverLoot[6470]=ns.foreverLoot[6470] or {}; ns.foreverLoot[6470][3632]={1,15,1}
 link(6470,3632)
-ns.foreverLoot[14722]=ns.foreverLoot[14722] or {}; ns.foreverLoot[14722][3632]={1,11,1}
+ns.foreverSkinning[6470]=ns.foreverSkinning[6470] or {}; ns.foreverSkinning[6470][3632]={1,12,1}
+ns.foreverLoot[14722]=ns.foreverLoot[14722] or {}; ns.foreverLoot[14722][3632]={1,15,1}
 link(14722,3632)
-ns.foreverLoot[15011]=ns.foreverLoot[15011] or {}; ns.foreverLoot[15011][3632]={1,11,1}
+ns.foreverLoot[15011]=ns.foreverLoot[15011] or {}; ns.foreverLoot[15011][3632]={1,15,1}
 link(15011,3632)
-ns.foreverLoot[15304]=ns.foreverLoot[15304] or {}; ns.foreverLoot[15304][3632]={1,11,1}
+ns.foreverLoot[15304]=ns.foreverLoot[15304] or {}; ns.foreverLoot[15304][3632]={1,15,1}
 link(15304,3632)
-ns.foreverLoot[15492]=ns.foreverLoot[15492] or {}; ns.foreverLoot[15492][3632]={1,11,1}
+ns.foreverLoot[15492]=ns.foreverLoot[15492] or {}; ns.foreverLoot[15492][3632]={1,15,1}
 link(15492,3632)
-ns.foreverLoot[211855]=ns.foreverLoot[211855] or {}; ns.foreverLoot[211855][3632]={1,11,1}
+ns.foreverLoot[211855]=ns.foreverLoot[211855] or {}; ns.foreverLoot[211855][3632]={1,15,1}
 link(211855,3632)
-ns.foreverSkinning[249427]=ns.foreverSkinning[249427] or {}; ns.foreverSkinning[249427][3632]={1,5,2}
-add(3633,"Tueur déviant",16,17,1,{[1414]={52.57,55.06}})
-ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3633]={2,11,2}
-ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3633]={5,11,8}
-ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3633]={3,11,4}
-ns.foreverLoot[3180]=ns.foreverLoot[3180] or {}; ns.foreverLoot[3180][3633]={2,17,2}
+ns.foreverSkinning[249427]=ns.foreverSkinning[249427] or {}; ns.foreverSkinning[249427][3632]={1,12,2}
+add(3633,"Deviate Slayer",16,17,1,{[1414]={52.46,54.83}})
+ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3633]={2,21,2}
+ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][3633]={1,23,1}
+link(818,3633)
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3633]={11,21,18}
+ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3633]={5,21,6}
+ns.foreverLoot[3180]=ns.foreverLoot[3180] or {}; ns.foreverLoot[3180][3633]={4,23,4}
 link(3180,3633)
-ns.foreverLoot[5124]=ns.foreverLoot[5124] or {}; ns.foreverLoot[5124][3633]={11,17,11}
+ns.foreverSkinning[4232]=ns.foreverSkinning[4232] or {}; ns.foreverSkinning[4232][3633]={1,21,1}
+ns.foreverLoot[5124]=ns.foreverLoot[5124] or {}; ns.foreverLoot[5124][3633]={13,23,13}
 link(5124,3633)
-ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][3633]={1,17,1}
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][3633]={1,23,1}
 link(5635,3633)
-ns.foreverLoot[6470]=ns.foreverLoot[6470] or {}; ns.foreverLoot[6470][3633]={1,17,1}
+ns.foreverLoot[6470]=ns.foreverLoot[6470] or {}; ns.foreverLoot[6470][3633]={1,23,1}
 link(6470,3633)
-ns.foreverSkinning[6470]=ns.foreverSkinning[6470] or {}; ns.foreverSkinning[6470][3633]={1,11,1}
-ns.foreverLoot[15304]=ns.foreverLoot[15304] or {}; ns.foreverLoot[15304][3633]={1,17,1}
+ns.foreverSkinning[6470]=ns.foreverSkinning[6470] or {}; ns.foreverSkinning[6470][3633]={2,21,2}
+ns.foreverLoot[14114]=ns.foreverLoot[14114] or {}; ns.foreverLoot[14114][3633]={1,23,1}
+link(14114,3633)
+ns.foreverLoot[15304]=ns.foreverLoot[15304] or {}; ns.foreverLoot[15304][3633]={1,23,1}
 link(15304,3633)
-add(3634,"Traqueur déviant",15,17,1,{[1414]={52.05,55.03}})
-ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3634]={1,4,1}
-ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3634]={2,4,3}
-ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3634]={1,4,1}
-ns.foreverLoot[5124]=ns.foreverLoot[5124] or {}; ns.foreverLoot[5124][3634]={1,1,1}
+add(3634,"Deviate Stalker",15,17,1,{[1414]={52.0,55.0}})
+ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3634]={1,5,1}
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3634]={2,5,3}
+ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3634]={1,5,1}
+ns.foreverSkinning[4232]=ns.foreverSkinning[4232] or {}; ns.foreverSkinning[4232][3634]={1,5,1}
+ns.foreverLoot[5124]=ns.foreverLoot[5124] or {}; ns.foreverLoot[5124][3634]={1,2,1}
 link(5124,3634)
-add(3638,"Ectoplasme dévorant",16,17,1,{[1414]={52.24,55.09}})
-ns.foreverLoot[856]=ns.foreverLoot[856] or {}; ns.foreverLoot[856][3638]={1,11,1}
+ns.foreverLoot[6470]=ns.foreverLoot[6470] or {}; ns.foreverLoot[6470][3634]={1,2,1}
+link(6470,3634)
+add(3638,"Devouring Ectoplasm",16,17,1,{[1414]={52.26,54.92}})
+ns.foreverLoot[856]=ns.foreverLoot[856] or {}; ns.foreverLoot[856][3638]={1,17,1}
 link(856,3638)
-ns.foreverLoot[1741]=ns.foreverLoot[1741] or {}; ns.foreverLoot[1741][3638]={1,11,1}
+ns.foreverLoot[1741]=ns.foreverLoot[1741] or {}; ns.foreverLoot[1741][3638]={1,17,1}
 link(1741,3638)
-ns.foreverLoot[1770]=ns.foreverLoot[1770] or {}; ns.foreverLoot[1770][3638]={1,11,1}
+ns.foreverLoot[1770]=ns.foreverLoot[1770] or {}; ns.foreverLoot[1770][3638]={1,17,1}
 link(1770,3638)
-ns.foreverLoot[1788]=ns.foreverLoot[1788] or {}; ns.foreverLoot[1788][3638]={1,11,1}
+ns.foreverLoot[1788]=ns.foreverLoot[1788] or {}; ns.foreverLoot[1788][3638]={1,17,1}
 link(1788,3638)
-ns.foreverLoot[1790]=ns.foreverLoot[1790] or {}; ns.foreverLoot[1790][3638]={1,11,1}
+ns.foreverLoot[1790]=ns.foreverLoot[1790] or {}; ns.foreverLoot[1790][3638]={1,17,1}
 link(1790,3638)
-ns.foreverLoot[1811]=ns.foreverLoot[1811] or {}; ns.foreverLoot[1811][3638]={1,11,1}
+ns.foreverLoot[1811]=ns.foreverLoot[1811] or {}; ns.foreverLoot[1811][3638]={1,17,1}
 link(1811,3638)
-ns.foreverLoot[3669]=ns.foreverLoot[3669] or {}; ns.foreverLoot[3669][3638]={3,11,3}
+ns.foreverLoot[3669]=ns.foreverLoot[3669] or {}; ns.foreverLoot[3669][3638]={4,17,4}
 link(3669,3638)
-ns.foreverLoot[3674]=ns.foreverLoot[3674] or {}; ns.foreverLoot[3674][3638]={5,11,5}
+ns.foreverLoot[3670]=ns.foreverLoot[3670] or {}; ns.foreverLoot[3670][3638]={1,17,1}
+link(3670,3638)
+ns.foreverLoot[3674]=ns.foreverLoot[3674] or {}; ns.foreverLoot[3674][3638]={8,17,8}
 link(3674,3638)
-ns.foreverLoot[3676]=ns.foreverLoot[3676] or {}; ns.foreverLoot[3676][3638]={1,11,1}
+ns.foreverLoot[3676]=ns.foreverLoot[3676] or {}; ns.foreverLoot[3676][3638]={3,17,3}
 link(3676,3638)
-ns.foreverLoot[4575]=ns.foreverLoot[4575] or {}; ns.foreverLoot[4575][3638]={1,11,1}
+ns.foreverLoot[4575]=ns.foreverLoot[4575] or {}; ns.foreverLoot[4575][3638]={2,17,2}
 link(4575,3638)
-ns.foreverLoot[14366]=ns.foreverLoot[14366] or {}; ns.foreverLoot[14366][3638]={1,11,1}
+ns.foreverLoot[14366]=ns.foreverLoot[14366] or {}; ns.foreverLoot[14366][3638]={1,17,1}
 link(14366,3638)
-add(3641,"Rôdeur déviant",16,17,1,{[1414]={52.28,54.69}})
-ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3641]={2,6,2}
-ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3641]={3,6,5}
-ns.foreverLoot[2608]=ns.foreverLoot[2608] or {}; ns.foreverLoot[2608][3641]={9,14,9}
+add(3641,"Deviate Lurker",16,17,1,{[1414]={52.31,54.73}})
+ns.foreverSkinning[783]=ns.foreverSkinning[783] or {}; ns.foreverSkinning[783][3641]={1,10,1}
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][3641]={4,10,6}
+ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][3641]={3,10,5}
+ns.foreverLoot[2608]=ns.foreverLoot[2608] or {}; ns.foreverLoot[2608][3641]={13,18,13}
 link(2608,3641)
-ns.foreverLoot[5516]=ns.foreverLoot[5516] or {}; ns.foreverLoot[5516][3641]={3,14,3}
+ns.foreverLoot[5516]=ns.foreverLoot[5516] or {}; ns.foreverLoot[5516][3641]={3,18,3}
 link(5516,3641)
-ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3641]={3,14,3}
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3641]={5,18,5}
 link(5523,3641)
-ns.foreverLoot[6361]=ns.foreverLoot[6361] or {}; ns.foreverLoot[6361][3641]={2,14,3}
+ns.foreverLoot[6361]=ns.foreverLoot[6361] or {}; ns.foreverLoot[6361][3641]={2,18,3}
 link(6361,3641)
-ns.foreverSkinning[6470]=ns.foreverSkinning[6470] or {}; ns.foreverSkinning[6470][3641]={1,6,1}
-ns.foreverLoot[6471]=ns.foreverLoot[6471] or {}; ns.foreverLoot[6471][3641]={1,14,1}
+ns.foreverSkinning[6470]=ns.foreverSkinning[6470] or {}; ns.foreverSkinning[6470][3641]={1,10,1}
+ns.foreverLoot[6471]=ns.foreverLoot[6471] or {}; ns.foreverLoot[6471][3641]={1,18,1}
 link(6471,3641)
-ns.foreverLoot[14723]=ns.foreverLoot[14723] or {}; ns.foreverLoot[14723][3641]={1,14,1}
+ns.foreverSkinning[6471]=ns.foreverSkinning[6471] or {}; ns.foreverSkinning[6471][3641]={1,10,1}
+ns.foreverLoot[14723]=ns.foreverLoot[14723] or {}; ns.foreverLoot[14723][3641]={1,18,1}
 link(14723,3641)
-ns.foreverLoot[15306]=ns.foreverLoot[15306] or {}; ns.foreverLoot[15306][3641]={1,14,1}
+ns.foreverLoot[15306]=ns.foreverLoot[15306] or {}; ns.foreverLoot[15306][3641]={1,18,1}
 link(15306,3641)
-add(3655,"Magglish le Dingue",18,18,1,{[1414]={51.81,54.89}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3655]={1,3,4}
+add(3655,"Mad Magglish",18,18,1,{[1414]={51.81,54.88}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3655]={1,4,4}
 link(2589,3655)
 add(3711,"Wrathtail Myrmidon",20,21,0,{[1440]={9.55,27.74,11.67,31.13}})
 ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][3711]={1,5,1}
@@ -5137,30 +6006,49 @@ ns.foreverLoot[15112]=ns.foreverLoot[15112] or {}; ns.foreverLoot[15112][3711]={
 link(15112,3711)
 ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][3711]={3,5,3}
 link(17057,3711)
-add(3712,"Rasoir Irequeue",19,20,0,{[1440]={9.55,27.77,11.22,29.52,12.12,31.03}})
-ns.foreverLoot[929]=ns.foreverLoot[929] or {}; ns.foreverLoot[929][3712]={1,8,1}
+add(3712,"Wrathtail Razortail",19,20,0,{[1440]={9.55,27.77,10.72,26.9,11.22,29.52,11.38,25.49,11.48,27.97,11.78,26.67,12.12,31.03}})
+ns.foreverLoot[929]=ns.foreverLoot[929] or {}; ns.foreverLoot[929][3712]={1,12,1}
 link(929,3712)
-ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3712]={2,8,2}
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3712]={4,12,4}
 link(5523,3712)
-add(3713,"Wrathtail Wave Rider",18,19,0,{[1440]={9.6,27.89,13.13,15.55,13.23,29.51,13.67,25.83,13.92,27.44,14.06,20.67,14.1,14.83,14.41,24.34,15.14,22.53,15.27,20.85}})
-ns.foreverLoot[1812]=ns.foreverLoot[1812] or {}; ns.foreverLoot[1812][3713]={1,23,1}
+add(3713,"Wrathtail Wave Rider",18,19,0,{[1440]={9.6,27.89,11.88,25.61,13.13,15.55,13.29,29.51,13.36,25.91,13.81,24.75,13.92,27.44,14.06,20.67,14.1,14.83,14.72,24.15,15.14,22.53,15.27,18.67,15.27,20.85}})
+ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][3713]={1,30,1}
+link(1205,3713)
+ns.foreverLoot[1812]=ns.foreverLoot[1812] or {}; ns.foreverLoot[1812][3713]={1,30,1}
 link(1812,3713)
-ns.foreverLoot[3196]=ns.foreverLoot[3196] or {}; ns.foreverLoot[3196][3713]={1,23,1}
+ns.foreverLoot[1814]=ns.foreverLoot[1814] or {}; ns.foreverLoot[1814][3713]={1,30,1}
+link(1814,3713)
+ns.foreverLoot[3196]=ns.foreverLoot[3196] or {}; ns.foreverLoot[3196][3713]={1,30,1}
 link(3196,3713)
-ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3713]={8,23,8}
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3713]={10,30,10}
 link(5523,3713)
-add(3715,"Sorcière des mers Irequeue",19,20,0,{[1440]={9.52,27.67,10.56,29.51,11.93,32.08,13.58,31.08}})
-ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3715]={2,9,2}
+ns.foreverLoot[15014]=ns.foreverLoot[15014] or {}; ns.foreverLoot[15014][3713]={1,30,1}
+link(15014,3713)
+add(3715,"Wrathtail Sea Witch",19,20,0,{[1440]={9.52,27.67,10.56,29.51,11.37,26.79,11.93,32.08,13.58,31.08}})
+ns.foreverLoot[1767]=ns.foreverLoot[1767] or {}; ns.foreverLoot[1767][3715]={1,10,1}
+link(1767,3715)
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3715]={2,10,2}
 link(5523,3715)
-ns.foreverLoot[6308]=ns.foreverLoot[6308] or {}; ns.foreverLoot[6308][3715]={1,9,1}
+ns.foreverLoot[6308]=ns.foreverLoot[6308] or {}; ns.foreverLoot[6308][3715]={1,10,1}
 link(6308,3715)
-add(3717,"Wrathtail Sorceress",18,19,0,{[1440]={9.56,27.77,12.37,25.73,12.62,26.92,12.76,28.82,13.04,30.1,13.43,24.53,13.95,25.94,14.1,20.69,14.67,24.65,14.69,19.71,14.69,22.97}})
-ns.foreverLoot[2764]=ns.foreverLoot[2764] or {}; ns.foreverLoot[2764][3717]={1,19,1}
+add(3717,"Wrathtail Sorceress",18,19,0,{[1440]={9.56,27.77,12.37,25.73,12.62,26.92,12.76,28.82,13.04,30.1,13.28,24.6,14.05,25.97,14.1,20.69,14.44,24.05,14.67,24.9,14.69,19.71,14.69,22.97}})
+ns.foreverLoot[1817]=ns.foreverLoot[1817] or {}; ns.foreverLoot[1817][3717]={1,27,1}
+link(1817,3717)
+ns.foreverLoot[2764]=ns.foreverLoot[2764] or {}; ns.foreverLoot[2764][3717]={1,27,1}
 link(2764,3717)
-ns.foreverLoot[2882]=ns.foreverLoot[2882] or {}; ns.foreverLoot[2882][3717]={1,19,1}
+ns.foreverLoot[2882]=ns.foreverLoot[2882] or {}; ns.foreverLoot[2882][3717]={1,27,1}
 link(2882,3717)
-ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3717]={4,19,4}
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3717]={9,27,9}
 link(5523,3717)
+add(3746,"Foulweald Den Watcher",24,25,0,{[1440]={56.33,64.07}})
+ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][3746]={1,4,1}
+link(1205,3746)
+add(3749,"Foulweald Ursa",24,25,0,{[1440]={56.52,63.95}})
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][3749]={2,4,3}
+link(2592,3749)
+add(3750,"Foulweald Totemic",23,24,0,{[1440]={50.07,61.24}})
+ns.foreverLoot[3039]=ns.foreverLoot[3039] or {}; ns.foreverLoot[3039][3750]={1,2,1}
+link(3039,3750)
 add(3758,"Satyre Gangremusc",25,26,0,{[1440]={66.4,53.2,66.4,55.4,66.8,50.6,66.9,51.7}})
 ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][3758]={1,8,1}
 link(2589,3758)
@@ -5209,20 +6097,27 @@ ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][3814]={1,3
 link(5523,3814)
 ns.foreverLoot[5569]=ns.foreverLoot[5569] or {}; ns.foreverLoot[5569][3814]={3,3,3}
 link(5569,3814)
-add(3819,"Wildthorn Stalker",20,21,0,{[1440]={35.58,56.03,71.97,73.68}})
-ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][3819]={1,3,1}
+add(3816,"Wild Buck",18,19,0,{[1440]={17.74,30.7,18.05,25.42,18.54,30.37,21.35,31.78,23.32,32.25}})
+ns.foreverLoot[5471]=ns.foreverLoot[5471] or {}; ns.foreverLoot[5471][3816]={1,2,1}
+link(5471,3816)
+ns.foreverLoot[5566]=ns.foreverLoot[5566] or {}; ns.foreverLoot[5566][3816]={1,2,1}
+link(5566,3816)
+add(3819,"Wildthorn Stalker",20,21,0,{[1440]={26.19,48.62,35.58,56.03,71.97,73.68}})
+ns.foreverLoot[1081]=ns.foreverLoot[1081] or {}; ns.foreverLoot[1081][3819]={2,4,2}
 link(1081,3819)
-ns.foreverLoot[1288]=ns.foreverLoot[1288] or {}; ns.foreverLoot[1288][3819]={1,3,1}
+ns.foreverLoot[1288]=ns.foreverLoot[1288] or {}; ns.foreverLoot[1288][3819]={1,4,1}
 link(1288,3819)
-ns.foreverLoot[2251]=ns.foreverLoot[2251] or {}; ns.foreverLoot[2251][3819]={1,3,1}
+ns.foreverLoot[2251]=ns.foreverLoot[2251] or {}; ns.foreverLoot[2251][3819]={1,4,1}
 link(2251,3819)
-ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][3819]={2,3,2}
+ns.foreverLoot[3174]=ns.foreverLoot[3174] or {}; ns.foreverLoot[3174][3819]={3,4,3}
 link(3174,3819)
-add(3823,"Ghostpaw Runner",19,20,0,{[1440]={17.8,30.25}})
-ns.foreverLoot[1015]=ns.foreverLoot[1015] or {}; ns.foreverLoot[1015][3823]={1,2,1}
+add(3823,"Ghostpaw Runner",19,20,0,{[1440]={17.8,30.25,26.95,54.23,27.26,55.64}})
+ns.foreverLoot[1015]=ns.foreverLoot[1015] or {}; ns.foreverLoot[1015][3823]={5,6,5}
 link(1015,3823)
-ns.foreverLoot[3402]=ns.foreverLoot[3402] or {}; ns.foreverLoot[3402][3823]={1,2,1}
+ns.foreverLoot[3402]=ns.foreverLoot[3402] or {}; ns.foreverLoot[3402][3823]={1,6,1}
 link(3402,3823)
+ns.foreverLoot[248703]=ns.foreverLoot[248703] or {}; ns.foreverLoot[248703][3823]={1,6,1}
+link(248703,3823)
 add(3921,"Ursa Crin-de-Chardon",23,24,0,{[1440]={38.11,30.53,39.88,31.86,39.98,32.73,40.34,34.11,41.1,32.71,41.46,34.91,42.05,33.9}})
 ns.foreverLoot[1205]=ns.foreverLoot[1205] or {}; ns.foreverLoot[1205][3921]={1,24,1}
 link(1205,3921)
@@ -5505,12 +6400,14 @@ link(5635,4124)
 add(4126,"Crag Stalker",25,26,0,{[1441]={33.0,25.0,33.09,31.06,33.1,34.6,34.7,29.4,40.85,48.75,49.6,46.75}})
 ns.foreverLoot[5137]=ns.foreverLoot[5137] or {}; ns.foreverLoot[5137][4126]={1,1,1}
 link(5137,4126)
-add(4127,"Hecklefang Hyena",15,16,0,{[1413]={42.47,21.69,42.85,19.61,45.71,43.28,47.33,41.61,54.19,42.6,54.29,41.13,54.99,45.48,55.06,39.55,61.6,8.5}})
-ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][4127]={2,4,4}
-ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][4127]={2,4,2}
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][4127]={1,2,1}
+add(4127,"Hecklefang Hyena",15,16,0,{[1413]={42.47,21.69,42.85,19.61,45.71,43.28,47.21,41.68,54.19,42.6,54.4,40.88,55.06,39.55,55.28,45.22,56.44,39.05,57.79,41.16,61.6,8.5,63.73,5.19}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][4127]={4,6,6}
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][4127]={2,6,2}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][4127]={2,4,2}
 link(3299,4127)
-ns.foreverLoot[15268]=ns.foreverLoot[15268] or {}; ns.foreverLoot[15268][4127]={1,2,1}
+ns.foreverLoot[3301]=ns.foreverLoot[3301] or {}; ns.foreverLoot[3301][4127]={1,4,1}
+link(3301,4127)
+ns.foreverLoot[15268]=ns.foreverLoot[15268] or {}; ns.foreverLoot[15268][4127]={1,4,1}
 link(15268,4127)
 add(4128,"Hecklefang Stalker",22,23,0,{[1413]={44.27,77.04,45.5,83.2,46.7,80.3,46.8,72.42}})
 ns.foreverLoot[15313]=ns.foreverLoot[15313] or {}; ns.foreverLoot[15313][4128]={1,1,1}
@@ -5591,7 +6488,7 @@ ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][4283]={1,7
 link(4306,4283)
 ns.foreverLoot[9824]=ns.foreverLoot[9824] or {}; ns.foreverLoot[9824][4283]={1,7,1}
 link(9824,4283)
-add(4316,"Chien de meute kolkar",13,13,0,{[1413]={53.0,45.2,53.4,40.45,53.48,42.55,54.05,41.06,54.71,39.8,56.2,45.8,56.28,41.49}})
+add(4316,"Kolkar Packhound",13,13,0,{[1413]={53.0,45.2,53.4,40.45,53.48,42.55,54.05,41.06,54.71,39.8,56.2,45.8,56.28,41.49}})
 ns.foreverLoot[1210]=ns.foreverLoot[1210] or {}; ns.foreverLoot[1210][4316]={1,6,1}
 link(1210,4316)
 ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][4316]={5,6,9}
@@ -6020,31 +6917,37 @@ link(5637,4728)
 add(4729,"Hulking Gritjaw Basilisk",35,36,0,{[1443]={45.2,49.3,61.8,56.3,61.83,47.48}})
 ns.foreverLoot[11386]=ns.foreverLoot[11386] or {}; ns.foreverLoot[11386][4729]={1,1,1}
 link(11386,4729)
-add(4788,"Satyre Sans-racines",20,21,1,{[1414]={43.87,35.09}})
-ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][4788]={2,4,5}
+add(4788,"Fallenroot Satyr",20,21,1,{[1414]={43.88,35.05}})
+ns.foreverLoot[1210]=ns.foreverLoot[1210] or {}; ns.foreverLoot[1210][4788]={1,5,1}
+link(1210,4788)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][4788]={2,5,5}
 link(2592,4788)
-add(4789,"Voleur Sans-racines",21,22,1,{[1414]={44.1,34.74}})
-ns.foreverLoot[3770]=ns.foreverLoot[3770] or {}; ns.foreverLoot[3770][4789]={1,1,1}
+add(4789,"Fallenroot Rogue",21,22,1,{[1414]={44.09,34.72}})
+ns.foreverLoot[3770]=ns.foreverLoot[3770] or {}; ns.foreverLoot[3770][4789]={1,4,1}
 link(3770,4789)
-add(4802,"Prêtresse des marées de Brassenoire",20,21,1,{[1414]={43.9,34.85}})
-ns.foreverLoot[1777]=ns.foreverLoot[1777] or {}; ns.foreverLoot[1777][4802]={1,11,1}
+ns.foreverLoot[14569]=ns.foreverLoot[14569] or {}; ns.foreverLoot[14569][4789]={1,4,1}
+link(14569,4789)
+add(4802,"Blackfathom Tide Priestess",20,21,1,{[1414]={43.9,34.83}})
+ns.foreverLoot[1777]=ns.foreverLoot[1777] or {}; ns.foreverLoot[1777][4802]={1,13,1}
 link(1777,4802)
-ns.foreverLoot[3376]=ns.foreverLoot[3376] or {}; ns.foreverLoot[3376][4802]={1,11,1}
+ns.foreverLoot[3376]=ns.foreverLoot[3376] or {}; ns.foreverLoot[3376][4802]={1,13,1}
 link(3376,4802)
-ns.foreverLoot[5524]=ns.foreverLoot[5524] or {}; ns.foreverLoot[5524][4802]={1,11,1}
+ns.foreverLoot[5524]=ns.foreverLoot[5524] or {}; ns.foreverLoot[5524][4802]={1,13,1}
 link(5524,4802)
-ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][4802]={1,11,1}
+ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][4802]={1,13,1}
 link(17057,4802)
-add(4803,"Oracle de Brassenoire",21,22,1,{[1414]={44.0,34.73}})
-ns.foreverLoot[1799]=ns.foreverLoot[1799] or {}; ns.foreverLoot[1799][4803]={1,8,1}
+add(4803,"Blackfathom Oracle",21,22,1,{[1414]={44.0,34.7}})
+ns.foreverLoot[1206]=ns.foreverLoot[1206] or {}; ns.foreverLoot[1206][4803]={1,10,1}
+link(1206,4803)
+ns.foreverLoot[1799]=ns.foreverLoot[1799] or {}; ns.foreverLoot[1799][4803]={1,10,1}
 link(1799,4803)
-ns.foreverLoot[5524]=ns.foreverLoot[5524] or {}; ns.foreverLoot[5524][4803]={4,8,4}
+ns.foreverLoot[5524]=ns.foreverLoot[5524] or {}; ns.foreverLoot[5524][4803]={4,10,4}
 link(5524,4803)
-ns.foreverLoot[9766]=ns.foreverLoot[9766] or {}; ns.foreverLoot[9766][4803]={1,8,1}
+ns.foreverLoot[9766]=ns.foreverLoot[9766] or {}; ns.foreverLoot[9766][4803]={1,10,1}
 link(9766,4803)
-ns.foreverLoot[15503]=ns.foreverLoot[15503] or {}; ns.foreverLoot[15503][4803]={1,8,1}
+ns.foreverLoot[15503]=ns.foreverLoot[15503] or {}; ns.foreverLoot[15503][4803]={1,10,1}
 link(15503,4803)
-ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][4803]={3,8,3}
+ns.foreverLoot[17057]=ns.foreverLoot[17057] or {}; ns.foreverLoot[17057][4803]={3,10,3}
 link(17057,4803)
 add(4844,"Shadowforge Surveyor",35,36,1,{[1418]={38.84,11.79,39.5,17.84,40.5,10.83,46.01,12.25,46.33,10.5,47.61,12.03,47.83,10.17}})
 ns.foreverLoot[3806]=ns.foreverLoot[3806] or {}; ns.foreverLoot[3806][4844]={1,8,1}
@@ -7053,20 +7956,20 @@ link(4583,6010)
 add(6011,"Gangregarde sentinelle",54,55,0,{[1419]={57.9,48.83}})
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][6011]={1,1,1}
 link(14047,6011)
-add(6123,"Dark Iron Spy",10,11,0,{[1426]={75.14,59.55,76.85,61.25,77.16,59.25,77.78,60.83,77.85,62.2}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][6123]={4,19,4}
+add(6123,"Dark Iron Spy",10,11,0,{[1426]={75.14,59.55,76.85,61.25,77.13,59.27,77.78,60.83,77.85,62.2}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][6123]={4,20,4}
 link(159,6123)
-ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][6123]={1,19,1}
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][6123]={1,20,1}
 link(1412,6123)
-ns.foreverLoot[1731]=ns.foreverLoot[1731] or {}; ns.foreverLoot[1731][6123]={1,19,1}
+ns.foreverLoot[1731]=ns.foreverLoot[1731] or {}; ns.foreverLoot[1731][6123]={1,20,1}
 link(1731,6123)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][6123]={7,19,11}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][6123]={8,20,13}
 link(2589,6123)
-ns.foreverLoot[2642]=ns.foreverLoot[2642] or {}; ns.foreverLoot[2642][6123]={1,19,1}
+ns.foreverLoot[2642]=ns.foreverLoot[2642] or {}; ns.foreverLoot[2642][6123]={1,20,1}
 link(2642,6123)
-ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][6123]={1,19,1}
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][6123]={1,20,1}
 link(4540,6123)
-ns.foreverLoot[15925]=ns.foreverLoot[15925] or {}; ns.foreverLoot[15925][6123]={1,19,1}
+ns.foreverLoot[15925]=ns.foreverLoot[15925] or {}; ns.foreverLoot[15925][6123]={1,20,1}
 link(15925,6123)
 add(6124,"Captain Beld",11,11,0,{[1426]={77.86,62.36}})
 ns.foreverLoot[4561]=ns.foreverLoot[4561] or {}; ns.foreverLoot[4561][6124]={1,2,1}
@@ -7090,6 +7993,13 @@ link(7973,6136)
 add(6167,"Matriarche chimère",28,28,0,{[1442]={31.1,73.5,33.8,74.6}})
 ns.foreverLoot[6826]=ns.foreverLoot[6826] or {}; ns.foreverLoot[6826][6167]={1,1,1}
 link(6826,6167)
+add(6180,"Defias Raider",17,18,0,{[1436]={42.4,88.6}})
+ns.foreverLoot[1179]=ns.foreverLoot[1179] or {}; ns.foreverLoot[1179][6180]={1,11,1}
+link(1179,6180)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][6180]={6,11,9}
+link(2589,6180)
+ns.foreverLoot[4350]=ns.foreverLoot[4350] or {}; ns.foreverLoot[4350][6180]={1,11,1}
+link(4350,6180)
 add(6190,"Spitelash Warrior",46,47,0,{[1447]={25.51,50.85,26.86,49.92,29.08,49.75,33.9,49.92,34.0,58.23}})
 ns.foreverLoot[7973]=ns.foreverLoot[7973] or {}; ns.foreverLoot[7973][6190]={2,2,2}
 link(7973,6190)
@@ -7183,6 +8093,10 @@ link(11418,6378)
 ns.foreverLoot[15420]=ns.foreverLoot[15420] or {}; ns.foreverLoot[15420][6378]={2,5,3}
 link(15420,6378)
 ns.foreverSkinning[249428]=ns.foreverSkinning[249428] or {}; ns.foreverSkinning[249428][6378]={1,8,2}
+add(6499,"Ironhide Devilsaur",54,56,1,{[1449]={39.24,43.4,60.74,31.83}})
+ns.foreverSkinning[15417]=ns.foreverSkinning[15417] or {}; ns.foreverSkinning[15417][6499]={2,2,5}
+ns.foreverLoot[20015]=ns.foreverLoot[20015] or {}; ns.foreverLoot[20015][6499]={1,1,1}
+link(20015,6499)
 add(6503,"Stégodon à pointes",53,54,1,{[1449]={40.06,54.66}})
 ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][6503]={1,1,1}
 link(5133,6503)
@@ -7241,7 +8155,7 @@ ns.foreverLoot[8845]=ns.foreverLoot[8845] or {}; ns.foreverLoot[8845][6509]={1,1
 link(8845,6509)
 ns.foreverLoot[10286]=ns.foreverLoot[10286] or {}; ns.foreverLoot[10286][6509]={2,11,2}
 link(10286,6509)
-add(6510,"Bloodpetal Flayer",51,52,0,{[1449]={42.51,26.1,43.34,29.35,44.45,27.0,45.21,24.81,45.37,66.23,45.39,29.47,45.98,22.07,46.26,67.76,48.73,62.36,52.12,21.5,52.43,13.5,53.29,30.59,53.45,15.44,54.09,13.62,55.37,23.36,55.6,24.69,55.87,15.59,57.37,25.96,60.43,45.96}})
+add(6510,"Bloodpetal Flayer",51,52,0,{[1449]={42.51,26.1,43.34,29.35,44.45,27.0,45.21,24.81,45.37,66.23,45.39,29.47,45.98,22.07,46.26,67.76,48.73,62.36,52.18,21.49,52.43,13.5,53.29,30.59,53.45,15.44,54.09,13.62,55.37,23.36,55.6,24.69,55.87,15.59,57.37,25.96,60.43,45.96}})
 ns.foreverLoot[4606]=ns.foreverLoot[4606] or {}; ns.foreverLoot[4606][6510]={3,11,3}
 link(4606,6510)
 ns.foreverLoot[4607]=ns.foreverLoot[4607] or {}; ns.foreverLoot[4607][6510]={2,11,2}
@@ -7313,33 +8227,46 @@ link(4558,6516)
 ns.foreverSkinning[8169]=ns.foreverSkinning[8169] or {}; ns.foreverSkinning[8169][6516]={1,19,1}
 ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][6516]={7,19,7}
 ns.foreverSkinning[8171]=ns.foreverSkinning[8171] or {}; ns.foreverSkinning[8171][6516]={2,19,2}
-add(6518,"Tar Lurker",52,54,0,{[1449]={42.38,16.19,43.54,16.36,43.6,18.29,43.62,19.58,44.99,19.65,45.37,17.74,45.86,19.0,45.95,20.78,46.17,17.34,46.74,16.3,46.76,19.63,46.95,13.29,48.12,20.41,49.46,17.03,49.57,18.38,50.54,21.67,52.82,21.79}})
-ns.foreverLoot[4425]=ns.foreverLoot[4425] or {}; ns.foreverLoot[4425][6518]={1,14,1}
+add(6517,"Tar Beast",50,51,0,{[1449]={46.9,33.48,48.43,32.39,48.84,28.84,49.26,35.98,49.71,27.35,58.39,30.49,59.8,30.34,60.56,25.43,61.5,31.71,61.85,30.63}})
+ns.foreverLoot[785]=ns.foreverLoot[785] or {}; ns.foreverLoot[785][6517]={1,10,1}
+link(785,6517)
+ns.foreverLoot[1645]=ns.foreverLoot[1645] or {}; ns.foreverLoot[1645][6517]={1,10,1}
+link(1645,6517)
+ns.foreverLoot[8836]=ns.foreverLoot[8836] or {}; ns.foreverLoot[8836][6517]={1,10,1}
+link(8836,6517)
+ns.foreverLoot[10286]=ns.foreverLoot[10286] or {}; ns.foreverLoot[10286][6517]={1,10,1}
+link(10286,6517)
+ns.foreverLoot[12803]=ns.foreverLoot[12803] or {}; ns.foreverLoot[12803][6517]={1,10,1}
+link(12803,6517)
+add(6518,"Tar Lurker",52,54,0,{[1449]={42.38,16.19,43.54,16.36,43.6,18.29,43.62,19.58,44.99,19.65,45.37,17.74,45.86,19.0,45.95,20.78,46.17,17.34,46.74,16.3,46.76,19.63,46.95,13.29,48.12,20.41,49.37,28.76,49.46,17.03,49.57,18.38,49.71,27.54,50.54,21.67,52.82,21.79}})
+ns.foreverLoot[4425]=ns.foreverLoot[4425] or {}; ns.foreverLoot[4425][6518]={1,16,1}
 link(4425,6518)
-ns.foreverLoot[10286]=ns.foreverLoot[10286] or {}; ns.foreverLoot[10286][6518]={3,14,3}
+ns.foreverLoot[10286]=ns.foreverLoot[10286] or {}; ns.foreverLoot[10286][6518]={3,16,3}
 link(10286,6518)
-ns.foreverLoot[12803]=ns.foreverLoot[12803] or {}; ns.foreverLoot[12803][6518]={1,14,1}
+ns.foreverLoot[12803]=ns.foreverLoot[12803] or {}; ns.foreverLoot[12803][6518]={1,16,1}
 link(12803,6518)
-ns.foreverLoot[248696]=ns.foreverLoot[248696] or {}; ns.foreverLoot[248696][6518]={1,14,1}
+ns.foreverLoot[248696]=ns.foreverLoot[248696] or {}; ns.foreverLoot[248696][6518]={1,16,1}
 link(248696,6518)
-add(6519,"Tar Lord",53,54,0,{[1449]={41.66,20.51,42.95,22.14,43.9,16.33,44.6,20.12,44.73,15.99,44.84,18.33,45.78,15.21,46.14,17.18,46.43,19.87,48.53,13.44,49.88,21.55,50.28,23.0,50.52,19.71,51.91,24.82,52.74,26.0}})
-ns.foreverLoot[10286]=ns.foreverLoot[10286] or {}; ns.foreverLoot[10286][6519]={4,14,4}
+add(6519,"Tar Lord",53,54,0,{[1449]={41.66,20.51,42.95,22.14,43.9,16.33,44.6,20.12,44.73,15.99,44.84,18.33,45.78,15.21,46.14,17.18,46.43,19.87,48.53,13.44,49.88,21.55,50.28,23.0,50.52,19.71,51.91,24.82,52.74,26.0,53.13,21.0}})
+ns.foreverLoot[10286]=ns.foreverLoot[10286] or {}; ns.foreverLoot[10286][6519]={4,15,4}
 link(10286,6519)
-ns.foreverLoot[13446]=ns.foreverLoot[13446] or {}; ns.foreverLoot[13446][6519]={1,14,1}
+ns.foreverLoot[13446]=ns.foreverLoot[13446] or {}; ns.foreverLoot[13446][6519]={1,15,1}
 link(13446,6519)
-add(6520,"Scorching Elemental",53,54,0,{[1449]={48.53,48.51,49.43,46.15,50.87,49.24,51.81,51.82}})
-ns.foreverLoot[3857]=ns.foreverLoot[3857] or {}; ns.foreverLoot[3857][6520]={1,2,1}
+add(6520,"Scorching Elemental",53,54,0,{[1449]={47.61,50.33,48.53,48.51,49.37,46.21,49.73,43.93,50.87,49.24,51.81,51.82,53.47,50.81,53.84,44.51,54.19,47.11,54.96,45.03,55.03,48.99}})
+ns.foreverLoot[3857]=ns.foreverLoot[3857] or {}; ns.foreverLoot[3857][6520]={1,10,1}
 link(3857,6520)
-ns.foreverLoot[7068]=ns.foreverLoot[7068] or {}; ns.foreverLoot[7068][6520]={1,2,1}
+ns.foreverLoot[4787]=ns.foreverLoot[4787] or {}; ns.foreverLoot[4787][6520]={2,10,2}
+link(4787,6520)
+ns.foreverLoot[7068]=ns.foreverLoot[7068] or {}; ns.foreverLoot[7068][6520]={3,10,3}
 link(7068,6520)
-ns.foreverLoot[7078]=ns.foreverLoot[7078] or {}; ns.foreverLoot[7078][6520]={1,2,1}
+ns.foreverLoot[7078]=ns.foreverLoot[7078] or {}; ns.foreverLoot[7078][6520]={2,10,2}
 link(7078,6520)
-add(6521,"Living Blaze",54,55,0,{[1449]={49.55,47.93,49.71,54.49,49.85,46.81,51.08,47.45}})
-ns.foreverLoot[3857]=ns.foreverLoot[3857] or {}; ns.foreverLoot[3857][6521]={1,1,1}
+add(6521,"Living Blaze",54,55,0,{[1449]={48.23,48.91,49.55,47.93,49.71,54.49,49.85,46.81,51.08,47.45}})
+ns.foreverLoot[3857]=ns.foreverLoot[3857] or {}; ns.foreverLoot[3857][6521]={1,2,1}
 link(3857,6521)
-ns.foreverLoot[4787]=ns.foreverLoot[4787] or {}; ns.foreverLoot[4787][6521]={1,1,1}
+ns.foreverLoot[4787]=ns.foreverLoot[4787] or {}; ns.foreverLoot[4787][6521]={1,2,1}
 link(4787,6521)
-ns.foreverLoot[7068]=ns.foreverLoot[7068] or {}; ns.foreverLoot[7068][6521]={1,1,1}
+ns.foreverLoot[7068]=ns.foreverLoot[7068] or {}; ns.foreverLoot[7068][6521]={1,2,1}
 link(7068,6521)
 add(6553,"Ravageur Gorishi",51,53,0,{[1449]={48.26,85.06,49.93,80.73,50.39,76.93}})
 ns.foreverLoot[6300]=ns.foreverLoot[6300] or {}; ns.foreverLoot[6300][6553]={2,2,2}
@@ -7814,6 +8741,33 @@ ns.foreverLoot[15322]=ns.foreverLoot[15322] or {}; ns.foreverLoot[15322][7335]={
 link(15322,7335)
 ns.foreverLoot[15570]=ns.foreverLoot[15570] or {}; ns.foreverLoot[15570][7335]={2,23,2}
 link(15570,7335)
+add(7369,"Deadwind Brute",55,56,0,{[1430]={53.52,59.41,54.44,60.73}})
+ns.foreverLoot[13817]=ns.foreverLoot[13817] or {}; ns.foreverLoot[13817][7369]={1,2,1}
+link(13817,7369)
+add(7376,"Sky Shadow",55,56,0,{[1430]={37.21,41.02,38.49,41.99,40.36,53.48,40.85,49.56,41.78,58.44,41.79,43.09,43.26,46.27,46.23,62.8}})
+ns.foreverLoot[556]=ns.foreverLoot[556] or {}; ns.foreverLoot[556][7376]={2,9,2}
+link(556,7376)
+ns.foreverLoot[3404]=ns.foreverLoot[3404] or {}; ns.foreverLoot[3404][7376]={4,9,6}
+link(3404,7376)
+ns.foreverLoot[11417]=ns.foreverLoot[11417] or {}; ns.foreverLoot[11417][7376]={1,9,1}
+link(11417,7376)
+ns.foreverLoot[11419]=ns.foreverLoot[11419] or {}; ns.foreverLoot[11419][7376]={2,9,2}
+link(11419,7376)
+ns.foreverLoot[11420]=ns.foreverLoot[11420] or {}; ns.foreverLoot[11420][7376]={2,9,2}
+link(11420,7376)
+ns.foreverLoot[12037]=ns.foreverLoot[12037] or {}; ns.foreverLoot[12037][7376]={5,9,5}
+link(12037,7376)
+ns.foreverLoot[12207]=ns.foreverLoot[12207] or {}; ns.foreverLoot[12207][7376]={4,9,4}
+link(12207,7376)
+ns.foreverLoot[15420]=ns.foreverLoot[15420] or {}; ns.foreverLoot[15420][7376]={4,9,6}
+link(15420,7376)
+ns.foreverLoot[248698]=ns.foreverLoot[248698] or {}; ns.foreverLoot[248698][7376]={1,9,1}
+link(248698,7376)
+ns.foreverLoot[252889]=ns.foreverLoot[252889] or {}; ns.foreverLoot[252889][7376]={1,9,1}
+link(252889,7376)
+add(7379,"Deadwind Ogre Mage",55,57,0,{[1430]={57.27,77.2}})
+ns.foreverLoot[13821]=ns.foreverLoot[13821] or {}; ns.foreverLoot[13821][7379]={1,1,1}
+link(13821,7379)
 add(7438,"Winterfall Ursa",57,58,0,{[1452]={65.46,36.93,65.74,38.0,66.8,37.08,67.96,37.98,68.22,36.63,69.64,38.3}})
 ns.foreverLoot[12820]=ns.foreverLoot[12820] or {}; ns.foreverLoot[12820][7438]={1,13,1}
 link(12820,7438)
@@ -8283,29 +9237,59 @@ link(4338,8504)
 add(8521,"Horreur corrompue",56,57,0,{[1423]={62.54,26.72}})
 ns.foreverLoot[4791]=ns.foreverLoot[4791] or {}; ns.foreverLoot[4791][8521]={1,1,3}
 link(4791,8521)
-add(8525,"Gardien du Fléau",55,56,0,{[1423]={50.93,57.82,53.88,60.47}})
+add(8523,"Scourge Soldier",53,54,0,{[1423]={20.08,17.59,23.49,27.82,27.41,26.46,41.5,16.09}})
+ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][8523]={1,3,1}
+link(7972,8523)
+ns.foreverLoot[10065]=ns.foreverLoot[10065] or {}; ns.foreverLoot[10065][8523]={1,3,1}
+link(10065,8523)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][8523]={1,3,1}
+link(14047,8523)
+add(8525,"Scourge Warder",55,56,0,{[1423]={50.93,57.82,53.88,60.47}})
 ns.foreverLoot[10199]=ns.foreverLoot[10199] or {}; ns.foreverLoot[10199][8525]={1,1,1}
 link(10199,8525)
-add(8530,"Goule cannibale",54,55,0,{[1423]={15.73,25.72,30.62,20.04,31.34,25.7,32.02,19.08,35.53,27.71}})
+add(8527,"Scourge Guard",57,58,0,{[1423]={57.04,29.71,57.86,31.77,58.01,33.71,58.84,30.72,59.08,33.35}})
+ns.foreverLoot[13446]=ns.foreverLoot[13446] or {}; ns.foreverLoot[13446][8527]={1,5,1}
+link(13446,8527)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][8527]={2,5,3}
+link(14047,8527)
+add(8528,"Dread Weaver",58,59,0,{[1423]={66.66,42.22,67.97,45.0,68.8,43.38}})
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][8528]={1,1,2}
+link(14047,8528)
+add(8530,"Cannibal Ghoul",54,55,0,{[1423]={15.73,25.72,30.62,20.04,31.34,25.7,32.02,19.08,35.53,27.71}})
 ns.foreverLoot[8948]=ns.foreverLoot[8948] or {}; ns.foreverLoot[8948][8530]={1,1,1}
 link(8948,8530)
-add(8531,"Goule bredouillante",56,57,0,{[1423]={51.22,58.81,52.42,57.8,52.67,62.84,53.88,60.47,53.91,58.16}})
+add(8531,"Gibbering Ghoul",56,57,0,{[1423]={51.22,58.81,52.42,57.8,52.67,62.84,53.88,60.47,53.91,58.16}})
 ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][8531]={1,1,1}
 link(6530,8531)
-add(8534,"Gargouille putride",54,56,0,{[1423]={16.52,58.64,35.82,66.27}})
+add(8532,"Diseased Flayer",58,59,0,{[1423]={57.16,28.17,57.44,29.55,59.15,33.61,66.48,42.69,67.75,44.09,69.02,37.41}})
+ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][8532]={1,5,1}
+link(6530,8532)
+ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][8532]={1,5,1}
+link(7972,8532)
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][8532]={2,5,6}
+link(14047,8532)
+ns.foreverLoot[248711]=ns.foreverLoot[248711] or {}; ns.foreverLoot[248711][8532]={1,5,1}
+link(248711,8532)
+add(8534,"Putrid Gargoyle",54,56,0,{[1423]={16.52,58.64,35.82,66.27}})
 ns.foreverLoot[4552]=ns.foreverLoot[4552] or {}; ns.foreverLoot[4552][8534]={1,2,1}
 link(4552,8534)
 ns.foreverLoot[262890]=ns.foreverLoot[262890] or {}; ns.foreverLoot[262890][8534]={1,2,1}
 link(262890,8534)
-add(8540,"Hurleuse déchirée",53,55,0,{[1423]={21.42,27.09,21.49,25.01}})
+add(8535,"Putrid Shrieker",56,58,0,{[1423]={54.86,26.28,59.09,33.59,59.21,23.28}})
+ns.foreverLoot[4554]=ns.foreverLoot[4554] or {}; ns.foreverLoot[4554][8535]={1,1,1}
+link(4554,8535)
+add(8540,"Torn Screamer",53,55,0,{[1423]={21.42,27.09,21.49,25.01}})
 ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][8540]={1,3,1}
 link(7972,8540)
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][8540]={3,3,4}
 link(14047,8540)
-add(8554,"Chef Brochaigu Mantépine",5,5,0,{[1412]={60.7,78.3}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][8554]={1,1,1}
+add(8543,"Stitched Horror",57,58,0,{[1423]={25.19,26.69,36.04,17.35,37.2,22.8,51.6,59.03,54.09,57.17,55.12,56.51}})
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][8543]={1,1,2}
+link(14047,8543)
+add(8554,"Chief Sharptusk Thornmantle",5,5,0,{[1412]={60.73,78.27}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][8554]={1,2,1}
 link(2589,8554)
-add(8555,"Démon des cryptes",53,54,0,{[1423]={5.55,31.47,6.94,30.23,7.72,29.2,8.36,27.41,10.17,26.26,12.66,25.64,15.07,25.92,37.45,19.58}})
+add(8555,"Crypt Fiend",53,54,0,{[1423]={5.55,31.47,6.94,30.23,7.72,29.2,8.36,27.41,10.17,26.26,12.66,25.64,15.07,25.92,37.45,19.58}})
 ns.foreverLoot[1074]=ns.foreverLoot[1074] or {}; ns.foreverLoot[1074][8555]={4,11,4}
 link(1074,8555)
 ns.foreverLoot[4337]=ns.foreverLoot[4337] or {}; ns.foreverLoot[4337][8555]={2,11,2}
@@ -8319,14 +9303,14 @@ ns.foreverLoot[4585]=ns.foreverLoot[4585] or {}; ns.foreverLoot[4585][8556]={1,3
 link(4585,8556)
 ns.foreverLoot[10285]=ns.foreverLoot[10285] or {}; ns.foreverLoot[10285][8556]={2,3,2}
 link(10285,8556)
-add(8557,"Horreur des cryptes",57,58,0,{[1423]={7.77,28.82,8.84,27.2}})
+add(8557,"Crypt Horror",57,58,0,{[1423]={7.77,28.82,8.84,27.2}})
 ns.foreverLoot[1074]=ns.foreverLoot[1074] or {}; ns.foreverLoot[1074][8557]={1,2,1}
 link(1074,8557)
 ns.foreverLoot[4585]=ns.foreverLoot[4585] or {}; ns.foreverLoot[4585][8557]={1,2,1}
 link(4585,8557)
 ns.foreverLoot[10285]=ns.foreverLoot[10285] or {}; ns.foreverLoot[10285][8557]={1,2,1}
 link(10285,8557)
-add(8561,"Chasseuse des ténèbres Ecorchemousse",58,59,0,{[1423]={63.8,10.55,63.85,9.52,64.28,8.38}})
+add(8561,"Mossflayer Shadowhunter",58,59,0,{[1423]={63.8,10.55,63.85,9.52,64.28,8.38}})
 ns.foreverLoot[12804]=ns.foreverLoot[12804] or {}; ns.foreverLoot[12804][8561]={1,3,1}
 link(12804,8561)
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][8561]={2,3,3}
@@ -8346,9 +9330,11 @@ ns.foreverLoot[12203]=ns.foreverLoot[12203] or {}; ns.foreverLoot[12203][8596]={
 link(12203,8596)
 ns.foreverLoot[12208]=ns.foreverLoot[12208] or {}; ns.foreverLoot[12208][8596]={3,3,3}
 link(12208,8596)
-add(8598,"Chien pestiféré frénétique",57,58,0,{[1423]={29.23,32.57,42.15,30.13}})
-ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][8598]={1,1,1}
-add(8600,"Chauve-souris pestiférée",53,55,0,{[1423]={4.79,42.28,6.34,46.03,7.49,48.24,15.34,58.62,16.52,58.64,23.75,59.48,29.24,62.91,35.5,62.37,35.82,66.27,40.21,59.5,44.12,63.74}})
+add(8598,"Frenzied Plaguehound",57,58,0,{[1423]={29.23,32.57,41.16,18.25,42.15,30.13,44.94,17.53,55.32,18.65}})
+ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][8598]={3,3,3}
+ns.foreverLoot[12208]=ns.foreverLoot[12208] or {}; ns.foreverLoot[12208][8598]={1,1,1}
+link(12208,8598)
+add(8600,"Plaguebat",53,55,0,{[1423]={4.79,42.28,6.34,46.03,7.49,48.24,15.34,58.62,16.52,58.64,23.75,59.48,29.24,62.91,35.5,62.37,35.82,66.27,40.21,59.5,44.12,63.74}})
 ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][8600]={5,8,5}
 ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][8600]={3,8,3}
 ns.foreverLoot[11395]=ns.foreverLoot[11395] or {}; ns.foreverLoot[11395][8600]={1,5,1}
@@ -8359,6 +9345,8 @@ ns.foreverLoot[11403]=ns.foreverLoot[11403] or {}; ns.foreverLoot[11403][8600]={
 link(11403,8600)
 ns.foreverLoot[12223]=ns.foreverLoot[12223] or {}; ns.foreverLoot[12223][8600]={4,5,4}
 link(12223,8600)
+add(8602,"Monstrous Plaguebat",56,58,0,{[1423]={25.53,31.25,44.44,24.51,55.77,19.61}})
+ns.foreverSkinning[8171]=ns.foreverSkinning[8171] or {}; ns.foreverSkinning[8171][8602]={1,1,1}
 add(8603,"Larve putride",54,55,0,{[1423]={4.63,37.85,5.08,38.98,5.41,44.93,8.55,49.75,14.89,60.15,16.61,58.73,31.1,62.66,33.45,70.52,57.35,56.61}})
 ns.foreverLoot[3669]=ns.foreverLoot[3669] or {}; ns.foreverLoot[3669][8603]={2,6,2}
 link(3669,8603)
@@ -8511,51 +9499,53 @@ ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304
 ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9162]={3,5,3}
 link(5133,9162)
 ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9162]={1,4,1}
-add(9163,"Diemetradon",51,52,0,{[1449]={40.67,16.2,41.25,17.79,42.86,65.93,44.29,71.03,44.74,69.97,44.8,21.94,46.01,69.03,46.95,26.89,47.0,61.07,47.1,28.8,47.17,67.02,47.2,23.13,47.24,69.91,48.39,59.63,48.5,65.21,48.62,60.62,49.24,67.11,49.95,18.82,50.22,61.65,51.21,62.78,51.67,21.41,51.77,29.92,52.14,33.26,52.62,30.58,52.69,58.47,53.29,63.07,53.9,28.62,55.42,30.61,57.73,57.38,58.86,70.79,59.16,65.1,59.89,63.63,60.21,60.08,61.07,63.14}})
-ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9163]={6,27,6}
-ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9163]={4,25,4}
+add(9163,"Diemetradon",51,52,0,{[1449]={40.67,16.2,41.25,17.79,42.86,65.93,44.29,71.03,44.74,69.97,44.8,21.94,46.01,69.03,46.95,26.89,47.0,61.07,47.1,28.8,47.17,67.02,47.2,23.13,47.24,69.91,48.39,59.63,48.5,65.21,48.62,60.62,49.24,67.11,49.94,18.74,50.22,61.65,51.21,62.78,51.67,21.41,51.77,29.92,52.14,33.26,52.62,30.58,52.69,58.47,53.29,63.07,53.9,28.62,55.42,30.61,57.73,57.38,58.86,70.79,59.16,65.1,59.89,63.63,60.21,60.08,61.07,63.14}})
+ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9163]={6,28,6}
+ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9163]={4,26,4}
 link(5128,9163)
-ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9163]={10,25,10}
+ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9163]={10,26,10}
 link(5133,9163)
-ns.foreverSkinning[8169]=ns.foreverSkinning[8169] or {}; ns.foreverSkinning[8169][9163]={2,27,2}
-ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9163]={18,27,18}
-ns.foreverLoot[248697]=ns.foreverLoot[248697] or {}; ns.foreverLoot[248697][9163]={1,25,1}
+ns.foreverSkinning[8169]=ns.foreverSkinning[8169] or {}; ns.foreverSkinning[8169][9163]={2,28,2}
+ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9163]={19,28,19}
+ns.foreverLoot[248697]=ns.foreverLoot[248697] or {}; ns.foreverLoot[248697][9163]={1,26,1}
 link(248697,9163)
-ns.foreverSkinning[249428]=ns.foreverSkinning[249428] or {}; ns.foreverSkinning[249428][9163]={1,27,2}
-add(9164,"Elder Diemetradon",54,55,0,{[1449]={27.13,31.2,27.35,34.85,27.61,33.11,28.64,32.16,30.43,35.51,31.53,26.25,32.16,28.65,32.64,31.69,34.28,31.42,35.33,32.17,35.79,45.24,37.47,29.97,37.75,48.67,37.81,37.64,38.18,45.99,38.79,21.36,39.55,29.89,39.59,44.18,39.96,54.43,40.51,56.39,40.54,50.37,40.91,28.25,41.44,48.94,41.53,30.06,41.77,58.32,41.84,56.32,41.87,41.09,42.17,53.76,42.39,47.11}})
-ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9164]={13,39,13}
-ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9164]={2,28,2}
+ns.foreverSkinning[249428]=ns.foreverSkinning[249428] or {}; ns.foreverSkinning[249428][9163]={1,28,2}
+add(9164,"Elder Diemetradon",54,55,0,{[1449]={27.13,31.2,27.35,34.85,27.61,33.11,28.64,32.16,30.43,35.51,31.53,26.25,32.16,28.65,32.64,31.69,33.7,46.31,34.28,31.42,35.33,32.17,35.79,45.24,36.32,39.07,37.47,29.97,37.75,48.67,37.81,37.64,38.18,45.99,38.79,21.36,39.41,43.87,39.55,29.89,39.96,54.43,40.51,56.39,40.58,52.97,40.62,50.74,40.85,47.96,40.9,36.66,40.91,28.25,41.26,49.12,41.53,30.06,41.77,58.32,41.84,56.32,41.87,41.09,42.17,53.76,42.39,47.11}})
+ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9164]={15,46,15}
+ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9164]={2,33,2}
 link(5128,9164)
-ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9164]={20,28,20}
+ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9164]={24,33,24}
 link(5133,9164)
-ns.foreverSkinning[8169]=ns.foreverSkinning[8169] or {}; ns.foreverSkinning[8169][9164]={2,39,2}
-ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9164]={24,39,24}
+ns.foreverSkinning[8169]=ns.foreverSkinning[8169] or {}; ns.foreverSkinning[8169][9164]={2,46,2}
+ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9164]={29,46,29}
 add(9165,"Fledgling Pterrordax",48,50,0,{[1449]={77.92,59.2}})
 ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9165]={1,1,1}
 ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9165]={1,1,1}
 link(5133,9165)
-add(9166,"Pterrordax",50,52,0,{[1449]={44.94,71.11,46.64,62.18,48.66,61.75,56.44,8.11,56.69,12.02,56.75,9.19,56.85,10.42,57.76,9.18,65.49,25.47}})
-ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9166]={7,10,7}
-ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9166]={7,17,7}
+add(9166,"Pterrordax",50,52,0,{[1449]={44.94,71.11,46.64,62.18,48.66,61.75,56.69,12.02,56.75,9.19,56.75,10.27,56.78,7.84,57.76,9.18,65.49,25.47}})
+ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9166]={9,12,9}
+ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9166]={7,18,7}
 link(5128,9166)
-ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9166]={6,17,6}
+ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9166]={7,18,7}
 link(5133,9166)
-ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9166]={2,10,2}
-ns.foreverSkinning[249428]=ns.foreverSkinning[249428] or {}; ns.foreverSkinning[249428][9166]={1,10,3}
-add(9167,"Frenzied Pterrordax",52,54,0,{[1449]={25.56,38.49,27.36,33.73,27.39,43.32,27.87,41.83,28.39,48.05,28.72,42.5,29.29,38.19,30.22,32.44,30.67,31.33,30.9,33.67,31.46,28.86,32.26,26.14,32.65,43.57,33.75,44.47,33.9,41.43,35.31,42.32,36.64,44.2,36.86,31.15,37.57,40.73,38.38,44.92,38.54,46.57,38.97,28.53,39.06,37.06,39.2,19.78,39.97,50.16,40.33,43.65,40.44,28.15,40.79,53.19,41.48,31.08,41.93,29.41,42.33,54.0,42.96,31.07}})
-ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9167]={11,35,11}
-ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9167]={12,38,12}
+ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9166]={2,12,2}
+ns.foreverSkinning[249428]=ns.foreverSkinning[249428] or {}; ns.foreverSkinning[249428][9166]={1,12,3}
+add(9167,"Frenzied Pterrordax",52,54,0,{[1449]={25.56,38.49,27.36,33.73,27.39,43.32,27.87,41.83,28.39,48.05,28.72,42.5,29.29,38.19,30.22,32.44,30.67,31.33,30.9,33.67,31.46,28.86,32.26,26.14,32.65,43.57,33.75,44.47,33.9,41.43,35.11,39.79,35.31,42.32,36.64,44.2,36.86,31.15,37.57,40.73,38.38,44.92,38.79,46.4,38.8,39.48,38.97,28.53,39.05,50.67,39.06,37.06,39.2,19.78,39.39,44.36,39.61,42.77,39.97,50.16,40.32,48.7,40.33,43.65,40.44,28.15,40.59,51.45,40.79,53.19,41.48,31.08,41.71,37.94,41.93,29.41,42.33,54.0,42.49,36.56,42.96,31.07}})
+ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9167]={22,60,22}
+ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9167]={17,57,17}
 link(5128,9167)
-ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9167]={12,38,12}
+ns.foreverLoot[5133]=ns.foreverLoot[5133] or {}; ns.foreverLoot[5133][9167]={19,57,19}
 link(5133,9167)
-ns.foreverLoot[5758]=ns.foreverLoot[5758] or {}; ns.foreverLoot[5758][9167]={1,38,1}
+ns.foreverLoot[5758]=ns.foreverLoot[5758] or {}; ns.foreverLoot[5758][9167]={1,57,1}
 link(5758,9167)
-ns.foreverLoot[8146]=ns.foreverLoot[8146] or {}; ns.foreverLoot[8146][9167]={6,38,6}
+ns.foreverLoot[8146]=ns.foreverLoot[8146] or {}; ns.foreverLoot[8146][9167]={6,57,6}
 link(8146,9167)
-ns.foreverSkinning[8169]=ns.foreverSkinning[8169] or {}; ns.foreverSkinning[8169][9167]={1,35,1}
-ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9167]={16,35,16}
-ns.foreverSkinning[8171]=ns.foreverSkinning[8171] or {}; ns.foreverSkinning[8171][9167]={5,35,5}
-ns.foreverSkinning[249428]=ns.foreverSkinning[249428] or {}; ns.foreverSkinning[249428][9167]={2,35,6}
+ns.foreverSkinning[8169]=ns.foreverSkinning[8169] or {}; ns.foreverSkinning[8169][9167]={2,60,2}
+ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][9167]={27,60,27}
+ns.foreverSkinning[8171]=ns.foreverSkinning[8171] or {}; ns.foreverSkinning[8171][9167]={6,60,6}
+ns.foreverLoot[248695]=ns.foreverLoot[248695] or {}; ns.foreverLoot[248695][9167]={1,57,1}
+link(248695,9167)
+ns.foreverSkinning[249428]=ns.foreverSkinning[249428] or {}; ns.foreverSkinning[249428][9167]={3,60,9}
 add(9318,"Incendosaure",47,49,0,{[1427]={44.06,26.62,44.93,24.25,45.38,25.19,46.81,20.49,47.82,26.44,48.35,27.85,48.43,29.41,48.68,22.83,49.51,39.42,49.59,24.42,49.66,26.38,50.82,26.87,51.26,38.0,51.29,30.21,51.51,35.04}})
 ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][9318]={53,69,53}
 ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][9318]={4,19,4}
@@ -8628,6 +9618,30 @@ link(12662,9862)
 add(9879,"Entropic Horror",53,54,0,{[1448]={40.6,39.65,41.0,41.84,42.04,41.73}})
 ns.foreverLoot[7077]=ns.foreverLoot[7077] or {}; ns.foreverLoot[7077][9879]={1,1,1}
 link(7077,9879)
+add(10157,"Moonkin Oracle",13,13,0,{[1439]={45.51,53.23}})
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][10157]={1,1,1}
+link(6889,10157)
+ns.foreverLoot[211780]=ns.foreverLoot[211780] or {}; ns.foreverLoot[211780][10157]={1,1,1}
+link(211780,10157)
+add(10158,"Moonkin",12,13,0,{[1439]={41.08,47.07,41.97,45.55,43.28,49.07,43.75,50.39,45.48,52.57}})
+ns.foreverLoot[3192]=ns.foreverLoot[3192] or {}; ns.foreverLoot[3192][10158]={1,3,1}
+link(3192,10158)
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][10158]={2,3,2}
+link(6889,10158)
+ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][10158]={2,3,2}
+link(17056,10158)
+add(10159,"Young Moonkin",11,12,0,{[1439]={43.15,49.22}})
+ns.foreverLoot[5114]=ns.foreverLoot[5114] or {}; ns.foreverLoot[5114][10159]={1,1,1}
+link(5114,10159)
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][10159]={1,1,1}
+link(6889,10159)
+add(10323,"Murkdeep",19,19,0,{[1439]={35.96,76.58}})
+ns.foreverLoot[730]=ns.foreverLoot[730] or {}; ns.foreverLoot[730][10323]={1,1,1}
+link(730,10323)
+ns.foreverLoot[1787]=ns.foreverLoot[1787] or {}; ns.foreverLoot[1787][10323]={1,1,1}
+link(1787,10323)
+ns.foreverLoot[5523]=ns.foreverLoot[5523] or {}; ns.foreverLoot[5523][10323]={1,1,1}
+link(5523,10323)
 add(10356,"Bayne",10,10,4,{[1420]={49.64,50.93}})
 ns.foreverLoot[5571]=ns.foreverLoot[5571] or {}; ns.foreverLoot[5571][10356]={1,1,1}
 link(5571,10356)
@@ -8663,6 +9677,11 @@ link(6587,10639)
 add(10648,"Xavaric",55,55,0,{[1448]={39.15,22.28}})
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][10648]={1,1,1}
 link(14047,10648)
+add(10717,"Temporal Parasite",55,57,0,{[1422]={45.06,62.81,47.35,65.71}})
+ns.foreverLoot[3669]=ns.foreverLoot[3669] or {}; ns.foreverLoot[3669][10717]={6,10,6}
+link(3669,10717)
+ns.foreverLoot[3676]=ns.foreverLoot[3676] or {}; ns.foreverLoot[3676][10717]={5,10,5}
+link(3676,10717)
 add(10738,"High Chief Winterfall",59,59,1,{[1452]={69.69,38.28}})
 ns.foreverLoot[7909]=ns.foreverLoot[7909] or {}; ns.foreverLoot[7909][10738]={1,2,1}
 link(7909,10738)
@@ -8999,7 +10018,7 @@ ns.foreverLoot[14243]=ns.foreverLoot[14243] or {}; ns.foreverLoot[14243][12240]=
 link(14243,12240)
 ns.foreverLoot[15624]=ns.foreverLoot[15624] or {}; ns.foreverLoot[15624][12240]={1,2,1}
 link(15624,12240)
-add(12296,"Gazelle malade",3,3,0,{[1413]={45.72,26.77,53.57,26.93,54.0,24.4,54.53,10.62,54.71,31.95,60.04,30.81}})
+add(12296,"Sickly Gazelle",3,3,0,{[1413]={45.72,26.77,53.57,26.93,54.0,24.4,54.53,10.62,54.71,31.95,54.92,38.72,60.04,30.81}})
 ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][12296]={3,3,3}
 add(12676,"Sharptalon",31,31,0,{[1440]={71.5,69.7}})
 ns.foreverSkinning[4234]=ns.foreverSkinning[4234] or {}; ns.foreverSkinning[4234][12676]={1,1,1}
@@ -9094,6 +10113,13 @@ link(14047,203138)
 add(209797,"Bruuz",20,20,1,{[1413]={64.4,38.62,64.87,39.84}})
 ns.foreverLoot[2986]=ns.foreverLoot[2986] or {}; ns.foreverLoot[2986][209797]={1,2,1}
 link(2986,209797)
+add(214519,"Incinerator Gar'im",23,23,1,{[1433]={72.64,86.03}})
+ns.foreverLoot[1823]=ns.foreverLoot[1823] or {}; ns.foreverLoot[1823][214519]={1,1,1}
+link(1823,214519)
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][214519]={1,1,3}
+link(2592,214519)
+ns.foreverLoot[3770]=ns.foreverLoot[3770] or {}; ns.foreverLoot[3770][214519]={1,1,1}
+link(3770,214519)
 add(222233,"Ohk'zi",43,43,1,{[1444]={74.9,25.1}})
 ns.foreverLoot[4338]=ns.foreverLoot[4338] or {}; ns.foreverLoot[4338][222233]={1,1,1}
 link(4338,222233)
@@ -9103,7 +10129,7 @@ link(4338,222286)
 add(239966,"Mande-flots de la baie des tempêtes",51,52,0,{[1447]={66.28,33.1}})
 ns.foreverLoot[13443]=ns.foreverLoot[13443] or {}; ns.foreverLoot[13443][239966]={1,1,1}
 link(13443,239966)
-add(243509,"Gelée nocive",56,57,0,{[2482]={40.57,80.33,41.94,80.71,43.05,81.51,43.3,76.04,44.02,83.79,44.37,81.85,44.9,85.33,45.91,74.47,46.05,85.65,47.24,82.14,47.29,79.37,47.56,77.94,47.72,75.01,47.85,83.47,48.04,81.06,48.06,82.84,48.29,81.84,48.56,79.93,49.46,78.62,49.55,80.74,63.34,74.91}})
+add(243509,"Noxious Slime",56,57,0,{[2482]={40.57,80.33,41.94,80.71,43.05,81.51,43.3,76.04,44.02,83.79,44.37,81.85,44.9,85.33,45.91,74.47,46.05,85.65,47.24,82.14,47.29,79.37,47.56,77.94,47.72,75.01,47.85,83.47,48.04,81.06,48.06,82.84,48.29,81.84,48.56,79.93,49.46,78.62,49.55,80.74,63.34,74.91}})
 ns.foreverLoot[3671]=ns.foreverLoot[3671] or {}; ns.foreverLoot[3671][243509]={2,30,2}
 link(3671,243509)
 ns.foreverLoot[3946]=ns.foreverLoot[3946] or {}; ns.foreverLoot[3946][243509]={1,30,1}
@@ -9116,7 +10142,7 @@ ns.foreverLoot[20763]=ns.foreverLoot[20763] or {}; ns.foreverLoot[20763][243509]
 link(20763,243509)
 ns.foreverLoot[20770]=ns.foreverLoot[20770] or {}; ns.foreverLoot[20770][243509]={2,30,2}
 link(20770,243509)
-add(244525,"Ours d'Hyjal",55,56,0,{[2482]={51.28,88.78,57.39,87.7,60.13,71.53,60.82,83.63,63.82,68.01,70.91,80.67,76.19,74.89,77.18,75.9,77.31,70.43,77.73,73.55,78.16,75.37,78.75,69.86}})
+add(244525,"Hyjal Bear",55,56,0,{[2482]={51.28,88.78,57.39,87.7,60.13,71.53,60.82,83.63,63.82,68.01,70.91,80.67,76.19,74.89,77.18,75.9,77.31,70.43,77.73,73.55,78.16,75.37,78.75,69.86}})
 ns.foreverSkinning[8170]=ns.foreverSkinning[8170] or {}; ns.foreverSkinning[8170][244525]={7,19,7}
 ns.foreverSkinning[8171]=ns.foreverSkinning[8171] or {}; ns.foreverSkinning[8171][244525]={2,19,2}
 ns.foreverLoot[11409]=ns.foreverLoot[11409] or {}; ns.foreverLoot[11409][244525]={1,7,1}
@@ -9140,7 +10166,7 @@ link(8953,247013)
 add(247470,"Makrinni Burrower",50,51,0,{[1447]={44.23,52.99,46.15,59.53,47.75,57.13}})
 ns.foreverLoot[7973]=ns.foreverLoot[7973] or {}; ns.foreverLoot[7973][247470]={1,1,1}
 link(7973,247470)
-add(248041,"Cerf d'Hyjal",56,57,0,{[2482]={41.5,52.14,48.47,88.55,48.62,87.48,50.37,87.11,54.42,88.94,56.78,85.96,56.8,87.04,57.17,88.4,61.09,82.03,65.03,81.78,73.56,75.99,76.66,76.27,78.33,75.1}})
+add(248041,"Hyjal Stag",56,57,0,{[2482]={41.5,52.14,48.47,88.55,48.62,87.48,50.37,87.11,54.42,88.94,56.78,85.96,56.8,87.04,57.17,88.4,61.09,82.03,65.03,81.78,73.56,75.99,76.66,76.27,78.33,75.1,83.59,35.8}})
 ns.foreverLoot[5120]=ns.foreverLoot[5120] or {}; ns.foreverLoot[5120][248041]={3,9,3}
 link(5120,248041)
 ns.foreverLoot[5471]=ns.foreverLoot[5471] or {}; ns.foreverLoot[5471][248041]={4,9,4}
@@ -9194,12 +10220,14 @@ ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][248464]={1,2,
 link(159,248464)
 ns.foreverLoot[2835]=ns.foreverLoot[2835] or {}; ns.foreverLoot[2835][248464]={1,2,1}
 link(2835,248464)
-add(248474,"Géosculpteur Yip",7,7,1,{[1429]={61.05,49.03}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][248474]={1,1,3}
+add(248474,"Geosculptor Yip",7,7,1,{[1429]={61.19,49.01}})
+ns.foreverLoot[1427]=ns.foreverLoot[1427] or {}; ns.foreverLoot[1427][248474]={1,2,1}
+link(1427,248474)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][248474]={1,2,3}
 link(2589,248474)
-ns.foreverLoot[2770]=ns.foreverLoot[2770] or {}; ns.foreverLoot[2770][248474]={1,1,2}
+ns.foreverLoot[2770]=ns.foreverLoot[2770] or {}; ns.foreverLoot[2770][248474]={2,2,4}
 link(2770,248474)
-add(249053,"Chouette d'Hyjal",56,57,0,{[2482]={19.46,68.03,20.36,63.21,24.23,70.8,24.27,67.83,25.49,73.71,25.59,78.25,27.34,77.45,29.13,80.11,31.98,77.82,32.09,74.47,33.87,80.71,34.39,67.15,35.42,68.04,36.34,72.85,36.4,78.72,38.01,68.88,51.79,88.65,64.25,83.41,77.43,69.9}})
+add(249053,"Hyjal Owl",56,57,0,{[2482]={19.46,68.03,20.36,63.21,24.23,70.8,24.27,67.83,25.49,73.71,25.59,78.25,27.45,77.48,29.13,80.11,29.82,78.15,31.98,77.82,32.09,74.47,33.87,80.71,34.16,77.19,34.39,67.15,35.42,68.04,36.34,72.85,36.4,78.72,38.01,68.88,51.79,88.65,64.25,83.41,77.43,69.9}})
 ns.foreverLoot[3990]=ns.foreverLoot[3990] or {}; ns.foreverLoot[3990][249053]={1,13,1}
 link(3990,249053)
 ns.foreverLoot[11420]=ns.foreverLoot[11420] or {}; ns.foreverLoot[11420][249053]={3,13,3}
@@ -9222,7 +10250,7 @@ link(13446,249221)
 add(249222,"Embusquée aile-de-ver",57,58,0,{[2482]={51.13,56.52,52.72,60.46,54.25,59.4}})
 ns.foreverLoot[8766]=ns.foreverLoot[8766] or {}; ns.foreverLoot[8766][249222]={1,5,1}
 link(8766,249222)
-add(249228,"Vorace écorcheur",57,58,0,{[2482]={21.69,51.64,21.75,54.63,22.8,53.34,22.82,54.68,23.53,49.59,25.29,50.35,27.12,59.75}})
+add(249228,"Fleshflay Ravener",57,58,0,{[2482]={21.69,51.64,21.75,54.63,22.8,53.34,22.82,54.68,23.53,49.59,25.29,50.35,27.12,59.75}})
 ns.foreverLoot[6530]=ns.foreverLoot[6530] or {}; ns.foreverLoot[6530][249228]={2,12,2}
 link(6530,249228)
 ns.foreverLoot[7972]=ns.foreverLoot[7972] or {}; ns.foreverLoot[7972][249228]={1,12,1}
@@ -9231,7 +10259,7 @@ ns.foreverLoot[13820]=ns.foreverLoot[13820] or {}; ns.foreverLoot[13820][249228]
 link(13820,249228)
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][249228]={4,12,9}
 link(14047,249228)
-add(249229,"Gangregarde sentinelle",58,59,0,{[2482]={50.06,30.56,50.9,36.9,51.24,33.06,52.98,32.86,54.36,30.43,57.1,34.07,57.94,45.26,58.43,33.22,58.45,38.27,61.54,41.45,62.19,35.99,63.61,36.84,64.45,38.35}})
+add(249229,"Felguard Sentinel",58,59,0,{[2482]={50.06,30.56,50.9,36.9,51.24,33.06,52.98,32.86,54.36,30.43,57.1,34.07,57.94,45.26,58.43,33.22,58.45,38.27,61.54,41.45,62.19,35.99,63.61,36.84,64.45,38.35}})
 ns.foreverLoot[8948]=ns.foreverLoot[8948] or {}; ns.foreverLoot[8948][249229]={2,18,7}
 link(8948,249229)
 ns.foreverLoot[12662]=ns.foreverLoot[12662] or {}; ns.foreverLoot[12662][249229]={1,18,1}
@@ -9242,7 +10270,7 @@ ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][249229]
 link(14047,249229)
 ns.foreverLoot[14256]=ns.foreverLoot[14256] or {}; ns.foreverLoot[14256][249229]={1,18,1}
 link(14256,249229)
-add(249230,"Molosse profanateur",58,59,0,{[2482]={51.65,31.81,51.77,36.05,51.91,43.71,52.73,34.95,58.97,39.68,59.11,36.86,59.65,28.51,60.03,30.62,60.12,33.13,60.19,34.58,60.57,35.65,60.62,36.76,60.88,48.0,61.26,26.52,61.33,39.71,61.51,28.71,61.82,27.69,62.45,31.96,62.68,39.03,63.05,36.7,63.81,30.91,63.82,33.68,63.84,34.75,64.33,36.4,64.43,38.36}})
+add(249230,"Defiling Hound",58,59,0,{[2482]={51.65,31.81,51.77,36.05,51.91,43.71,52.73,34.95,58.97,39.68,59.11,36.86,59.65,28.51,60.03,30.62,60.12,33.13,60.19,34.58,60.57,35.65,60.62,36.76,60.88,48.0,61.26,26.52,61.33,39.71,61.51,28.71,61.82,27.69,62.45,31.96,62.68,39.03,63.05,36.7,63.81,30.91,63.82,33.68,63.84,34.75,64.33,36.4,64.43,38.36}})
 ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][249230]={1,3,1}
 ns.foreverLoot[4583]=ns.foreverLoot[4583] or {}; ns.foreverLoot[4583][249230]={5,15,5}
 link(4583,249230)
@@ -9258,17 +10286,17 @@ ns.foreverLoot[12662]=ns.foreverLoot[12662] or {}; ns.foreverLoot[12662][249238]
 link(12662,249238)
 ns.foreverLoot[15240]=ns.foreverLoot[15240] or {}; ns.foreverLoot[15240][249238]={1,1,1}
 link(15240,249238)
-add(249247,"Soldat oublié",57,58,0,{[2482]={19.52,60.22,20.4,59.01,21.44,57.84,21.64,51.82,27.13,61.46,27.2,57.82}})
+add(249247,"Forgotten Soldier",57,58,0,{[2482]={19.52,60.22,20.4,59.01,21.44,57.84,21.64,51.82,27.13,61.46,27.2,57.82}})
 ns.foreverLoot[3996]=ns.foreverLoot[3996] or {}; ns.foreverLoot[3996][249247]={1,4,1}
 link(3996,249247)
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][249247]={2,4,4}
 link(14047,249247)
-add(249490,"Chimaerok soufflevif",58,59,0,{[2482]={27.52,61.49,37.2,54.93,37.82,53.88,39.7,54.48,40.63,53.4,42.09,49.18}})
+add(249490,"Wildbreath Chimaerok",58,59,0,{[2482]={27.52,61.49,37.2,54.93,37.82,53.88,39.7,54.48,40.63,53.4,42.09,49.18}})
 ns.foreverLoot[6444]=ns.foreverLoot[6444] or {}; ns.foreverLoot[6444][249490]={1,4,1}
 link(6444,249490)
 ns.foreverLoot[6826]=ns.foreverLoot[6826] or {}; ns.foreverLoot[6826][249490]={2,4,2}
 link(6826,249490)
-add(249491,"Saute-vents des montagnes",58,59,0,{[2482]={41.69,51.99,43.79,35.34,45.81,55.48,70.54,46.9,75.3,27.39,76.08,46.31,78.48,38.55,79.1,40.1}})
+add(249491,"Mountain Squallclimber",58,59,0,{[2482]={41.69,51.99,43.79,35.34,45.81,55.48,70.54,46.9,75.3,27.39,76.08,46.31,78.48,38.55,79.1,40.1,80.31,44.5}})
 ns.foreverLoot[4590]=ns.foreverLoot[4590] or {}; ns.foreverLoot[4590][249491]={1,7,1}
 link(4590,249491)
 ns.foreverLoot[8146]=ns.foreverLoot[8146] or {}; ns.foreverLoot[8146][249491]={1,7,1}
@@ -9277,233 +10305,372 @@ ns.foreverLoot[11420]=ns.foreverLoot[11420] or {}; ns.foreverLoot[11420][249491]
 link(11420,249491)
 ns.foreverLoot[15420]=ns.foreverLoot[15420] or {}; ns.foreverLoot[15420][249491]={4,7,5}
 link(15420,249491)
+ns.foreverSkinning[248825]=ns.foreverSkinning[248825] or {}; ns.foreverSkinning[248825][249491]={1,1,1}
 add(249493,"Sabre-de-nuit gardien",57,59,0,{[2482]={69.62,32.52,71.88,26.56,72.09,42.34,72.75,38.45,75.57,30.96,75.7,32.63}})
 ns.foreverLoot[1688]=ns.foreverLoot[1688] or {}; ns.foreverLoot[1688][249493]={1,1,1}
 link(1688,249493)
 ns.foreverLoot[12202]=ns.foreverLoot[12202] or {}; ns.foreverLoot[12202][249493]={1,1,1}
 link(12202,249493)
-add(249551,"Sectateur noirépine",60,60,0,{[2482]={70.55,32.5,71.14,33.75,71.48,37.9,72.79,38.52,73.3,33.93,75.7,32.63,76.9,32.8,76.98,34.0}})
-ns.foreverLoot[10306]=ns.foreverLoot[10306] or {}; ns.foreverLoot[10306][249551]={1,7,1}
+add(249551,"Blackthorne Cultist",60,60,0,{[2482]={70.55,32.5,71.14,33.75,71.48,37.9,72.79,38.52,73.3,33.93,75.7,32.63,76.9,32.8,76.98,34.0,80.6,45.27}})
+ns.foreverLoot[10306]=ns.foreverLoot[10306] or {}; ns.foreverLoot[10306][249551]={1,9,1}
 link(10306,249551)
-ns.foreverLoot[13446]=ns.foreverLoot[13446] or {}; ns.foreverLoot[13446][249551]={1,7,1}
+ns.foreverLoot[13446]=ns.foreverLoot[13446] or {}; ns.foreverLoot[13446][249551]={1,9,1}
 link(13446,249551)
-ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][249551]={3,7,7}
+ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][249551]={3,9,7}
 link(14047,249551)
-ns.foreverLoot[273832]=ns.foreverLoot[273832] or {}; ns.foreverLoot[273832][249551]={1,7,1}
+ns.foreverLoot[273832]=ns.foreverLoot[273832] or {}; ns.foreverLoot[273832][249551]={1,9,1}
 link(273832,249551)
 add(250282,"Oracle aileron noir",9,10,0,{[1420]={16.9,52.3,17.1,51.3}})
 ns.foreverLoot[779]=ns.foreverLoot[779] or {}; ns.foreverLoot[779][250282]={1,2,1}
 link(779,250282)
-add(250868,"Vuldrène",6,6,0,{[2521]={39.8,50.0,41.8,36.6,42.6,47.7,43.1,51.1,47.0,52.0,47.8,53.3}})
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][250868]={2,5,2}
+add(250868,"Vuldren",6,6,0,{[2521]={38.31,43.76,39.8,50.0,41.8,36.6,42.61,52.81,42.74,47.34,43.1,51.1,43.82,37.42,45.9,55.86,46.84,37.05,47.0,52.0,47.74,53.02}})
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][250868]={6,15,6}
 link(2672,250868)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][250868]={4,5,4}
+ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][250868]={1,15,1}
+link(2773,250868)
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][250868]={6,15,6}
+link(3299,250868)
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][250868]={8,15,8}
 link(3300,250868)
-add(250873,"Jeune vuldrène",1,1,0,{[2521]={43.7,22.0,44.4,25.8,44.6,26.8,44.7,23.0,44.8,28.3,45.8,28.4,46.1,24.7,47.1,23.7}})
-ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][250873]={1,8,1}
+add(250873,"Juvenile Vuldren",1,1,0,{[2521]={43.64,21.88,43.66,27.39,43.77,28.64,44.4,25.8,44.68,26.58,44.7,23.0,45.17,28.47,45.8,28.4,45.98,26.46,46.3,24.77,46.38,27.5,47.1,23.7}})
+ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][250873]={1,42,1}
 link(1364,250873)
-ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][250873]={1,8,1}
+ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][250873]={1,42,1}
 link(1366,250873)
-ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][250873]={2,8,2}
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][250873]={1,42,1}
+link(1367,250873)
+ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][250873]={1,42,1}
+link(1369,250873)
+ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][250873]={2,42,2}
 link(1376,250873)
-ns.foreverLoot[1377]=ns.foreverLoot[1377] or {}; ns.foreverLoot[1377][250873]={1,8,1}
+ns.foreverLoot[1377]=ns.foreverLoot[1377] or {}; ns.foreverLoot[1377][250873]={1,42,1}
 link(1377,250873)
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][250873]={2,8,2}
+ns.foreverLoot[1380]=ns.foreverLoot[1380] or {}; ns.foreverLoot[1380][250873]={2,42,2}
+link(1380,250873)
+ns.foreverLoot[2210]=ns.foreverLoot[2210] or {}; ns.foreverLoot[2210][250873]={1,42,1}
+link(2210,250873)
+ns.foreverLoot[2211]=ns.foreverLoot[2211] or {}; ns.foreverLoot[2211][250873]={1,42,1}
+link(2211,250873)
+ns.foreverLoot[2649]=ns.foreverLoot[2649] or {}; ns.foreverLoot[2649][250873]={1,42,1}
+link(2649,250873)
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][250873]={12,42,12}
 link(2672,250873)
-ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][250873]={3,8,3}
+ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][250873]={17,42,17}
 link(4865,250873)
-ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][250873]={2,8,2}
+ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][250873]={13,42,13}
 link(7073,250873)
-ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][250873]={4,8,4}
+ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][250873]={15,42,15}
 link(7074,250873)
-add(250874,"Alpha vuldrène",10,10,0,{[2521]={51.4,80.8,52.4,80.5,52.7,77.7,59.2,73.4}})
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][250874]={1,1,1}
+add(250874,"Vuldren Alpha",10,10,0,{[2521]={48.67,82.98,51.65,80.83,52.4,80.5,52.53,77.52,53.65,70.1,53.95,75.77,59.33,73.4,59.87,61.71,59.9,64.63}})
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][250874]={6,11,6}
 link(2672,250874)
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][250874]={1,1,1}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][250874]={8,11,8}
 link(3299,250874)
-add(250926,"Ursera famélique",3,4,0,{[2521]={37.5,25.5,39.0,27.7,40.3,26.7,41.5,25.7,41.7,27.0}})
-ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][250926]={1,10,1}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][250874]={3,11,3}
+link(3300,250874)
+add(250926,"Scrawny Ursera",3,4,0,{[2521]={37.4,25.1,37.79,26.32,38.83,27.97,39.75,27.7,40.6,26.72,41.25,25.61,41.41,27.39}})
+ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][250926]={2,38,2}
 link(1366,250926)
-ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][250926]={1,10,1}
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][250926]={1,38,1}
+link(1367,250926)
+ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][250926]={2,38,2}
 link(1369,250926)
-ns.foreverLoot[2210]=ns.foreverLoot[2210] or {}; ns.foreverLoot[2210][250926]={1,10,1}
+ns.foreverLoot[1372]=ns.foreverLoot[1372] or {}; ns.foreverLoot[1372][250926]={1,38,1}
+link(1372,250926)
+ns.foreverLoot[1377]=ns.foreverLoot[1377] or {}; ns.foreverLoot[1377][250926]={2,38,2}
+link(1377,250926)
+ns.foreverLoot[1378]=ns.foreverLoot[1378] or {}; ns.foreverLoot[1378][250926]={1,38,1}
+link(1378,250926)
+ns.foreverLoot[2210]=ns.foreverLoot[2210] or {}; ns.foreverLoot[2210][250926]={3,38,3}
 link(2210,250926)
-ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][250926]={3,10,3}
+ns.foreverLoot[2654]=ns.foreverLoot[2654] or {}; ns.foreverLoot[2654][250926]={1,38,1}
+link(2654,250926)
+ns.foreverLoot[2656]=ns.foreverLoot[2656] or {}; ns.foreverLoot[2656][250926]={1,38,1}
+link(2656,250926)
+ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][250926]={13,38,13}
 link(7073,250926)
-ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][250926]={3,10,3}
+ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][250926]={12,38,12}
 link(7074,250926)
-ns.foreverLoot[251925]=ns.foreverLoot[251925] or {}; ns.foreverLoot[251925][250926]={4,10,4}
+ns.foreverLoot[251925]=ns.foreverLoot[251925] or {}; ns.foreverLoot[251925][250926]={16,38,16}
 link(251925,250926)
 add(250927,"Ursera trombenoire",10,11,0,{[2521]={60.2,34.0,62.5,37.0}})
 ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][250927]={1,1,1}
 link(4775,250927)
 ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][250927]={1,1,1}
 link(17056,250927)
-add(250928,"Ursera des hautes-terres",7,8,0,{[2521]={58.15,57.55}})
-ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][250928]={1,2,1}
+add(250928,"Highlands Ursera",7,8,0,{[2521]={56.46,63.6,58.15,57.55}})
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][250928]={1,3,1}
 link(3013,250928)
-ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][250928]={1,2,1}
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][250928]={2,3,2}
 link(4775,250928)
-ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][250928]={1,2,1}
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][250928]={1,3,1}
 link(4776,250928)
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][250928]={1,2,1}
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][250928]={2,3,2}
 link(6889,250928)
-ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][250928]={2,2,2}
+ns.foreverLoot[17056]=ns.foreverLoot[17056] or {}; ns.foreverLoot[17056][250928]={2,3,2}
 link(17056,250928)
-add(250937,"Charognard ursera",4,4,0,{[2521]={35.6,24.7,35.9,23.1,37.1,24.2,37.3,25.2,37.8,26.9}})
-ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][250937]={3,6,3}
+add(250937,"Ursera Scavenger",4,4,0,{[2521]={35.6,24.7,36.04,22.9,36.2,25.78,36.79,24.12,37.45,24.89,37.8,26.61}})
+ns.foreverLoot[1370]=ns.foreverLoot[1370] or {}; ns.foreverLoot[1370][250937]={1,26,1}
+link(1370,250937)
+ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][250937]={1,26,1}
+link(1376,250937)
+ns.foreverLoot[1378]=ns.foreverLoot[1378] or {}; ns.foreverLoot[1378][250937]={1,26,1}
+link(1378,250937)
+ns.foreverLoot[7073]=ns.foreverLoot[7073] or {}; ns.foreverLoot[7073][250937]={6,26,6}
 link(7073,250937)
-ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][250937]={2,6,2}
+ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][250937]={9,26,9}
 link(7074,250937)
-ns.foreverLoot[251925]=ns.foreverLoot[251925] or {}; ns.foreverLoot[251925][250937]={3,6,3}
+ns.foreverLoot[251925]=ns.foreverLoot[251925] or {}; ns.foreverLoot[251925][250937]={14,26,14}
 link(251925,250937)
-add(251115,"Urs'anah",5,5,0,{[2521]={35.7,25.3}})
-ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][251115]={1,1,1}
+add(251115,"Urs'anah",5,5,0,{[2521]={35.68,25.71}})
+ns.foreverLoot[1369]=ns.foreverLoot[1369] or {}; ns.foreverLoot[1369][251115]={1,2,1}
 link(1369,251115)
-ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][251115]={1,1,1}
+ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][251115]={2,2,2}
 link(7074,251115)
-add(251143,"Vents tourbillonnants",2,3,0,{[2521]={47.2,21.2}})
-ns.foreverLoot[1372]=ns.foreverLoot[1372] or {}; ns.foreverLoot[1372][251143]={1,3,1}
+add(251143,"Roiling Winds",2,3,0,{[2521]={45.56,19.18,46.56,18.12,46.91,19.9,47.14,21.25}})
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][251143]={1,9,1}
+link(1367,251143)
+ns.foreverLoot[1372]=ns.foreverLoot[1372] or {}; ns.foreverLoot[1372][251143]={1,9,1}
 link(1372,251143)
-ns.foreverLoot[251930]=ns.foreverLoot[251930] or {}; ns.foreverLoot[251930][251143]={2,3,2}
+ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][251143]={1,9,1}
+link(3363,251143)
+ns.foreverLoot[251930]=ns.foreverLoot[251930] or {}; ns.foreverLoot[251930][251143]={5,9,5}
 link(251930,251143)
-ns.foreverLoot[251931]=ns.foreverLoot[251931] or {}; ns.foreverLoot[251931][251143]={1,3,1}
+ns.foreverLoot[251931]=ns.foreverLoot[251931] or {}; ns.foreverLoot[251931][251143]={4,9,4}
 link(251931,251143)
-add(251145,"Brute al'aketh",4,4,0,{[2521]={35.6,32.6,36.3,31.6,37.5,32.4}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][251145]={2,4,2}
+add(251145,"Al'Aketh Brute",4,4,0,{[2521]={35.74,32.46,36.3,31.6,37.6,32.88}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][251145]={2,6,2}
 link(159,251145)
-ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][251145]={1,4,1}
+ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][251145]={1,6,1}
 link(1364,251145)
-ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][251145]={1,4,1}
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][251145]={1,6,1}
 link(1367,251145)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251145]={2,4,2}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251145]={2,6,2}
 link(2589,251145)
-ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][251145]={2,4,2}
+ns.foreverLoot[3365]=ns.foreverLoot[3365] or {}; ns.foreverLoot[3365][251145]={1,6,1}
+link(3365,251145)
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][251145]={4,6,4}
 link(4540,251145)
-add(251160,"Convertie al'aketh",2,3,0,{[2521]={46.8,20.6,47.9,20.5}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][251160]={1,4,1}
+add(251160,"Al'Aketh Convert",2,3,0,{[2521]={45.88,19.05,46.88,20.4,46.89,17.6,47.93,20.69}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][251160]={2,14,2}
 link(159,251160)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251160]={1,4,1}
+ns.foreverLoot[1367]=ns.foreverLoot[1367] or {}; ns.foreverLoot[1367][251160]={1,14,1}
+link(1367,251160)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251160]={6,14,6}
 link(2589,251160)
-ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][251160]={1,4,1}
+ns.foreverLoot[2654]=ns.foreverLoot[2654] or {}; ns.foreverLoot[2654][251160]={1,14,1}
+link(2654,251160)
+ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][251160]={1,14,1}
+link(3363,251160)
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][251160]={4,14,4}
 link(4540,251160)
-add(251169,"Mouche-cirrus agaçante",1,1,0,{[2521]={44.5,27.0,44.6,28.3,45.2,25.6,45.5,24.4,45.8,28.4,46.9,25.5}})
-ns.foreverLoot[251927]=ns.foreverLoot[251927] or {}; ns.foreverLoot[251927][251169]={1,5,1}
+add(251169,"Pesky Cirrusfly",1,1,0,{[2521]={43.45,28.44,44.46,27.58,44.77,28.91,45.19,26.02,45.5,24.4,45.68,28.03,46.58,25.53,46.64,26.68,46.71,28.71}})
+ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][251169]={1,26,1}
+link(1364,251169)
+ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][251169]={1,26,1}
+link(1374,251169)
+ns.foreverLoot[2650]=ns.foreverLoot[2650] or {}; ns.foreverLoot[2650][251169]={1,26,1}
+link(2650,251169)
+ns.foreverLoot[2651]=ns.foreverLoot[2651] or {}; ns.foreverLoot[2651][251169]={1,26,1}
+link(2651,251169)
+ns.foreverLoot[251927]=ns.foreverLoot[251927] or {}; ns.foreverLoot[251927][251169]={11,26,11}
 link(251927,251169)
-ns.foreverLoot[251928]=ns.foreverLoot[251928] or {}; ns.foreverLoot[251928][251169]={4,5,4}
+ns.foreverLoot[251928]=ns.foreverLoot[251928] or {}; ns.foreverLoot[251928][251169]={15,26,15}
 link(251928,251169)
-add(251245,"Fièregriffe",5,6,0,{[2521]={37.2,45.3,37.6,44.1,38.3,43.0,39.4,43.0,39.7,45.0,39.7,49.7,40.8,45.8,41.8,46.0,42.0,51.1,42.3,48.9}})
-ns.foreverLoot[1372]=ns.foreverLoot[1372] or {}; ns.foreverLoot[1372][251245]={1,20,1}
+add(251245,"Prideclaw",5,6,0,{[2521]={37.2,45.3,37.75,43.99,38.3,43.0,39.4,43.0,39.67,41.99,39.7,45.0,39.7,49.7,40.8,45.8,40.93,37.36,41.8,46.0,41.87,41.9,41.99,40.36,42.0,51.1,42.3,48.9,42.87,38.8,43.3,40.22,43.82,37.42,44.17,38.81}})
+ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][251245]={1,43,1}
+link(1366,251245)
+ns.foreverLoot[1372]=ns.foreverLoot[1372] or {}; ns.foreverLoot[1372][251245]={1,43,1}
 link(1372,251245)
-ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][251245]={1,20,1}
+ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][251245]={1,43,1}
 link(1374,251245)
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][251245]={5,20,5}
+ns.foreverLoot[1378]=ns.foreverLoot[1378] or {}; ns.foreverLoot[1378][251245]={2,43,2}
+link(1378,251245)
+ns.foreverLoot[1380]=ns.foreverLoot[1380] or {}; ns.foreverLoot[1380][251245]={1,43,1}
+link(1380,251245)
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][251245]={14,43,14}
 link(3299,251245)
-ns.foreverLoot[252671]=ns.foreverLoot[252671] or {}; ns.foreverLoot[252671][251245]={13,20,13}
+ns.foreverLoot[252671]=ns.foreverLoot[252671] or {}; ns.foreverLoot[252671][251245]={27,43,27}
 link(252671,251245)
-add(251261,"Matriarche hippogriffe",7,7,0,{[2521]={34.7,51.3}})
-ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][251261]={1,1,1}
+add(251261,"Hippogryph Matriarch",7,7,0,{[2521]={34.7,51.3,35.19,54.08}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][251261]={1,2,1}
 link(774,251261)
-ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][251261]={1,1,1}
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][251261]={1,2,1}
+link(4775,251261)
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][251261]={1,2,1}
 link(4776,251261)
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][251261]={1,1,1}
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][251261]={2,2,2}
 link(6889,251261)
-add(251284,"Protecteur hippogriffe",6,7,0,{[2521]={34.7,51.3,34.9,57.0,35.9,54.9,36.0,51.6,36.5,50.6,36.8,53.1,37.4,54.7,37.4,56.1}})
-ns.foreverLoot[1425]=ns.foreverLoot[1425] or {}; ns.foreverLoot[1425][251284]={1,6,1}
+add(251284,"Hippogryph Protector",6,7,0,{[2521]={33.71,53.92,34.7,51.3,34.77,52.3,34.9,57.0,35.33,53.37,35.64,55.28,36.11,51.1,36.19,52.1,36.51,55.48,36.8,53.1,37.4,54.7,37.4,56.1}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][251284]={1,23,1}
+link(774,251284)
+ns.foreverLoot[1425]=ns.foreverLoot[1425] or {}; ns.foreverLoot[1425][251284]={1,23,1}
 link(1425,251284)
-ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][251284]={6,6,6}
+ns.foreverLoot[1430]=ns.foreverLoot[1430] or {}; ns.foreverLoot[1430][251284]={1,23,1}
+link(1430,251284)
+ns.foreverLoot[1431]=ns.foreverLoot[1431] or {}; ns.foreverLoot[1431][251284]={1,23,1}
+link(1431,251284)
+ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][251284]={1,23,1}
+link(2138,251284)
+ns.foreverLoot[2645]=ns.foreverLoot[2645] or {}; ns.foreverLoot[2645][251284]={1,23,1}
+link(2645,251284)
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][251284]={21,23,21}
 link(4775,251284)
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][251284]={3,6,3}
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][251284]={2,23,2}
+link(4776,251284)
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][251284]={9,23,9}
 link(6889,251284)
-add(251291,"Jeune hippogriffe",6,6,0,{[2521]={35.0,57.3,36.7,57.2,36.8,50.8,37.4,55.2,37.8,50.4,37.9,49.2,38.2,53.7,39.2,51.3}})
-ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][251291]={5,8,5}
+add(251291,"Hippogryph Youth",6,6,0,{[2521]={35.0,57.3,36.7,57.2,36.71,50.78,37.4,55.2,37.9,49.2,38.11,50.75,38.25,53.33,39.2,51.3}})
+ns.foreverLoot[1421]=ns.foreverLoot[1421] or {}; ns.foreverLoot[1421][251291]={1,16,1}
+link(1421,251291)
+ns.foreverLoot[2645]=ns.foreverLoot[2645] or {}; ns.foreverLoot[2645][251291]={1,16,1}
+link(2645,251291)
+ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][251291]={11,16,11}
 link(4757,251291)
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][251291]={2,8,2}
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][251291]={2,16,2}
 link(6889,251291)
-ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][251291]={1,8,1}
+ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][251291]={3,16,3}
 link(7096,251291)
-ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][251291]={2,8,2}
+ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][251291]={2,16,2}
 link(7097,251291)
-add(251448,"Néophyte al'aketh",4,4,0,{[2521]={35.8,32.3,36.5,33.4,37.1,31.2}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][251448]={1,2,1}
+add(251402,"Cirrusfly Soldier",2,2,0,{[2521]={47.47,27.53}})
+ns.foreverLoot[251927]=ns.foreverLoot[251927] or {}; ns.foreverLoot[251927][251402]={1,1,1}
+link(251927,251402)
+add(251448,"Al'Aketh Neophyte",4,4,0,{[2521]={35.69,31.91,36.5,33.4,37.1,31.2,37.3,32.62,37.59,33.8}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][251448]={2,5,2}
 link(159,251448)
-ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][251448]={1,2,1}
+ns.foreverLoot[1364]=ns.foreverLoot[1364] or {}; ns.foreverLoot[1364][251448]={1,5,1}
 link(1364,251448)
-ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][251448]={1,2,1}
+ns.foreverLoot[1376]=ns.foreverLoot[1376] or {}; ns.foreverLoot[1376][251448]={1,5,1}
 link(1376,251448)
-ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][251448]={1,2,1}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251448]={1,5,1}
+link(2589,251448)
+ns.foreverLoot[3365]=ns.foreverLoot[3365] or {}; ns.foreverLoot[3365][251448]={1,5,1}
+link(3365,251448)
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][251448]={3,5,3}
 link(4540,251448)
-add(251451,"Embusquée al'aketh",5,5,0,{[2521]={38.9,34.0}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][251451]={1,1,1}
+add(251451,"Al'Aketh Ambusher",5,5,0,{[2521]={39.03,33.94,40.92,36.34}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][251451]={1,3,1}
 link(159,251451)
-add(251622,"Voltemouche",8,9,0,{[2521]={50.4,82.4,50.9,81.0,51.1,83.5}})
-ns.foreverLoot[7100]=ns.foreverLoot[7100] or {}; ns.foreverLoot[7100][251622]={1,2,1}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251451]={2,3,2}
+link(2589,251451)
+ns.foreverLoot[3365]=ns.foreverLoot[3365] or {}; ns.foreverLoot[3365][251451]={1,3,1}
+link(3365,251451)
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][251451]={2,3,2}
+link(4540,251451)
+add(251622,"Flutterfly",8,9,0,{[2521]={46.27,73.15,46.42,71.9,48.42,73.54,48.79,79.07,48.83,75.42,49.98,75.18,50.22,73.56,50.35,79.47,50.39,72.4,50.4,82.4,50.9,81.0,51.45,83.47,51.85,81.82,52.65,79.45,53.54,81.95}})
+ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][251622]={1,13,1}
+link(1417,251622)
+ns.foreverLoot[7100]=ns.foreverLoot[7100] or {}; ns.foreverLoot[7100][251622]={9,13,9}
 link(7100,251622)
-ns.foreverLoot[7101]=ns.foreverLoot[7101] or {}; ns.foreverLoot[7101][251622]={1,2,1}
+ns.foreverLoot[7101]=ns.foreverLoot[7101] or {}; ns.foreverLoot[7101][251622]={4,13,4}
 link(7101,251622)
-add(251661,"Trotteur des trombes",5,6,0,{[2521]={36.8,57.5,37.2,54.9,37.4,55.9,39.1,52.3,39.8,46.5,40.1,52.0,40.2,45.3,41.6,39.4,44.2,43.5}})
-ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][251661]={2,17,2}
+ns.foreverLoot[211786]=ns.foreverLoot[211786] or {}; ns.foreverLoot[211786][251622]={1,13,1}
+link(211786,251622)
+add(251661,"Galestrider",5,6,0,{[2521]={36.8,57.5,37.2,54.9,37.3,46.48,37.4,55.9,37.45,44.13,39.1,52.3,39.67,41.99,39.8,46.5,40.1,52.0,40.2,45.3,41.23,43.63,41.6,39.4,41.7,41.52,44.2,43.5,44.61,37.98,47.7,52.38,54.54,61.1}})
+ns.foreverLoot[1366]=ns.foreverLoot[1366] or {}; ns.foreverLoot[1366][251661]={2,31,2}
 link(1366,251661)
-ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][251661]={1,17,1}
+ns.foreverLoot[1370]=ns.foreverLoot[1370] or {}; ns.foreverLoot[1370][251661]={1,31,1}
+link(1370,251661)
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][251661]={1,31,1}
 link(1412,251661)
-ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][251661]={12,17,12}
+ns.foreverLoot[3363]=ns.foreverLoot[3363] or {}; ns.foreverLoot[3363][251661]={1,31,1}
+link(3363,251661)
+ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][251661]={16,31,16}
 link(4757,251661)
-ns.foreverLoot[5469]=ns.foreverLoot[5469] or {}; ns.foreverLoot[5469][251661]={8,17,8}
+ns.foreverLoot[5469]=ns.foreverLoot[5469] or {}; ns.foreverLoot[5469][251661]={17,31,17}
 link(5469,251661)
-ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][251661]={3,17,3}
+ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][251661]={3,31,3}
 link(6889,251661)
-ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][251661]={4,17,4}
+ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][251661]={10,31,10}
 link(7096,251661)
-ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][251661]={1,17,1}
+ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][251661]={5,31,5}
 link(7097,251661)
-add(251662,"Foudre vivante",7,8,0,{[2521]={47.5,53.5,48.9,54.1,49.4,55.2}})
-ns.foreverLoot[257224]=ns.foreverLoot[257224] or {}; ns.foreverLoot[257224][251662]={1,1,1}
+add(251662,"Living Lightning",7,8,0,{[2521]={47.63,53.53,48.28,56.09,49.08,54.33,49.4,55.2,50.09,55.97}})
+ns.foreverLoot[6297]=ns.foreverLoot[6297] or {}; ns.foreverLoot[6297][251662]={1,6,1}
+link(6297,251662)
+ns.foreverLoot[257224]=ns.foreverLoot[257224] or {}; ns.foreverLoot[257224][251662]={2,6,2}
 link(257224,251662)
-add(251676,"Creux du vent",10,11,0,{[2521]={57.5,31.5,58.7,31.1,58.7,32.5,58.9,35.3}})
-ns.foreverLoot[2643]=ns.foreverLoot[2643] or {}; ns.foreverLoot[2643][251676]={1,20,1}
+ns.foreverLoot[257226]=ns.foreverLoot[257226] or {}; ns.foreverLoot[257226][251662]={3,6,3}
+link(257226,251662)
+add(251676,"Wind Hollow",10,11,0,{[2521]={56.95,29.47,57.05,33.73,57.51,31.76,58.57,31.0,58.69,32.35,58.9,35.3}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][251676]={1,39,1}
+link(774,251676)
+ns.foreverLoot[1506]=ns.foreverLoot[1506] or {}; ns.foreverLoot[1506][251676]={1,39,1}
+link(1506,251676)
+ns.foreverLoot[2643]=ns.foreverLoot[2643] or {}; ns.foreverLoot[2643][251676]={1,39,1}
 link(2643,251676)
-ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][251676]={1,20,1}
+ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][251676]={1,39,1}
 link(2773,251676)
-ns.foreverLoot[6297]=ns.foreverLoot[6297] or {}; ns.foreverLoot[6297][251676]={6,20,6}
+ns.foreverLoot[6297]=ns.foreverLoot[6297] or {}; ns.foreverLoot[6297][251676]={13,39,13}
 link(6297,251676)
-ns.foreverLoot[211785]=ns.foreverLoot[211785] or {}; ns.foreverLoot[211785][251676]={1,20,1}
+ns.foreverLoot[15008]=ns.foreverLoot[15008] or {}; ns.foreverLoot[15008][251676]={1,39,1}
+link(15008,251676)
+ns.foreverLoot[211785]=ns.foreverLoot[211785] or {}; ns.foreverLoot[211785][251676]={1,39,1}
 link(211785,251676)
-ns.foreverLoot[257224]=ns.foreverLoot[257224] or {}; ns.foreverLoot[257224][251676]={8,20,8}
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][251676]={2,39,2}
+link(255663,251676)
+ns.foreverLoot[257224]=ns.foreverLoot[257224] or {}; ns.foreverLoot[257224][251676]={11,39,11}
 link(257224,251676)
-ns.foreverLoot[257226]=ns.foreverLoot[257226] or {}; ns.foreverLoot[257226][251676]={6,20,6}
+ns.foreverLoot[257226]=ns.foreverLoot[257226] or {}; ns.foreverLoot[257226][251676]={13,39,13}
 link(257226,251676)
-add(251707,"Trotteur des trombes hargneux",8,9,0,{[2521]={48.3,84.1,49.3,84.2,49.5,78.1,49.7,82.5,50.7,76.5,51.0,83.0,51.4,80.9,52.1,71.1,53.4,72.3,54.3,69.1,55.4,69.9,56.7,71.25,59.7,64.8,60.7,69.7}})
-ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][251707]={2,30,2}
+add(251707,"Ornery Galestrider",8,9,0,{[2521]={48.3,84.1,48.65,74.21,49.15,79.64,49.3,84.2,49.5,78.1,49.56,75.25,49.7,82.5,49.75,74.19,50.5,79.03,50.7,76.5,51.0,83.0,51.17,80.54,51.77,81.35,52.1,71.1,53.4,72.3,53.53,69.94,54.16,68.99,55.6,69.86,56.78,71.14,59.53,62.73,59.7,64.8,60.32,68.03,60.7,69.7}})
+ns.foreverLoot[767]=ns.foreverLoot[767] or {}; ns.foreverLoot[767][251707]={1,54,1}
+link(767,251707)
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][251707]={3,54,3}
 link(1416,251707)
-ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][251707]={1,30,1}
+ns.foreverLoot[1419]=ns.foreverLoot[1419] or {}; ns.foreverLoot[1419][251707]={1,54,1}
 link(1419,251707)
-ns.foreverLoot[1422]=ns.foreverLoot[1422] or {}; ns.foreverLoot[1422][251707]={1,30,1}
+ns.foreverLoot[1420]=ns.foreverLoot[1420] or {}; ns.foreverLoot[1420][251707]={1,54,1}
+link(1420,251707)
+ns.foreverLoot[1422]=ns.foreverLoot[1422] or {}; ns.foreverLoot[1422][251707]={1,54,1}
 link(1422,251707)
-ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][251707]={20,30,20}
+ns.foreverLoot[1423]=ns.foreverLoot[1423] or {}; ns.foreverLoot[1423][251707]={1,54,1}
+link(1423,251707)
+ns.foreverLoot[1425]=ns.foreverLoot[1425] or {}; ns.foreverLoot[1425][251707]={2,54,2}
+link(1425,251707)
+ns.foreverLoot[2213]=ns.foreverLoot[2213] or {}; ns.foreverLoot[2213][251707]={1,54,1}
+link(2213,251707)
+ns.foreverLoot[3189]=ns.foreverLoot[3189] or {}; ns.foreverLoot[3189][251707]={1,54,1}
+link(3189,251707)
+ns.foreverLoot[3190]=ns.foreverLoot[3190] or {}; ns.foreverLoot[3190][251707]={1,54,1}
+link(3190,251707)
+ns.foreverLoot[4775]=ns.foreverLoot[4775] or {}; ns.foreverLoot[4775][251707]={40,54,40}
 link(4775,251707)
-ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][251707]={7,30,7}
+ns.foreverLoot[4776]=ns.foreverLoot[4776] or {}; ns.foreverLoot[4776][251707]={11,54,11}
 link(4776,251707)
-add(251918,"Bandit des hautes-terres",7,7,0,{[2521]={47.5,36.7,47.6,37.7,47.9,38.7,48.8,37.7,49.1,36.1,49.2,39.9,49.5,34.4}})
-ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][251918]={1,24,1}
+add(251918,"Highlands Bandit",7,7,0,{[2521]={47.52,36.74,47.6,37.7,47.9,38.7,48.94,37.85,49.1,36.1,49.21,39.94,49.71,34.81,50.68,33.49}})
+ns.foreverLoot[818]=ns.foreverLoot[818] or {}; ns.foreverLoot[818][251918]={1,36,1}
+link(818,251918)
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][251918]={2,36,2}
 link(1181,251918)
-ns.foreverLoot[1414]=ns.foreverLoot[1414] or {}; ns.foreverLoot[1414][251918]={1,24,1}
+ns.foreverLoot[1414]=ns.foreverLoot[1414] or {}; ns.foreverLoot[1414][251918]={1,36,1}
 link(1414,251918)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251918]={7,24,11}
+ns.foreverLoot[1421]=ns.foreverLoot[1421] or {}; ns.foreverLoot[1421][251918]={1,36,1}
+link(1421,251918)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251918]={11,36,18}
 link(2589,251918)
-ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][251918]={2,24,2}
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][251918]={4,36,4}
 link(3013,251918)
-ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][251918]={2,24,3}
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][251918]={3,36,4}
 link(252022,251918)
-ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][251918]={3,24,5}
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][251918]={3,36,5}
 link(252028,251918)
-ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][251918]={1,24,1}
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][251918]={3,36,5}
 link(252030,251918)
-ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][251918]={1,24,1}
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][251918]={4,36,5}
 link(252031,251918)
-ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][251918]={3,24,5}
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][251918]={3,36,5}
 link(252032,251918)
-ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][251918]={3,24,6}
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][251918]={3,36,6}
 link(267474,251918)
+add(251966,"Commander Cyclas",8,8,0,{[2521]={50.16,56.72}})
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][251966]={1,2,1}
+link(1412,251966)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][251966]={1,2,2}
+link(2589,251966)
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][251966]={1,2,1}
+link(3013,251966)
 add(252063,"Garde-tanière mort-bois",56,57,0,{[2482]={22.72,64.1,22.93,67.92,24.09,68.41,24.11,63.31,24.24,71.71,25.21,61.37,25.76,74.11,27.01,61.55,28.83,60.83,29.61,58.53,30.05,76.47,30.53,73.56,31.26,74.3,32.81,70.43,33.06,69.0,33.73,72.64,34.59,75.21,36.22,77.18}})
 ns.foreverLoot[8766]=ns.foreverLoot[8766] or {}; ns.foreverLoot[8766][252063]={2,16,2}
 link(8766,252063)
@@ -9515,30 +10682,36 @@ ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][252063]
 link(14047,252063)
 ns.foreverLoot[249796]=ns.foreverLoot[249796] or {}; ns.foreverLoot[249796][252063]={2,16,2}
 link(249796,252063)
-add(252068,"Mande-foudre al'aketh",7,8,0,{[2521]={45.4,55.0,47.2,53.7,47.6,55.7,48.2,53.1,48.4,54.2,49.5,53.6,49.5,56.0,49.8,57.2,50.1,55.0}})
-ns.foreverLoot[1430]=ns.foreverLoot[1430] or {}; ns.foreverLoot[1430][252068]={1,15,1}
+add(252068,"Al'Aketh Stormcaller",7,8,0,{[2521]={45.4,55.0,47.2,53.7,47.6,55.7,48.24,53.23,48.34,54.32,49.55,53.96,49.8,55.98,49.8,57.2,50.1,55.0}})
+ns.foreverLoot[1415]=ns.foreverLoot[1415] or {}; ns.foreverLoot[1415][252068]={1,25,1}
+link(1415,252068)
+ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][252068]={1,25,1}
+link(1418,252068)
+ns.foreverLoot[1430]=ns.foreverLoot[1430] or {}; ns.foreverLoot[1430][252068]={1,25,1}
 link(1430,252068)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252068]={3,15,4}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252068]={6,25,9}
 link(2589,252068)
-ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][252068]={1,15,1}
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][252068]={1,25,1}
 link(3013,252068)
-ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][252068]={1,15,1}
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][252068]={1,25,1}
 link(3373,252068)
-ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252068]={1,15,2}
+ns.foreverLoot[8177]=ns.foreverLoot[8177] or {}; ns.foreverLoot[8177][252068]={1,25,1}
+link(8177,252068)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252068]={1,25,2}
 link(252022,252068)
-ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252068]={1,15,2}
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252068]={3,25,5}
 link(252028,252068)
-ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252068]={2,15,3}
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252068]={3,25,4}
 link(252030,252068)
-ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252068]={2,15,3}
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252068]={4,25,5}
 link(252031,252068)
-ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252068]={2,15,2}
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252068]={2,25,2}
 link(252032,252068)
-ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252068]={2,15,2}
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252068]={2,25,2}
 link(255663,252068)
-ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252068]={2,15,3}
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252068]={3,25,5}
 link(267474,252068)
-add(252096,"Soigne-gangrène mort-bois",56,57,0,{[2482]={23.65,65.6,24.09,68.95,25.26,61.48,26.29,73.79,28.26,59.22,29.62,58.52,30.76,57.75,31.31,56.75,32.27,68.54,32.52,74.76,33.81,72.79,35.3,74.3,37.9,69.6}})
+add(252096,"Deadwood Fel-Tender",56,57,0,{[2482]={23.65,65.6,24.09,68.95,25.26,61.48,26.29,73.79,28.26,59.22,29.62,58.52,30.76,57.75,31.31,56.75,32.27,68.54,32.52,74.76,33.81,72.79,35.3,74.3,37.9,69.6}})
 ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][252096]={4,11,6}
 link(14047,252096)
 ns.foreverLoot[249796]=ns.foreverLoot[249796] or {}; ns.foreverLoot[249796][252096]={2,11,2}
@@ -9558,101 +10731,220 @@ ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][252116]
 link(14047,252116)
 ns.foreverLoot[249796]=ns.foreverLoot[249796] or {}; ns.foreverLoot[249796][252116]={5,16,5}
 link(249796,252116)
-add(252664,"Chasse-tempêtes al'aketh",10,11,0,{[2521]={62.1,35.7,62.5,37.0,63.2,38.95,63.5,37.4,63.8,36.0}})
-ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][252664]={1,14,1}
+add(252664,"Al'Aketh Stormchaser",10,11,0,{[2521]={61.95,35.78,62.5,37.0,63.18,38.88,63.74,36.12,63.86,37.65}})
+ns.foreverLoot[727]=ns.foreverLoot[727] or {}; ns.foreverLoot[727][252664]={1,26,1}
+link(727,252664)
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][252664]={1,26,1}
 link(1181,252664)
-ns.foreverLoot[1420]=ns.foreverLoot[1420] or {}; ns.foreverLoot[1420][252664]={1,14,1}
+ns.foreverLoot[1420]=ns.foreverLoot[1420] or {}; ns.foreverLoot[1420][252664]={1,26,1}
 link(1420,252664)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252664]={3,14,6}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252664]={5,26,9}
 link(2589,252664)
-ns.foreverLoot[3312]=ns.foreverLoot[3312] or {}; ns.foreverLoot[3312][252664]={1,14,1}
+ns.foreverLoot[3312]=ns.foreverLoot[3312] or {}; ns.foreverLoot[3312][252664]={1,26,1}
 link(3312,252664)
-ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252664]={3,14,3}
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252664]={5,26,6}
 link(252022,252664)
-ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252664]={4,14,7}
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252664]={6,26,11}
 link(252028,252664)
-ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252664]={1,14,1}
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252664]={2,26,2}
 link(252030,252664)
-ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252664]={2,14,3}
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252664]={7,26,11}
 link(252031,252664)
-ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252664]={2,14,4}
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252664]={3,26,6}
 link(252032,252664)
-ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252664]={2,14,2}
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252664]={3,26,3}
 link(255663,252664)
-ns.foreverLoot[258771]=ns.foreverLoot[258771] or {}; ns.foreverLoot[258771][252664]={3,14,3}
+ns.foreverLoot[258771]=ns.foreverLoot[258771] or {}; ns.foreverLoot[258771][252664]={8,26,8}
 link(258771,252664)
-ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252664]={1,14,1}
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252664]={1,26,1}
 link(267474,252664)
-add(252665,"Fantassin al'aketh",10,11,0,{[2521]={61.9,38.6,63.4,38.0,63.5,36.8}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252665]={2,7,4}
+add(252665,"Al'Aketh Footsoldier",10,11,0,{[2521]={61.9,38.6,63.4,38.0,63.78,36.87,65.58,35.62}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252665]={3,9,6}
 link(2589,252665)
-ns.foreverLoot[14090]=ns.foreverLoot[14090] or {}; ns.foreverLoot[14090][252665]={1,7,1}
+ns.foreverLoot[14090]=ns.foreverLoot[14090] or {}; ns.foreverLoot[14090][252665]={1,9,1}
 link(14090,252665)
-ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252665]={3,7,5}
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252665]={5,9,9}
 link(252031,252665)
-ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252665]={2,7,2}
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252665]={2,9,2}
 link(252032,252665)
-ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252665]={2,7,2}
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252665]={2,9,2}
 link(255663,252665)
-ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252665]={2,7,2}
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252665]={2,9,2}
 link(267474,252665)
-add(252802,"Bandite affamée",8,9,0,{[2521]={46.0,80.1,48.0,81.2,48.1,83.2,48.7,84.5,49.3,83.1}})
-ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][252802]={1,7,1}
+add(252666,"Commander Belguilos",10,10,0,{[2521]={65.56,65.65}})
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][252666]={1,1,1}
+link(4540,252666)
+add(252762,"Al'Aketh Guardian",10,11,0,{[2521]={60.16,49.74,60.92,50.8,61.83,48.62,62.13,52.91,62.24,51.68}})
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][252762]={1,9,1}
+link(1181,252762)
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][252762]={1,9,1}
+link(1416,252762)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252762]={4,9,5}
+link(2589,252762)
+ns.foreverLoot[2632]=ns.foreverLoot[2632] or {}; ns.foreverLoot[2632][252762]={1,9,1}
+link(2632,252762)
+ns.foreverLoot[4564]=ns.foreverLoot[4564] or {}; ns.foreverLoot[4564][252762]={1,9,1}
+link(4564,252762)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252762]={1,9,2}
+link(252022,252762)
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252762]={1,9,1}
+link(252028,252762)
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252762]={1,9,2}
+link(252030,252762)
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252762]={2,9,3}
+link(252031,252762)
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252762]={1,9,1}
+link(255663,252762)
+ns.foreverLoot[258771]=ns.foreverLoot[258771] or {}; ns.foreverLoot[258771][252762]={2,9,2}
+link(258771,252762)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252762]={3,9,6}
+link(267474,252762)
+add(252763,"Al'Aketh Spiritcaller",10,10,0,{[2521]={60.46,49.96,61.25,52.45,62.15,53.32}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252763]={2,7,3}
+link(2589,252763)
+ns.foreverLoot[2642]=ns.foreverLoot[2642] or {}; ns.foreverLoot[2642][252763]={1,7,1}
+link(2642,252763)
+ns.foreverLoot[2646]=ns.foreverLoot[2646] or {}; ns.foreverLoot[2646][252763]={1,7,1}
+link(2646,252763)
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][252763]={1,7,1}
+link(3013,252763)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252763]={1,7,1}
+link(252022,252763)
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252763]={2,7,4}
+link(252028,252763)
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252763]={1,7,1}
+link(252030,252763)
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252763]={2,7,2}
+link(252032,252763)
+ns.foreverLoot[258771]=ns.foreverLoot[258771] or {}; ns.foreverLoot[258771][252763]={1,7,1}
+link(258771,252763)
+add(252764,"Al'Aketh Skypriest",10,11,0,{[2521]={63.45,50.41,65.72,50.25,66.83,50.18,68.83,50.56,69.74,48.89}})
+ns.foreverLoot[1732]=ns.foreverLoot[1732] or {}; ns.foreverLoot[1732][252764]={1,2,1}
+link(1732,252764)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252764]={2,2,3}
+link(2589,252764)
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252764]={1,2,1}
+link(252028,252764)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252764]={1,2,1}
+link(267474,252764)
+add(252765,"Al'Aketh Blademaster",10,10,0,{[2521]={60.25,51.51,60.76,48.79,62.13,53.53,62.3,52.01}})
+ns.foreverLoot[1415]=ns.foreverLoot[1415] or {}; ns.foreverLoot[1415][252765]={1,8,1}
+link(1415,252765)
+ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][252765]={1,8,1}
+link(1418,252765)
+ns.foreverLoot[1422]=ns.foreverLoot[1422] or {}; ns.foreverLoot[1422][252765]={1,8,1}
+link(1422,252765)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252765]={2,8,2}
+link(2589,252765)
+ns.foreverLoot[2773]=ns.foreverLoot[2773] or {}; ns.foreverLoot[2773][252765]={1,8,1}
+link(2773,252765)
+ns.foreverLoot[3283]=ns.foreverLoot[3283] or {}; ns.foreverLoot[3283][252765]={1,8,1}
+link(3283,252765)
+ns.foreverLoot[4562]=ns.foreverLoot[4562] or {}; ns.foreverLoot[4562][252765]={1,8,1}
+link(4562,252765)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252765]={1,8,2}
+link(252022,252765)
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252765]={1,8,1}
+link(252028,252765)
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252765]={3,8,5}
+link(252031,252765)
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252765]={2,8,2}
+link(255663,252765)
+ns.foreverLoot[258771]=ns.foreverLoot[258771] or {}; ns.foreverLoot[258771][252765]={3,8,3}
+link(258771,252765)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252765]={1,8,2}
+link(267474,252765)
+add(252767,"Al'Aketh Honor Guard",10,11,0,{[2521]={61.87,50.3,65.29,50.13,66.93,50.27,68.86,50.59,69.07,49.49}})
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252767]={2,3,2}
+link(252022,252767)
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252767]={1,3,1}
+link(252032,252767)
+add(252802,"Hungry Bandit",8,9,0,{[2521]={46.0,80.1,47.94,79.68,47.97,81.21,48.45,83.18,48.86,84.42,49.3,83.1}})
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][252802]={1,16,1}
 link(1181,252802)
-ns.foreverLoot[1420]=ns.foreverLoot[1420] or {}; ns.foreverLoot[1420][252802]={1,7,1}
+ns.foreverLoot[1420]=ns.foreverLoot[1420] or {}; ns.foreverLoot[1420][252802]={1,16,1}
 link(1420,252802)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252802]={1,7,2}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252802]={4,16,6}
 link(2589,252802)
-ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252802]={1,7,2}
+ns.foreverLoot[5572]=ns.foreverLoot[5572] or {}; ns.foreverLoot[5572][252802]={1,16,1}
+link(5572,252802)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252802]={1,16,2}
 link(252022,252802)
-ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252802]={1,7,1}
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252802]={3,16,4}
 link(252028,252802)
-ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252802]={1,7,2}
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252802]={1,16,2}
 link(252030,252802)
-ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252802]={1,7,1}
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252802]={6,16,7}
 link(252031,252802)
-ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252802]={1,7,1}
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252802]={2,16,4}
+link(252032,252802)
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252802]={1,16,1}
 link(255663,252802)
-ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252802]={1,7,1}
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252802]={1,16,1}
 link(267474,252802)
-add(252820,"Bandite de grand chemin",8,9,0,{[2521]={44.1,74.5,44.6,73.5,44.9,75.5,45.1,76.8,45.5,78.1,45.7,79.3,51.45,75.65,52.45,73.6}})
-ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][252820]={2,23,2}
+add(252820,"Bandit Highwayman",8,9,0,{[2521]={44.08,74.43,44.9,75.5,44.94,73.25,45.1,76.8,45.5,78.1,45.7,79.3,47.35,74.84,48.71,73.81,50.6,72.04,50.84,70.89,50.93,74.44,51.45,75.65,52.31,73.46}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][252820]={1,48,1}
+link(774,252820)
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][252820]={3,48,3}
 link(1181,252820)
-ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][252820]={1,23,1}
+ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][252820]={1,48,1}
 link(1413,252820)
-ns.foreverLoot[1421]=ns.foreverLoot[1421] or {}; ns.foreverLoot[1421][252820]={1,23,1}
+ns.foreverLoot[1414]=ns.foreverLoot[1414] or {}; ns.foreverLoot[1414][252820]={1,48,1}
+link(1414,252820)
+ns.foreverLoot[1418]=ns.foreverLoot[1418] or {}; ns.foreverLoot[1418][252820]={1,48,1}
+link(1418,252820)
+ns.foreverLoot[1421]=ns.foreverLoot[1421] or {}; ns.foreverLoot[1421][252820]={1,48,1}
 link(1421,252820)
-ns.foreverLoot[2213]=ns.foreverLoot[2213] or {}; ns.foreverLoot[2213][252820]={1,23,1}
+ns.foreverLoot[2213]=ns.foreverLoot[2213] or {}; ns.foreverLoot[2213][252820]={1,48,1}
 link(2213,252820)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252820]={5,23,7}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][252820]={8,48,12}
 link(2589,252820)
-ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][252820]={1,23,1}
+ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][252820]={1,48,1}
 link(2774,252820)
-ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][252820]={1,23,1}
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][252820]={2,48,2}
 link(3013,252820)
-ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][252820]={1,23,1}
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][252820]={1,48,1}
 link(3373,252820)
-ns.foreverLoot[4561]=ns.foreverLoot[4561] or {}; ns.foreverLoot[4561][252820]={1,23,1}
+ns.foreverLoot[4561]=ns.foreverLoot[4561] or {}; ns.foreverLoot[4561][252820]={1,48,1}
 link(4561,252820)
-ns.foreverLoot[211785]=ns.foreverLoot[211785] or {}; ns.foreverLoot[211785][252820]={1,23,1}
+ns.foreverLoot[8181]=ns.foreverLoot[8181] or {}; ns.foreverLoot[8181][252820]={1,48,1}
+link(8181,252820)
+ns.foreverLoot[211785]=ns.foreverLoot[211785] or {}; ns.foreverLoot[211785][252820]={1,48,1}
 link(211785,252820)
-ns.foreverLoot[211787]=ns.foreverLoot[211787] or {}; ns.foreverLoot[211787][252820]={1,23,1}
+ns.foreverLoot[211787]=ns.foreverLoot[211787] or {}; ns.foreverLoot[211787][252820]={1,48,1}
 link(211787,252820)
-ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252820]={2,23,4}
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][252820]={6,48,11}
 link(252022,252820)
-ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252820]={4,23,5}
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][252820]={8,48,11}
 link(252028,252820)
-ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252820]={3,23,5}
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][252820]={4,48,7}
 link(252030,252820)
-ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252820]={1,23,2}
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][252820]={9,48,12}
 link(252031,252820)
-ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252820]={2,23,3}
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][252820]={5,48,7}
 link(252032,252820)
-ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252820]={1,23,1}
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][252820]={2,48,2}
 link(255663,252820)
-ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252820]={4,23,7}
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][252820]={6,48,10}
 link(267474,252820)
-add(253282,"Jeune criailleuse",8,9,0,{[2521]={51.4,68.7,51.7,66.2,51.7,67.6}})
+add(253195,"Al'Aketh Preacher",8,9,0,{[2521]={61.21,64.52,61.63,61.87,61.68,66.79,62.89,65.94,64.25,66.02}})
+ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][253195]={1,6,1}
+link(1417,253195)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][253195]={1,6,2}
+link(2589,253195)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][253195]={1,6,1}
+link(252022,253195)
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][253195]={1,6,2}
+link(252031,253195)
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][253195]={1,6,1}
+link(252032,253195)
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][253195]={3,6,3}
+link(255663,253195)
+ns.foreverLoot[258771]=ns.foreverLoot[258771] or {}; ns.foreverLoot[258771][253195]={1,6,1}
+link(258771,253195)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][253195]={1,6,1}
+link(267474,253195)
+add(253282,"Shriekling Fledgling",8,9,0,{[2521]={51.4,68.7,51.7,66.2,51.7,67.6}})
 ns.foreverLoot[1411]=ns.foreverLoot[1411] or {}; ns.foreverLoot[1411][253282]={1,3,1}
 link(1411,253282)
 ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][253282]={1,3,1}
@@ -9661,11 +10953,41 @@ ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][253282]={2
 link(3299,253282)
 ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][253282]={1,3,1}
 link(3300,253282)
+add(253511,"Al'Aketh Pillager",8,9,0,{[2521]={61.16,66.21,63.66,61.55,64.18,66.05,64.22,64.05,65.9,64.53}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][253511]={1,11,1}
+link(2589,253511)
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][253511]={2,11,2}
+link(3013,253511)
+ns.foreverLoot[3190]=ns.foreverLoot[3190] or {}; ns.foreverLoot[3190][253511]={1,11,1}
+link(3190,253511)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][253511]={1,11,1}
+link(252022,253511)
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][253511]={2,11,4}
+link(252028,253511)
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][253511]={4,11,4}
+link(252031,253511)
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][253511]={1,11,2}
+link(252032,253511)
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][253511]={1,11,1}
+link(255663,253511)
+ns.foreverLoot[258771]=ns.foreverLoot[258771] or {}; ns.foreverLoot[258771][253511]={4,11,4}
+link(258771,253511)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][253511]={1,11,1}
+link(267474,253511)
+ns.foreverLoot[277073]=ns.foreverLoot[277073] or {}; ns.foreverLoot[277073][253511]={1,11,1}
+link(277073,253511)
 add(253526,"Bristleback Skullcrusher",42,43,0,{[2652]={61.88,24.79,62.88,23.63,69.77,23.21,71.79,23.05,73.28,23.14}})
 ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][253526]={2,7,4}
 link(4306,253526)
 ns.foreverLoot[15369]=ns.foreverLoot[15369] or {}; ns.foreverLoot[15369][253526]={1,7,1}
 link(15369,253526)
+add(253622,"Commander Haalien",10,10,0,{[2521]={65.48,36.32}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][253622]={1,2,2}
+link(2589,253622)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][253622]={1,2,2}
+link(252022,253622)
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][253622]={1,2,1}
+link(252030,253622)
 add(254560,"Twilight Shadowmancer",39,40,0,{[2548]={44.24,47.22,44.5,49.6,45.48,55.84,45.7,46.1,45.76,48.21,46.09,49.35,46.23,47.03,46.26,44.76,46.96,48.26,47.04,50.48,47.31,46.14,47.35,51.16,47.43,44.53,48.0,49.7,48.1,47.1,48.8,48.2,49.89,46.19,50.07,47.11,50.21,43.13,50.93,45.43}})
 ns.foreverLoot[866]=ns.foreverLoot[866] or {}; ns.foreverLoot[866][254560]={1,44,1}
 link(866,254560)
@@ -9695,27 +11017,97 @@ ns.foreverLoot[256036]=ns.foreverLoot[256036] or {}; ns.foreverLoot[256036][2545
 link(256036,254567)
 ns.foreverLoot[256037]=ns.foreverLoot[256037] or {}; ns.foreverLoot[256037][254567]={2,3,2}
 link(256037,254567)
-add(254588,"Clampant chantevent",8,9,0,{[2521]={51.4,70.0,52.05,73.15,52.6,75.4,53.4,77.6,57.6,70.9}})
-ns.foreverLoot[2675]=ns.foreverLoot[2675] or {}; ns.foreverLoot[2675][254588]={1,10,1}
+add(254588,"Windsong Crawler",8,9,0,{[2521]={45.33,49.68,46.13,47.83,46.64,46.42,47.67,50.47,51.32,69.98,51.6,71.24,52.05,73.15,52.6,75.4,53.4,77.6,57.6,70.9}})
+ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][254588]={1,20,1}
+link(774,254588)
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][254588]={1,20,1}
+link(1412,254588)
+ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][254588]={1,20,1}
+link(2138,254588)
+ns.foreverLoot[2675]=ns.foreverLoot[2675] or {}; ns.foreverLoot[2675][254588]={6,20,6}
 link(2675,254588)
-ns.foreverLoot[4873]=ns.foreverLoot[4873] or {}; ns.foreverLoot[4873][254588]={4,10,4}
+ns.foreverLoot[2774]=ns.foreverLoot[2774] or {}; ns.foreverLoot[2774][254588]={1,20,1}
+link(2774,254588)
+ns.foreverLoot[4873]=ns.foreverLoot[4873] or {}; ns.foreverLoot[4873][254588]={11,20,11}
 link(4873,254588)
-ns.foreverLoot[4874]=ns.foreverLoot[4874] or {}; ns.foreverLoot[4874][254588]={4,10,4}
+ns.foreverLoot[4874]=ns.foreverLoot[4874] or {}; ns.foreverLoot[4874][254588]={7,20,7}
 link(4874,254588)
-add(254589,"Vulgara l'Insatiable",8,8,1,{[2521]={42.7,52.3}})
-ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][254589]={1,1,1}
+add(254589,"Vulgara the Insatiable",8,8,1,{[2521]={42.67,52.55}})
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][254589]={1,2,1}
 link(2672,254589)
-ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][254589]={1,1,1}
+ns.foreverLoot[3300]=ns.foreverLoot[3300] or {}; ns.foreverLoot[3300][254589]={1,2,1}
 link(3300,254589)
-ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][254589]={1,1,1}
+ns.foreverLoot[4865]=ns.foreverLoot[4865] or {}; ns.foreverLoot[4865][254589]={1,2,1}
 link(4865,254589)
+add(254596,"Al'Aketh Healer",9,10,0,{[2521]={65.65,68.57,65.9,64.53,65.93,67.34,66.68,68.38}})
+ns.foreverLoot[1414]=ns.foreverLoot[1414] or {}; ns.foreverLoot[1414][254596]={1,6,1}
+link(1414,254596)
+ns.foreverLoot[1417]=ns.foreverLoot[1417] or {}; ns.foreverLoot[1417][254596]={1,6,1}
+link(1417,254596)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][254596]={1,6,1}
+link(2589,254596)
+ns.foreverLoot[3373]=ns.foreverLoot[3373] or {}; ns.foreverLoot[3373][254596]={1,6,1}
+link(3373,254596)
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][254596]={3,6,3}
+link(252028,254596)
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][254596]={2,6,3}
+link(252031,254596)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][254596]={1,6,1}
+link(267474,254596)
+add(254626,"Al'Aketh Assassin",9,10,0,{[2521]={54.78,60.15,55.85,59.33,55.94,60.39,56.18,58.13}})
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][254626]={4,84,4}
+link(1181,254626)
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][254626]={2,84,2}
+link(1412,254626)
+ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][254626]={1,84,1}
+link(1413,254626)
+ns.foreverLoot[1414]=ns.foreverLoot[1414] or {}; ns.foreverLoot[1414][254626]={1,84,1}
+link(1414,254626)
+ns.foreverLoot[1415]=ns.foreverLoot[1415] or {}; ns.foreverLoot[1415][254626]={1,84,1}
+link(1415,254626)
+ns.foreverLoot[1416]=ns.foreverLoot[1416] or {}; ns.foreverLoot[1416][254626]={1,84,1}
+link(1416,254626)
+ns.foreverLoot[1420]=ns.foreverLoot[1420] or {}; ns.foreverLoot[1420][254626]={1,84,1}
+link(1420,254626)
+ns.foreverLoot[1421]=ns.foreverLoot[1421] or {}; ns.foreverLoot[1421][254626]={1,84,1}
+link(1421,254626)
+ns.foreverLoot[1425]=ns.foreverLoot[1425] or {}; ns.foreverLoot[1425][254626]={1,84,1}
+link(1425,254626)
+ns.foreverLoot[2138]=ns.foreverLoot[2138] or {}; ns.foreverLoot[2138][254626]={1,84,1}
+link(2138,254626)
+ns.foreverLoot[2140]=ns.foreverLoot[2140] or {}; ns.foreverLoot[2140][254626]={1,84,1}
+link(2140,254626)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][254626]={21,84,32}
+link(2589,254626)
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][254626]={5,84,5}
+link(3013,254626)
+ns.foreverLoot[3291]=ns.foreverLoot[3291] or {}; ns.foreverLoot[3291][254626]={1,84,1}
+link(3291,254626)
+ns.foreverLoot[14090]=ns.foreverLoot[14090] or {}; ns.foreverLoot[14090][254626]={1,84,1}
+link(14090,254626)
+ns.foreverLoot[252022]=ns.foreverLoot[252022] or {}; ns.foreverLoot[252022][254626]={8,84,11}
+link(252022,254626)
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][254626]={10,84,14}
+link(252028,254626)
+ns.foreverLoot[252030]=ns.foreverLoot[252030] or {}; ns.foreverLoot[252030][254626]={8,84,13}
+link(252030,254626)
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][254626]={27,84,40}
+link(252031,254626)
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][254626]={10,84,17}
+link(252032,254626)
+ns.foreverLoot[255663]=ns.foreverLoot[255663] or {}; ns.foreverLoot[255663][254626]={5,84,5}
+link(255663,254626)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][254626]={7,84,12}
+link(267474,254626)
 add(255238,"Magram Outrunner",40,41,0,{[2652]={46.39,52.28,46.65,42.11,59.58,82.19}})
 ns.foreverLoot[260351]=ns.foreverLoot[260351] or {}; ns.foreverLoot[260351][255238]={1,1,1}
 link(260351,255238)
-add(255534,"Bennic « Mauvais vent »",7,7,0,{[2521]={50.4,33.5}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][255534]={1,1,1}
+add(255534,"\"Badwind\" Bennic",7,7,0,{[2521]={50.4,33.5}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][255534]={1,2,1}
 link(2589,255534)
-ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][255534]={1,1,1}
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][255534]={1,2,1}
+link(252031,255534)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][255534]={1,2,1}
 link(267474,255534)
 add(255769,"Redridge Brute",37,38,0,{[2548]={16.63,72.44,17.33,71.32,17.84,70.36,20.2,70.61,28.7,59.5,29.54,58.88,29.85,65.01,30.2,57.5,30.41,67.74,30.43,66.49,30.51,61.05,31.1,63.8,31.85,57.93,32.23,60.1,32.46,62.56,32.63,60.88,33.05,61.97}})
 ns.foreverLoot[3779]=ns.foreverLoot[3779] or {}; ns.foreverLoot[3779][255769]={1,38,1}
@@ -9830,18 +11222,20 @@ link(248692,255901)
 add(255906,"Snargl",40,40,1,{[2548]={16.15,73.46,16.84,71.95}})
 ns.foreverLoot[9288]=ns.foreverLoot[9288] or {}; ns.foreverLoot[9288][255906]={1,1,1}
 link(9288,255906)
-add(256092,"Criailleuse trombenoire",10,11,0,{[2521]={59.42,38.12,60.2,37.3,60.4,34.65,61.4,38.7,61.9,36.3,62.5,37.3,62.7,39.5}})
-ns.foreverLoot[1509]=ns.foreverLoot[1509] or {}; ns.foreverLoot[1509][256092]={1,13,1}
+add(256092,"Shadowgale Shriekling",10,11,0,{[2521]={59.25,40.38,59.54,38.21,59.8,42.18,60.18,37.02,60.4,34.65,61.36,38.43,61.9,36.3,62.42,37.74,62.7,39.5}})
+ns.foreverLoot[1509]=ns.foreverLoot[1509] or {}; ns.foreverLoot[1509][256092]={1,26,1}
 link(1509,256092)
-ns.foreverLoot[1512]=ns.foreverLoot[1512] or {}; ns.foreverLoot[1512][256092]={1,13,1}
+ns.foreverLoot[1512]=ns.foreverLoot[1512] or {}; ns.foreverLoot[1512][256092]={1,26,1}
 link(1512,256092)
-ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][256092]={8,13,8}
+ns.foreverLoot[3299]=ns.foreverLoot[3299] or {}; ns.foreverLoot[3299][256092]={17,26,17}
 link(3299,256092)
-ns.foreverLoot[5071]=ns.foreverLoot[5071] or {}; ns.foreverLoot[5071][256092]={1,13,1}
+ns.foreverLoot[5071]=ns.foreverLoot[5071] or {}; ns.foreverLoot[5071][256092]={1,26,1}
 link(5071,256092)
-ns.foreverLoot[15299]=ns.foreverLoot[15299] or {}; ns.foreverLoot[15299][256092]={1,13,1}
+ns.foreverLoot[5635]=ns.foreverLoot[5635] or {}; ns.foreverLoot[5635][256092]={1,26,1}
+link(5635,256092)
+ns.foreverLoot[15299]=ns.foreverLoot[15299] or {}; ns.foreverLoot[15299][256092]={1,26,1}
 link(15299,256092)
-ns.foreverLoot[252671]=ns.foreverLoot[252671] or {}; ns.foreverLoot[252671][256092]={5,13,5}
+ns.foreverLoot[252671]=ns.foreverLoot[252671] or {}; ns.foreverLoot[252671][256092]={9,26,9}
 link(252671,256092)
 add(256383,"Meadowsbrook Farmhand",35,36,0,{[2548]={43.49,81.86,43.71,78.53,44.26,82.4,45.1,79.38,45.22,80.66,45.95,77.73,46.18,81.78,46.7,83.4,46.82,80.86}})
 ns.foreverLoot[2277]=ns.foreverLoot[2277] or {}; ns.foreverLoot[2277][256383]={1,25,1}
@@ -10017,14 +11411,16 @@ ns.foreverLoot[15214]=ns.foreverLoot[15214] or {}; ns.foreverLoot[15214][256952]
 link(15214,256952)
 ns.foreverLoot[248690]=ns.foreverLoot[248690] or {}; ns.foreverLoot[248690][256952]={1,40,1}
 link(248690,256952)
-add(256966,"Prêtre céleste Aanders",8,8,0,{[2521]={41.0,64.2}})
+add(256966,"Skypriest Aanders",8,8,0,{[2521]={41.03,64.17}})
 ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][256966]={1,1,1}
 link(252031,256966)
-add(256996,"Guerrier al'aketh",7,8,0,{[2521]={41.1,63.8}})
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][256996]={1,1,1}
+add(256996,"Al'Aketh Warrior",7,8,0,{[2521]={41.1,63.87}})
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][256996]={2,3,2}
 link(159,256996)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][256996]={1,1,1}
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][256996]={1,3,1}
 link(2589,256996)
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][256996]={1,3,1}
+link(4540,256996)
 add(257001,"Old Rot-Chum",42,42,1,{[2548]={77.34,72.16}})
 ns.foreverLoot[7973]=ns.foreverLoot[7973] or {}; ns.foreverLoot[7973][257001]={1,4,1}
 link(7973,257001)
@@ -10032,18 +11428,20 @@ add(257017,"Twilight Worg",37,38,0,{[2548]={27.47,40.13,44.51,47.17,46.05,47.8,4
 ns.foreverSkinning[4234]=ns.foreverSkinning[4234] or {}; ns.foreverSkinning[4234][257017]={3,5,3}
 ns.foreverSkinning[4235]=ns.foreverSkinning[4235] or {}; ns.foreverSkinning[4235][257017]={1,5,1}
 ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][257017]={1,5,1}
-add(257521,"Apprentie de l'Ordre suprême",5,6,0,{[2521]={46.0,40.1,46.7,38.2}})
-ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][257521]={1,6,1}
+add(257521,"High Order Apprentice",5,6,0,{[2521]={46.08,40.04,46.64,38.06,46.82,38.96}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][257521]={2,14,2}
 link(118,257521)
-ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][257521]={1,6,1}
+ns.foreverLoot[159]=ns.foreverLoot[159] or {}; ns.foreverLoot[159][257521]={6,14,6}
 link(159,257521)
-ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][257521]={1,6,1}
+ns.foreverLoot[1374]=ns.foreverLoot[1374] or {}; ns.foreverLoot[1374][257521]={1,14,1}
 link(1374,257521)
-ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][257521]={1,6,1}
+ns.foreverLoot[1412]=ns.foreverLoot[1412] or {}; ns.foreverLoot[1412][257521]={1,14,1}
 link(1412,257521)
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][257521]={1,6,1}
+ns.foreverLoot[2211]=ns.foreverLoot[2211] or {}; ns.foreverLoot[2211][257521]={1,14,1}
+link(2211,257521)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][257521]={5,14,7}
 link(2589,257521)
-ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][257521]={4,6,4}
+ns.foreverLoot[4540]=ns.foreverLoot[4540] or {}; ns.foreverLoot[4540][257521]={6,14,6}
 link(4540,257521)
 add(257861,"Admiral Lamora",45,45,0,{[2548]={90.72,29.32}})
 ns.foreverLoot[4338]=ns.foreverLoot[4338] or {}; ns.foreverLoot[4338][257861]={1,3,2}
@@ -10459,7 +11857,7 @@ add(263380,"Ghostmaw",42,42,1,{[2548]={47.8,54.68,49.21,67.28,52.13,52.71,56.67,
 ns.foreverSkinning[4304]=ns.foreverSkinning[4304] or {}; ns.foreverSkinning[4304][263380]={2,2,2}
 ns.foreverLoot[5128]=ns.foreverLoot[5128] or {}; ns.foreverLoot[5128][263380]={1,3,1}
 link(5128,263380)
-add(264570,"Adepte noirépine",60,60,0,{[2482]={70.55,32.5,71.14,33.75,71.22,26.22,71.48,37.9,72.79,38.52,73.3,33.95,75.7,32.63,76.9,32.8,76.98,34.0}})
+add(264570,"Blackthorne Adept",60,60,0,{[2482]={70.55,32.5,71.14,33.75,71.22,26.22,71.48,37.9,72.79,38.52,73.3,33.95,75.7,32.63,76.9,32.8,76.98,34.0}})
 ns.foreverLoot[8766]=ns.foreverLoot[8766] or {}; ns.foreverLoot[8766][264570]={1,8,1}
 link(8766,264570)
 ns.foreverLoot[8952]=ns.foreverLoot[8952] or {}; ns.foreverLoot[8952][264570]={1,8,1}
@@ -10470,6 +11868,9 @@ ns.foreverLoot[14047]=ns.foreverLoot[14047] or {}; ns.foreverLoot[14047][264570]
 link(14047,264570)
 ns.foreverLoot[273828]=ns.foreverLoot[273828] or {}; ns.foreverLoot[273828][264570]={1,8,1}
 link(273828,264570)
+add(266216,"Lord Tomas",24,24,0,{[1424]={79.27,46.77}})
+ns.foreverLoot[2592]=ns.foreverLoot[2592] or {}; ns.foreverLoot[2592][266216]={1,2,1}
+link(2592,266216)
 add(266357,"Barton",36,36,0,{[1416]={63.51,45.2}})
 ns.foreverLoot[4306]=ns.foreverLoot[4306] or {}; ns.foreverLoot[4306][266357]={1,1,1}
 link(4306,266357)
@@ -10511,7 +11912,12 @@ ns.foreverLoot[4877]=ns.foreverLoot[4877] or {}; ns.foreverLoot[4877][268530]={1
 link(4877,268530)
 ns.foreverLoot[14091]=ns.foreverLoot[14091] or {}; ns.foreverLoot[14091][268530]={1,2,1}
 link(14091,268530)
-add(268624,"Pillard tranchecrin",16,19,0,{[1413]={48.96,49.57,50.38,56.43,51.38,53.05,51.81,50.88}})
+add(268558,"Chakuyak",5,6,0,{[1412]={39.23,63.29}})
+ns.foreverSkinning[2318]=ns.foreverSkinning[2318] or {}; ns.foreverSkinning[2318][268558]={1,2,1}
+ns.foreverLoot[2672]=ns.foreverLoot[2672] or {}; ns.foreverLoot[2672][268558]={1,2,1}
+link(2672,268558)
+ns.foreverSkinning[2934]=ns.foreverSkinning[2934] or {}; ns.foreverSkinning[2934][268558]={1,2,1}
+add(268624,"Razormane Raider",16,19,0,{[1413]={48.96,49.57,50.38,56.43,51.38,53.05,51.81,50.88}})
 ns.foreverLoot[1814]=ns.foreverLoot[1814] or {}; ns.foreverLoot[1814][268624]={1,3,1}
 link(1814,268624)
 ns.foreverLoot[3385]=ns.foreverLoot[3385] or {}; ns.foreverLoot[3385][268624]={1,3,1}
@@ -10546,6 +11952,25 @@ ns.foreverLoot[12208]=ns.foreverLoot[12208] or {}; ns.foreverLoot[12208][269254]
 link(12208,269254)
 add(270094,"Stormheart",30,30,1,{[1441]={51.4,43.8,55.91,55.35}})
 ns.foreverSkinning[2319]=ns.foreverSkinning[2319] or {}; ns.foreverSkinning[2319][270094]={1,1,1}
+add(270201,"Al'Aketh Brawler",8,10,0,{[2521]={65.43,64.74,65.49,69.45,65.94,67.29}})
+ns.foreverLoot[1181]=ns.foreverLoot[1181] or {}; ns.foreverLoot[1181][270201]={1,9,1}
+link(1181,270201)
+ns.foreverLoot[1413]=ns.foreverLoot[1413] or {}; ns.foreverLoot[1413][270201]={1,9,1}
+link(1413,270201)
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][270201]={2,9,3}
+link(2589,270201)
+ns.foreverLoot[3013]=ns.foreverLoot[3013] or {}; ns.foreverLoot[3013][270201]={1,9,1}
+link(3013,270201)
+ns.foreverLoot[252028]=ns.foreverLoot[252028] or {}; ns.foreverLoot[252028][270201]={1,9,2}
+link(252028,270201)
+ns.foreverLoot[252031]=ns.foreverLoot[252031] or {}; ns.foreverLoot[252031][270201]={3,9,4}
+link(252031,270201)
+ns.foreverLoot[252032]=ns.foreverLoot[252032] or {}; ns.foreverLoot[252032][270201]={1,9,1}
+link(252032,270201)
+ns.foreverLoot[258771]=ns.foreverLoot[258771] or {}; ns.foreverLoot[258771][270201]={5,9,5}
+link(258771,270201)
+ns.foreverLoot[267474]=ns.foreverLoot[267474] or {}; ns.foreverLoot[267474][270201]={2,9,3}
+link(267474,270201)
 add(270664,"Venomweb Spitter",37,38,0,{[2548]={37.27,63.4,37.66,68.46,38.13,59.52,39.15,59.04,40.0,57.6,40.09,60.89}})
 ns.foreverLoot[1074]=ns.foreverLoot[1074] or {}; ns.foreverLoot[1074][270664]={1,2,1}
 link(1074,270664)
@@ -10580,7 +12005,7 @@ ns.foreverLoot[2212]=ns.foreverLoot[2212] or {}; ns.foreverLoot[2212][271530]={1
 link(2212,271530)
 ns.foreverLoot[4408]=ns.foreverLoot[4408] or {}; ns.foreverLoot[4408][271530]={1,24,1}
 link(4408,271530)
-add(271712,"Cours-les-nuages",6,6,0,{[2521]={36.6,57.8,58.2,56.7}})
+add(271712,"Cloudrunner",6,6,0,{[2521]={36.6,57.8,54.85,60.66,55.03,50.21,58.2,56.7}})
 ns.foreverLoot[4757]=ns.foreverLoot[4757] or {}; ns.foreverLoot[4757][271712]={1,3,1}
 link(4757,271712)
 ns.foreverLoot[6889]=ns.foreverLoot[6889] or {}; ns.foreverLoot[6889][271712]={1,3,1}
@@ -10589,6 +12014,11 @@ ns.foreverLoot[7096]=ns.foreverLoot[7096] or {}; ns.foreverLoot[7096][271712]={1
 link(7096,271712)
 ns.foreverLoot[7097]=ns.foreverLoot[7097] or {}; ns.foreverLoot[7097][271712]={1,3,1}
 link(7097,271712)
+add(275767,"Herak the Pillager",11,11,0,{[1412]={60.44,60.08}})
+ns.foreverLoot[118]=ns.foreverLoot[118] or {}; ns.foreverLoot[118][275767]={1,1,1}
+link(118,275767)
+ns.foreverLoot[14091]=ns.foreverLoot[14091] or {}; ns.foreverLoot[14091][275767]={1,1,1}
+link(14091,275767)
 add(276003,"Minor Ice Elemental",7,8,0,{[1426]={53.68,44.42,55.16,45.22,56.3,46.07,57.56,45.31}})
 ns.foreverLoot[774]=ns.foreverLoot[774] or {}; ns.foreverLoot[774][276003]={1,6,1}
 link(774,276003)
@@ -10600,19 +12030,34 @@ ns.foreverLoot[4877]=ns.foreverLoot[4877] or {}; ns.foreverLoot[4877][276003]={2
 link(4877,276003)
 ns.foreverLoot[5446]=ns.foreverLoot[5446] or {}; ns.foreverLoot[5446][276003]={3,6,3}
 link(5446,276003)
-add(276020,"Fendécorche",13,13,1,{[1420]={83.53,43.84,83.9,42.4}})
-ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][276020]={1,3,2}
+add(276020,"Riptear",13,13,1,{[1420]={83.53,43.84,83.9,42.4,84.68,44.63}})
+ns.foreverLoot[2589]=ns.foreverLoot[2589] or {}; ns.foreverLoot[2589][276020]={1,4,2}
 link(2589,276020)
-add(280422,"Champion noiregueule",57,57,1,{[1447]={36.52,29.08,38.44,31.64,39.11,34.04}})
+add(276189,"Matriarch Bristlefur",10,10,4,{[1429]={59.54,80.82}})
+ns.foreverLoot[3169]=ns.foreverLoot[3169] or {}; ns.foreverLoot[3169][276189]={1,1,1}
+link(3169,276189)
+ns.foreverLoot[5571]=ns.foreverLoot[5571] or {}; ns.foreverLoot[5571][276189]={1,1,1}
+link(5571,276189)
+ns.foreverLoot[7074]=ns.foreverLoot[7074] or {}; ns.foreverLoot[7074][276189]={1,1,1}
+link(7074,276189)
+add(277882,"Foothills Duskbat",12,13,0,{[1421]={62.28,10.49}})
+ns.foreverLoot[6296]=ns.foreverLoot[6296] or {}; ns.foreverLoot[6296][277882]={1,1,1}
+link(6296,277882)
+add(280422,"Blackmaw Champion",57,57,1,{[1447]={36.55,29.25,38.44,31.64,39.11,34.04}})
 ns.foreverLoot[3947]=ns.foreverLoot[3947] or {}; ns.foreverLoot[3947][280422]={1,3,1}
 link(3947,280422)
 ns.foreverLoot[273050]=ns.foreverLoot[273050] or {}; ns.foreverLoot[273050][280422]={1,3,1}
 link(273050,280422)
-add(280425,"Berserker noiregueule",55,57,1,{[1447]={34.93,23.55}})
+add(280424,"Blackmaw Headhunter",55,57,1,{[1447]={34.65,24.12,36.61,29.45,38.31,30.33}})
+ns.foreverLoot[8953]=ns.foreverLoot[8953] or {}; ns.foreverLoot[8953][280424]={1,1,1}
+link(8953,280424)
+add(280425,"Blackmaw Berserker",55,57,1,{[1447]={34.93,23.55}})
 ns.foreverLoot[13443]=ns.foreverLoot[13443] or {}; ns.foreverLoot[13443][280425]={1,1,1}
 link(13443,280425)
-add(280426,"Tueur legashi",55,57,1,{[1447]={36.07,25.73,37.65,30.59}})
-ns.foreverLoot[13135]=ns.foreverLoot[13135] or {}; ns.foreverLoot[13135][280426]={1,2,1}
+add(280426,"Legashi Slayer",55,57,1,{[1447]={36.03,26.0,37.65,30.59}})
+ns.foreverLoot[8146]=ns.foreverLoot[8146] or {}; ns.foreverLoot[8146][280426]={1,3,1}
+link(8146,280426)
+ns.foreverLoot[13135]=ns.foreverLoot[13135] or {}; ns.foreverLoot[13135][280426]={1,3,1}
 link(13135,280426)
-ns.foreverLoot[14302]=ns.foreverLoot[14302] or {}; ns.foreverLoot[14302][280426]={1,2,1}
+ns.foreverLoot[14302]=ns.foreverLoot[14302] or {}; ns.foreverLoot[14302][280426]={1,3,1}
 link(14302,280426)

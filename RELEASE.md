@@ -1,3 +1,9 @@
+## 4.3.1
+
+- **WoW Forever Community Data Pack v44** (2027-01-02): 120 more creatures with spawn points, about 640 more drop-rate and 40 more skinning records, more herb and ore spots, and two more rares.
+- Devilsaur Leather now comes from the pack too: Ironhide Devilsaurs have recorded skins. Skinning players record still fills the gaps for the other Devilsaurs.
+- Herbs and ore keep their English names, and the install check expects v44.
+
 ## 4.3.0 Reforged
 
 - **Farming home** (/fgs home) suggests goals, and **Quick plan** (/fgs quick) starts one farm from an item, a mob or a zone. /fgs plan advanced keeps the full planner. /fgs tutorial lets you practise without starting a run.

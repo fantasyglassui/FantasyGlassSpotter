@@ -1,4 +1,4 @@
--- Use the full client harness, real v42 routes and synthetic loot events.
+-- Use the full client harness, real v44 routes and synthetic loot events.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,_,frames=boot("../")
 local map,x,y=1435,.5734,.5652
@@ -115,7 +115,7 @@ assert(not n:StartCoachLoop(pair[1]) and #n:CoachLoops()[1].ids==1)
 for name,v in pairs(saved) do n.foreverNodes[name][map]=v[1] end
 cmd("farm stop")
 clean(n)
--- Check membership independently against the installed v42 tables.
+-- Check membership independently against the installed v44 tables.
 local function validate(r,leg,mode,seen)
  assert(#r.points>=1 and #r.points<=12 and #r.info<=8)
  assert(r.map==leg.map and #r.ids==#leg.ids and #r.source<=165)
@@ -189,7 +189,7 @@ for _,mode in ipairs({"Loot","Skin","Gather"}) do
      n:StopRoute();launched=true
     end
    end
-   -- Compare DEV11 to exactly the same v42 checklist and pin tables.
+   -- Compare DEV11 to exactly the same v44 checklist and pin tables.
    local options=n:CoachLoops(i,false,true)
    assert(#options<=3)
    if #options>0 then
@@ -252,10 +252,10 @@ for _,mode in ipairs({"Loot","Skin","Gather"}) do
  end
  assert(launched)
 end
-assert(plans==239 and legs==733 and offered>0 and helped>0)
+assert(plans==255 and legs==809 and offered>0 and helped>0)
 clean(n)
 print("DEV12",liveCount,"active routes",trimCount,"trimmed",sharedCount,"shared sources kept")
-assert(liveCount==733 and trimCount>0 and sharedCount>0)
+assert(liveCount==809 and trimCount>0 and sharedCount>0)
 print("DEV11",matched,"matched",recovered,"recovered",sweeps,"sweeps",visits,"visits",multi,"multiple")
 assert(matched==legs and recovered==legs-offered)
 print("DEV10",multiple,"multiple choices",wide,"multiple in blocked",singles,"single-pin choices")

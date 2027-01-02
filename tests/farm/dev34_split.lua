@@ -1,4 +1,4 @@
--- Real addon, mock game client. All farm coordinates come from bundled v42.
+-- Real addon, mock game client. All farm coordinates come from bundled v44.
 local boot,logout,clean=assert(loadfile("../tests/farm/client.lua"))("harness")
 local n,cmd,emit,advance,_,frames=boot("../")
 local map=1411
@@ -89,7 +89,7 @@ farm(765,5);assert(n:CoachRemind());loot(765,5);ticks(1)
 assert(not n.farmSession.coach.split and prints[#prints]:find("One target left"))
 empty("Fewer than two")
 cmd("farm stop")
--- Stable, distinct v42 sources for mixed Loot and Skin plans.
+-- Stable, distinct v44 sources for mixed Loot and Skin plans.
 for _,spec in ipairs({{"Loot","2589,2592"},{"Skin","2318,2319"}}) do
  assert(n:CoachPlan(spec[2],30,spec[1]))
  local single,combined={},{}
@@ -103,7 +103,7 @@ for _,spec in ipairs({{"Loot","2589,2592"},{"Skin","2318,2319"}}) do
  end
 end
 clean(n)
-print("DEV04 split planning, UI, costs, timing, cancellation and v42 source checks passed")
+print("DEV04 split planning, UI, costs, timing, cancellation and v44 source checks passed")
 -- Model the same pricing, time and evidence rules for a second zone.
 local c={items={{id=1,qty=10},{id=2,qty=10}}}
 local a={paces={[1]=60}}

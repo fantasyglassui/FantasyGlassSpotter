@@ -166,9 +166,9 @@ function ns:MakeGatherBook(win,parent)
  end
  explain(toggles[3],{["In skill"]="Show only known ranks you meet. This filter applies to the list."})
  explain(alt,{["Map skill filter"]="Hide herbs and ore above your known rank on both maps. Keep your tracked selections."})
- explain(plan,{["Plan gather"]="Draft a target for this material across measured v42 sources.",["Plan skin"]="Draft a skinning target across measured v42 sources."})
- explain(near,{Nearest="Select the nearest pin in this zone without a pickup timer.",Favorite="Save the measured v42 source for this zone to Field favorites."})
- explain(way,{["Log here"]="Save your current position privately in My finds. Requires recording and a supported v42 resource."})
+ explain(plan,{["Plan gather"]="Draft a target for this material across measured v44 sources.",["Plan skin"]="Draft a skinning target across measured v44 sources."})
+ explain(near,{Nearest="Select the nearest pin in this zone without a pickup timer.",Favorite="Save the measured v44 source for this zone to Field favorites."})
+ explain(way,{["Log here"]="Save your current position privately in My finds. Requires recording and a supported v44 resource."})
  explain(options[2],{Profession="Include all types in this category on the selected map, regardless of list filters."})
  explain(options[3],{["Tracked loop"]="Combine tracked herbs, veins and chests in this zone. Omit recent pickups and nodes above your rank."})
  local function selectPin(index)
@@ -271,7 +271,7 @@ function ns:MakeGatherBook(win,parent)
     fmt("%.1f%% hit   /   %d samples",v.rate*100,v.samples),
     "Samples   "..ns:FarmSampleStrength(v.samples).."    /    NPC "..v.npc,
     "Skinning   /   Mob skill requirement unknown",price,
-    "Rates are from the v42 skinning records.",
+    "Rates are from the v44 skinning records.",
     "Source order uses sample-adjusted yield.",
     "Plan skin opens a draft for this material."}
   else
@@ -284,7 +284,7 @@ function ns:MakeGatherBook(win,parent)
    entries={warning or pickup(p),
     (p and p.source or "No pin")..last,
     (pins.method or "").."   ~"..duration(pins.delay or 0)..s,
-    fmt("%d pins   /   %d v42   /   %d recorded",#pins,pins.native,pins.recorded),
+    fmt("%d pins   /   %d v44   /   %d recorded",#pins,pins.native,pins.recorded),
     fmt("%d timers",pins.cool)..(pins.nextBack and "   /   Next ~"..duration(math.max(0,pins.nextBack-time())) or "   /   Check spawns in game"),
     price,kind=="chest" and "A key or lockpicking may be required." or skills[kind].." "..need(r).."    /    Your rank "..(info.skill or "unknown"),
     "Pickup reports can include other players.",

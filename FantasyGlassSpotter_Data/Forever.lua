@@ -6,7 +6,7 @@
 -- Same source and licence (CC BY 4.0, WowAddons and its contributors).
 local ns=FantasyGlassSpotter
 if not (ns and ns.bundled) then return end
-ns.foreverPack={version=42,date="2026-12-31",build="1.60.1.71619"}
+ns.foreverPack={version=44,date="2027-01-02",build="1.60.1.71619"}
 ns.frenchOnly=ns.frenchOnly or {}
 
 -- [npcID] = { name, minLevel, maxLevel, rank, { [uiMapID] = { x1,y1, ... } }, frenchOnly }

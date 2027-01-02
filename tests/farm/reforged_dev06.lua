@@ -82,7 +82,7 @@ C_Map.GetMapInfo=function(m)return {name=m==1429 and "Elwynn Forest" or ("Area "
 assert(n:EnsureData() and not n.libraryIndex)
 n.itemNames={[2589]="Tissu de lin"}
 local results=n:LibrarySearch("linen cloth","Loot")
-assert(results[1].name=="Tissu de lin" and results[1].id==2589 and results[1].count==138)
+assert(results[1].name=="Tissu de lin" and results[1].id==2589 and results[1].count==180)
 assert(n:LibrarySearch("lin tissu","Loot")[1].id==2589)
 assert(n:LibrarySearch("cloth linen","Loot")[1].id==2589)
 assert(n:LibrarySearch("|cffffffff|Hitem:2589:0|h[Linen Cloth]|h|r","Loot")[1].id==2589)
@@ -114,8 +114,8 @@ function n:LibraryPoints(...)expands=expands+1;return expand(self,...)end
 typeText("lin");typeText("linen");typeText("2589");advance(.1)
 assert(calls==0 and has("Searching"))
 advance(.1);check()
-assert(calls==1 and expands==1 and has("1 / 138 locations") and has("Linen Cloth"))
-click("More");assert(has("2 / 138 locations") and calls==1)
+assert(calls==1 and expands==1 and has("1 / 180 locations") and has("Linen Cloth"))
+click("More");assert(has("2 / 180 locations") and calls==1)
 click("Prev");click("Here");assert(has("Elwynn Forest") and find("Button","All zones"))
 click("All zones");click("Loot");assert(has("1 result"))
 local size,a,b=#frames,calls,expands
@@ -168,7 +168,7 @@ n.db.settings.compactH=360
 n:SetCompact(true);check()
 cmd("browse 2589");click(row("Linen Cloth"));check()
 assert(find("Button","Back") and find("Button","Plan loot"))
-lib.scripts.OnMouseWheel(lib,-1);assert(has("2 / 138 locations"))
+lib.scripts.OnMouseWheel(lib,-1);assert(has("2 / 180 locations"))
 click("Back");assert(not find("Button","Plan loot"))
 n:SetCompact(false);check()
 root:SetSize(1500,1050);root.scripts.OnSizeChanged(root);check()

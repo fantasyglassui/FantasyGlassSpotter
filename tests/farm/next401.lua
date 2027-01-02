@@ -18,8 +18,8 @@ for _,mode in ipairs({"enUS","enGB","frFR"}) do
  else
   local count=0
   for id,old in pairs(names) do assert(n:NpcName(id)~=old);count=count+1 end
-  -- up to 89: players' data can already carry the English name
-  assert(count>=80 and count<=89 and n:NpcName(2757)=="Blacklash" and n:NpcName(244525)=="Hyjal Bear")
+  -- up to 89: the pack and players' data can already carry the English name
+  assert(count>0 and count<=89 and n:NpcName(2757)=="Blacklash" and n:NpcName(244525)=="Hyjal Bear")
   local mob={name="Cinglenoir",maps={}}
   n.db.mobs[2757]=mob
   assert(n:MobInfo(2757).name=="Blacklash" and mob.name=="Cinglenoir")

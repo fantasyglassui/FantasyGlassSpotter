@@ -204,7 +204,7 @@ function ns:LibrarySearch(raw,kind,scope,pass)
  end
  local hint
  if not enabled then hint="Personal sightings only. Check bundled data and the Data addon."
- elseif not ready then hint="Community index unavailable. Planning requires matching v42 data."
+ elseif not ready then hint="Community index unavailable. Planning requires matching v44 data."
  elseif #out==0 then hint=scope and "Clear the zone filter to search everywhere." or "Try another name, category or ID. Mob filters apply." end
  return out,hint
 end
